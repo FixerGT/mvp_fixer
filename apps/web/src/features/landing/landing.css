@@ -1,0 +1,229 @@
+/* Estilos propios del landing que no caben bien en utilidades. */
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+
+.landing {
+  --nav-h: 64px;
+  scrollbar-color: var(--anil) var(--soft);
+}
+@media (min-width: 768px) {
+  .landing {
+    --nav-h: 80px;
+  }
+}
+.landing :target,
+.landing [id] {
+  scroll-margin-top: calc(var(--nav-h) + 16px);
+}
+
+/* ——— Loader de marca: la casa se dibuja y el destello hace clic ——— */
+.fx-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  pointer-events: none;
+  animation: fx-salida 0.28s var(--ease-out) 0.9s forwards;
+}
+.fx-loader svg {
+  width: min(42vw, 168px);
+  height: auto;
+  overflow: visible;
+}
+.fx-loader [data-trazo] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: fx-trazo 0.55s var(--ease-out) 0.05s forwards;
+}
+.fx-loader [data-trazo='chimenea'] {
+  animation-delay: 0.3s;
+  animation-duration: 0.3s;
+}
+.fx-loader [data-ventana] {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-ventana 0.22s var(--ease-out) forwards;
+}
+.fx-loader [data-destello] {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-clic 0.42s var(--ease-clic) forwards;
+}
+@keyframes fx-trazo {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fx-ventana {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fx-clic {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(-45deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.35) rotate(0deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes fx-salida {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ——— Historia de Don Neto ——— */
+.historia-pista {
+  height: 620vh;
+}
+.historia-fija {
+  top: var(--nav-h);
+  /* En móvil se descuenta la barra fija de abajo (≈ 82 px). */
+  height: calc(100dvh - var(--nav-h) - 82px);
+  justify-content: center;
+}
+@media (min-width: 768px) {
+  .historia-fija {
+    height: calc(100dvh - var(--nav-h));
+  }
+}
+.historia-escena {
+  width: min(100%, calc(100dvh - var(--nav-h) - 82px - 200px));
+  max-width: 640px;
+}
+@media (min-width: 768px) {
+  .historia-escena {
+    width: min(54vw, calc(100dvh - var(--nav-h) - 72px));
+    max-width: 700px;
+  }
+}
+.historia-rotulos {
+  display: grid;
+}
+.historia-rotulo {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* Máscara de texto: cada línea sube desde abajo de su caja. */
+.historia-mascara {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+.historia-linea {
+  display: block;
+  transform: translateY(110%);
+  clip-path: inset(0 0 100% 0);
+  transition:
+    transform 0.6s var(--ease-out),
+    clip-path 0.6s var(--ease-out);
+}
+.historia-rotulo[data-activo] .historia-linea {
+  transform: none;
+  clip-path: inset(0 0 0 0);
+}
+.historia-rotulo[data-activo] .historia-apoyo {
+  transition-delay: 0.08s;
+}
+.historia-rotulo:not([data-activo]) .historia-linea {
+  transform: translateY(-110%);
+  transition-duration: 0.35s;
+}
+
+/* ——— Oficios en 3D ligero ——— */
+.oficios-escenario {
+  perspective: 1100px;
+}
+.oficio-ficha {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.oficio-capa {
+  transform: translateZ(var(--z, 0px));
+}
+
+/* ——— Preguntas ——— */
+.pregunta summary {
+  list-style: none;
+}
+.pregunta summary::-webkit-details-marker {
+  display: none;
+}
+.pregunta[open] .pregunta-signo {
+  transform: rotate(45deg);
+  background: var(--anil);
+  color: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pregunta::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 0.35s var(--ease-out),
+      content-visibility 0.35s allow-discrete;
+  }
+  .pregunta[open]::details-content {
+    block-size: auto;
+  }
+  .landing {
+    interpolate-size: allow-keywords;
+  }
+}
+
+/* ——— Cambio de rol: el texto entra con una máscara corta ——— */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-cambio {
+    animation: hero-cambio 0.5s var(--ease-out);
+  }
+}
+@keyframes hero-cambio {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 -20% 0);
+    transform: none;
+  }
+}
+
+/* ——— Diálogo Ingresar ——— */
+.dialogo-ingresar::backdrop {
+  background: rgb(20 18 63 / 0.55);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialogo-ingresar[open] {
+    animation: dialogo-entra 0.32s var(--ease-out);
+  }
+}
+@keyframes dialogo-entra {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}

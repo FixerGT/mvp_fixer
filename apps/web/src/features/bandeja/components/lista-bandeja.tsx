@@ -1,0 +1,195 @@
+'use client'
+
+import { ETIQUETA_ESTADO, nombreMunicipio, turno, type Solicitud } from '@fixer/domain'
+import Link from 'next/link'
+import { useId, useState } from 'react'
+import { IconoBuscar, IconoReloj } from '@/features/panel-shell/components/iconos'
+import { EstadoChip } from '@/features/panel-shell/components/ui'
+import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
+import { nombreServicio, useServicios } from '@/features/panel-shell/hooks/use-panel'
+import { useConsulta } from '@/shared/lib/repositorio'
+import {
+  FILTROS,
+  contarPorFiltro,
+  cumpleFiltro,
+  fechaCorta,
+  haceCuanto,
+  nivelEspera,
+  normalizarBusqueda,
+  type Filtro,
+  type NivelEspera,
+} from '../model/bandeja'
+
+const ETIQUETA_FILTRO = (f: Filtro) =>
+  f === 'activas' ? 'Activas' : f === 'todas' ? 'Todas' : ETIQUETA_ESTADO[f]
+
+/** Bandeja: solicitudes de la más antigua a la más nueva, con filtros y búsqueda. */
+export function ListaBandeja({
+  seleccionada,
+  esTitulo,
+}: {
+  seleccionada?: string
+  esTitulo: boolean
+}) {
+  const [filtro, setFiltro] = useState<Filtro>('activas')
+  const [texto, setTexto] = useState('')
+  const busqueda = normalizarBusqueda(texto)
+  const solicitudes = useConsulta(`bandeja:${busqueda}`, (r) =>
+    r.listarSolicitudes({ texto: busqueda || undefined }),
+  )
+  const servicios = useServicios()
+  const ahora = useAhora()
+  const idBusqueda = useId()
+  const Titulo = esTitulo ? 'h1' : 'h2'
+
+  const conteo = solicitudes ? contarPorFiltro(solicitudes) : null
+  const visibles = solicitudes?.filter((s) => cumpleFiltro(s, filtro))
+
+  return (
+    <div className="flex min-h-0 flex-col bg-white lg:h-full">
+      <div className="space-y-2.5 border-b border-line px-4 pt-4 pb-3">
+        <div className="flex items-baseline justify-between">
+          <Titulo className="font-ui text-[18px] font-semibold tracking-normal">Bandeja</Titulo>
+          <p className="text-[12px] text-mut">La más antigua primero</p>
+        </div>
+        <div role="search" className="relative">
+          <label htmlFor={idBusqueda} className="sr-only">
+            Buscar por código, nombre, teléfono o dirección
+          </label>
+          <IconoBuscar
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mut"
+            width={16}
+            height={16}
+          />
+          <input
+            id={idBusqueda}
+            type="search"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder="Código, nombre, teléfono o dirección"
+            className="h-9 w-full rounded-full border border-line bg-soft pr-3 pl-9 text-[13.5px] placeholder:text-mut focus-visible:bg-white"
+          />
+        </div>
+        <div
+          role="group"
+          aria-label="Filtrar por estado"
+          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]"
+        >
+          {FILTROS.map((f) => {
+            const activo = filtro === f
+            return (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={activo}
+                onClick={() => setFiltro(f)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${
+                  activo ? 'bg-anil text-white' : 'bg-soft text-mut hover:text-ink'
+                }`}
+              >
+                {ETIQUETA_FILTRO(f)}
+                <span
+                  className={`rounded-full px-1.5 text-[11.5px] tabular-nums ${activo ? 'bg-white/20' : 'bg-white'}`}
+                >
+                  {conteo?.[f] ?? '·'}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <p className="sr-only" aria-live="polite">
+        {visibles ? `${visibles.length} solicitudes` : ''}
+      </p>
+
+      {!visibles ? (
+        <p className="p-4 text-mut">Cargando solicitudes…</p>
+      ) : visibles.length === 0 ? (
+        <p className="p-4 text-mut">
+          {texto
+            ? 'No encontramos solicitudes con esa búsqueda.'
+            : 'No hay solicitudes con este filtro.'}
+        </p>
+      ) : (
+        <ul className="min-h-0 flex-1 lg:overflow-y-auto" aria-label="Solicitudes">
+          {visibles.map((s) => (
+            <FilaSolicitud
+              key={s.id}
+              s={s}
+              actual={s.id === seleccionada}
+              servicio={nombreServicio(s.servicioId, servicios)}
+              espera={haceCuanto(s.actualizadaEn, ahora)}
+              nivel={nivelEspera(s, ahora)}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+const COLOR_ESPERA: Record<NivelEspera, string> = {
+  normal: 'text-mut',
+  atencion: 'text-sol-d font-semibold',
+  urgente: 'text-coral-d font-semibold',
+}
+
+function FilaSolicitud({
+  s,
+  actual,
+  servicio,
+  espera,
+  nivel,
+}: {
+  s: Solicitud
+  actual: boolean
+  servicio: string
+  espera: string
+  nivel: NivelEspera
+}) {
+  const lugar = `${nombreMunicipio(s.municipioId)}${s.zona ? `, zona ${s.zona}` : ''}`
+  return (
+    <li className="border-b border-line">
+      <Link
+        href={`/panel/solicitud/${s.id}`}
+        aria-current={actual ? 'page' : undefined}
+        className={`relative block px-4 py-2.5 outline-offset-[-3px] hover:bg-soft ${actual ? 'bg-anil-l hover:bg-anil-l' : ''}`}
+      >
+        {nivel !== 'normal' && (
+          <span
+            aria-hidden
+            className={`absolute inset-y-0 left-0 w-1 ${nivel === 'urgente' ? 'bg-coral' : 'bg-sol'}`}
+          />
+        )}
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="truncate font-semibold">{s.cliente.nombre}</span>
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 text-[12px] tabular-nums ${COLOR_ESPERA[nivel]}`}
+          >
+            <IconoReloj width={13} height={13} />
+            <span className="sr-only">
+              {nivel === 'urgente'
+                ? 'Urgente. '
+                : nivel === 'atencion'
+                  ? 'Requiere atención. '
+                  : ''}
+              Último movimiento
+            </span>
+            {espera}
+          </span>
+        </span>
+        <span className="mt-0.5 flex items-center justify-between gap-2">
+          <span className="truncate">
+            <span className="font-semibold text-anil-d tabular-nums">{s.codigo}</span>
+            <span className="text-mut"> · {servicio}</span>
+          </span>
+          <EstadoChip estado={s.estado} />
+        </span>
+        <span className="mt-0.5 block truncate text-[12.5px] text-mut">
+          {lugar} · {fechaCorta(s.fecha)} · {turno(s.turno).nombre}
+        </span>
+      </Link>
+    </li>
+  )
+}

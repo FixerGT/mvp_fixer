@@ -1,0 +1,4 @@
+{
+  "extends": "@fixer/config/tsconfig.base.json",
+  "include": ["src"]
+}

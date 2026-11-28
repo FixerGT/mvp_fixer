@@ -1,0 +1,22 @@
+node_modules
+.turbo
+.next
+out
+dist
+coverage
+*.tsbuildinfo
+.vercel
+.env
+.env.*
+!.env.example
+.DS_Store
+playwright-report
+test-results
+
+# Material de referencia entregado por FIXO (pesado / con datos personales). No se versiona.
+/Fixer-landing-v6.html
+/FIXER.jpeg
+/fixer-sinfondo.png
+/Plan_Prototipo_FIXO_GT.pdf
+/Requerimietos*.docx
+/referencias/

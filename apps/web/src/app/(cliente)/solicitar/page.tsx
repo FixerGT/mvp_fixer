@@ -1,4 +1,12 @@
-// Marcador: se reemplaza por src/features/solicitud (rama feat/demo-cliente).
+import type { Metadata } from 'next'
+import { AsistenteSolicitud } from '@/features/solicitud/components/asistente-solicitud'
+
+export const metadata: Metadata = {
+  title: 'Pide tu limpieza',
+  description:
+    'Cuéntanos qué limpieza necesitas, dónde y cuándo. Te confirmamos el precio por WhatsApp.',
+}
+
 export default function Solicitar() {
-  return <main className="p-6 font-ui">Solicitar limpieza</main>
+  return <AsistenteSolicitud />
 }

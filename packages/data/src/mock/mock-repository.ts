@@ -1,0 +1,267 @@
+import {
+  FIXO_CONFIG,
+  accionSchema,
+  aplicar,
+  crearSolicitud,
+  diferencias,
+  nuevaSolicitudSchema,
+  type AccionInput,
+  type Actor,
+  type EventoBitacora,
+  type EventoNuevo,
+  type FixoConfig,
+  type NuevaSolicitudInput,
+  type Proveedor,
+  type ServicioCatalogo,
+  type Solicitud,
+  type UsuarioInterno,
+} from '@fixer/domain'
+import type { ZodError } from 'zod'
+import type { FiltroSolicitudes, FixerRepository, ResultadoRepo } from '../repositorio'
+import type { Almacen } from './almacen'
+
+export interface EstadoDemo {
+  version: 1
+  contador: number
+  solicitudes: Solicitud[]
+  proveedores: Proveedor[]
+  usuarios: UsuarioInterno[]
+  servicios: ServicioCatalogo[]
+  /** Solo se agregan eventos; nunca se editan ni se borran. */
+  bitacora: EventoBitacora[]
+  /** idempotencyKey → id de la solicitud creada. */
+  idempotencia: Record<string, string>
+}
+
+export interface OpcionesMock {
+  almacen: Almacen
+  semilla: () => EstadoDemo
+  config?: FixoConfig
+  reloj?: () => Date
+  generarId?: () => string
+}
+
+const CLIENTE_WEB: Actor = { tipo: 'cliente', id: 'cliente-web', nombre: 'Cliente' }
+
+export function tokenSeguro(bytes = 18): string {
+  const b = new Uint8Array(bytes)
+  crypto.getRandomValues(b)
+  return btoa(String.fromCharCode(...b))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+}
+
+function camposDeError(e: ZodError): Record<string, string> {
+  const campos: Record<string, string> = {}
+  for (const i of e.issues) {
+    const k = i.path.join('.') || '_'
+    campos[k] ??= i.message
+  }
+  return campos
+}
+
+/** Implementación de demo: todo en el navegador, con las mismas reglas del dominio. */
+export class MockRepository implements FixerRepository {
+  private escuchas = new Set<() => void>()
+  private readonly config: FixoConfig
+  private readonly reloj: () => Date
+  private readonly generarId: () => string
+
+  constructor(private readonly op: OpcionesMock) {
+    this.config = op.config ?? FIXO_CONFIG
+    this.reloj = op.reloj ?? (() => new Date())
+    this.generarId = op.generarId ?? (() => crypto.randomUUID())
+    op.almacen.escuchar?.(() => this.avisar())
+  }
+
+  // ---------- estado ----------
+
+  private leer(): EstadoDemo {
+    const crudo = this.op.almacen.leer()
+    if (crudo) {
+      try {
+        const e = JSON.parse(crudo) as EstadoDemo
+        if (e.version === 1) return e
+      } catch {
+        /* estado dañado: se regenera */
+      }
+    }
+    const s = this.op.semilla()
+    this.op.almacen.escribir(JSON.stringify(s))
+    return s
+  }
+
+  /** Una sola escritura con el estado completo: la acción se guarda entera o no se guarda. */
+  private guardar(e: EstadoDemo) {
+    this.op.almacen.escribir(JSON.stringify(e))
+    this.avisar()
+  }
+
+  private avisar() {
+    for (const cb of this.escuchas) cb()
+  }
+
+  private evento(e: EventoNuevo): EventoBitacora {
+    return { id: this.generarId(), ...e }
+  }
+
+  private ahora() {
+    return this.reloj().toISOString()
+  }
+
+  reiniciar() {
+    this.op.almacen.borrar()
+    this.guardar(this.op.semilla())
+  }
+
+  suscribir(cb: () => void) {
+    this.escuchas.add(cb)
+    return () => {
+      this.escuchas.delete(cb)
+    }
+  }
+
+  // ---------- solicitudes ----------
+
+  async crearSolicitud(input: NuevaSolicitudInput): Promise<ResultadoRepo<Solicitud>> {
+    const p = nuevaSolicitudSchema.safeParse(input)
+    if (!p.success)
+      return {
+        ok: false,
+        error: { codigo: 'DATOS_INVALIDOS', mensaje: 'Revisa los datos', campos: camposDeError(p.error) },
+      }
+    const e = this.leer()
+    const previa = e.idempotencia[p.data.idempotencyKey]
+    if (previa) {
+      const s = e.solicitudes.find((x) => x.id === previa)
+      if (s) return { ok: true, valor: s }
+    }
+    const contador = e.contador + 1
+    const { solicitud, evento } = crearSolicitud(
+      p.data,
+      { id: this.generarId(), codigo: `FX-${String(contador).padStart(4, '0')}`, token: tokenSeguro() },
+      { actor: CLIENTE_WEB, ahora: this.ahora() },
+    )
+    this.guardar({
+      ...e,
+      contador,
+      solicitudes: [...e.solicitudes, solicitud],
+      bitacora: [...e.bitacora, this.evento(evento)],
+      idempotencia: { ...e.idempotencia, [p.data.idempotencyKey]: solicitud.id },
+    })
+    return { ok: true, valor: solicitud }
+  }
+
+  async obtenerSolicitud(id: string) {
+    return this.leer().solicitudes.find((s) => s.id === id) ?? null
+  }
+
+  async obtenerPorToken(token: string) {
+    return this.leer().solicitudes.find((s) => s.token === token) ?? null
+  }
+
+  async listarSolicitudes(filtro: FiltroSolicitudes = {}) {
+    const texto = filtro.texto?.trim().toLowerCase()
+    return this.leer()
+      .solicitudes.filter((s) => !filtro.estados?.length || filtro.estados.includes(s.estado))
+      .filter(
+        (s) =>
+          !texto ||
+          [s.codigo, s.cliente.nombre, s.cliente.telefono, s.direccion, s.municipioId]
+            .join(' ')
+            .toLowerCase()
+            .includes(texto),
+      )
+      .sort((a, b) => a.creadaEn.localeCompare(b.creadaEn))
+  }
+
+  async ejecutar(id: string, accionInput: AccionInput, actor: Actor): Promise<ResultadoRepo<Solicitud>> {
+    const p = accionSchema.safeParse(accionInput)
+    if (!p.success)
+      return {
+        ok: false,
+        error: { codigo: 'DATOS_INVALIDOS', mensaje: 'Revisa los datos', campos: camposDeError(p.error) },
+      }
+    const e = this.leer()
+    const s = e.solicitudes.find((x) => x.id === id)
+    if (!s) return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos la solicitud.' } }
+    const r = aplicar(s, p.data, {
+      actor,
+      ahora: this.ahora(),
+      config: this.config,
+      solicitudes: e.solicitudes,
+      proveedores: e.proveedores,
+    })
+    if (!r.ok) return r
+    this.guardar({
+      ...e,
+      solicitudes: e.solicitudes.map((x) => (x.id === id ? r.valor.solicitud : x)),
+      bitacora: [...e.bitacora, this.evento(r.valor.evento)],
+    })
+    return { ok: true, valor: r.valor.solicitud }
+  }
+
+  // ---------- catálogos ----------
+
+  private guardarEntidad<T extends { id: string }>(
+    clave: 'proveedores' | 'usuarios' | 'servicios',
+    entidad: 'proveedor' | 'usuario' | 'servicio',
+    valor: T,
+    actor: Actor,
+  ): ResultadoRepo<T> {
+    if (actor.tipo !== 'admin')
+      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo un admin puede cambiar esto.' } }
+    const e = this.leer()
+    const lista = e[clave] as unknown as T[]
+    const previo = lista.find((x) => x.id === valor.id) ?? null
+    const { antes, despues } = previo
+      ? diferencias(previo, valor)
+      : { antes: null, despues: { ...valor } as Record<string, unknown> }
+    if (previo && !despues) return { ok: true, valor }
+    const nueva = previo ? lista.map((x) => (x.id === valor.id ? valor : x)) : [...lista, valor]
+    this.guardar({
+      ...e,
+      [clave]: nueva,
+      bitacora: [
+        ...e.bitacora,
+        this.evento({
+          en: this.ahora(),
+          actor,
+          accion: previo ? 'editar' : 'crear',
+          entidad,
+          entidadId: valor.id,
+          antes,
+          despues,
+        }),
+      ],
+    })
+    return { ok: true, valor }
+  }
+
+  async listarProveedores() {
+    return this.leer().proveedores
+  }
+  async guardarProveedor(p: Proveedor, actor: Actor) {
+    return this.guardarEntidad('proveedores', 'proveedor', p, actor)
+  }
+  async listarUsuarios() {
+    return this.leer().usuarios
+  }
+  async guardarUsuario(u: UsuarioInterno, actor: Actor) {
+    return this.guardarEntidad('usuarios', 'usuario', u, actor)
+  }
+  async listarServicios() {
+    return this.leer().servicios
+  }
+  async guardarServicio(s: ServicioCatalogo, actor: Actor) {
+    return this.guardarEntidad('servicios', 'servicio', s, actor)
+  }
+
+  async bitacora(filtro: { entidadId?: string } = {}) {
+    return this.leer()
+      .bitacora.filter((ev) => !filtro.entidadId || ev.entidadId === filtro.entidadId)
+      .slice()
+      .reverse()
+  }
+}

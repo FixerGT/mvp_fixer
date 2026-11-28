@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+@import '@fixer/brand/tokens.css';
+
+/* Tokens de marca expuestos a Tailwind (bg-anil, text-ink, font-head, etc.). */
+@theme inline {
+  --color-anil: var(--anil);
+  --color-anil-d: var(--anil-d);
+  --color-anil-l: var(--anil-l);
+  --color-cielo: var(--cielo);
+  --color-sol: var(--sol);
+  --color-sol-l: var(--sol-l);
+  --color-sol-d: var(--sol-d);
+  --color-coral: var(--coral);
+  --color-coral-l: var(--coral-l);
+  --color-coral-d: var(--coral-d);
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-ok: var(--ok);
+  --color-ok-l: var(--ok-l);
+
+  --font-head: var(--head);
+  --font-body: var(--body);
+  --font-ui: var(--ui);
+
+  --radius-control: var(--r1);
+  --radius-card: var(--r2);
+
+  --shadow-float: var(--float);
+  --ease-clic: var(--ease-clic);
+  --ease-out: var(--ease-out);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--body);
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--head);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--sol);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--coral);
+    outline-offset: 3px;
+    border-radius: var(--r1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

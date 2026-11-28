@@ -1,0 +1,54 @@
+import type {
+  AccionInput,
+  Actor,
+  ErrorRegla,
+  Estado,
+  EventoBitacora,
+  NuevaSolicitudInput,
+  Proveedor,
+  ServicioCatalogo,
+  Solicitud,
+  UsuarioInterno,
+} from '@fixer/domain'
+
+export type ErrorRepo =
+  | ErrorRegla
+  | { codigo: 'DATOS_INVALIDOS'; mensaje: string; campos: Record<string, string> }
+  | { codigo: 'NO_ENCONTRADA'; mensaje: string }
+
+export type ResultadoRepo<T> = { ok: true; valor: T } | { ok: false; error: ErrorRepo }
+
+export interface FiltroSolicitudes {
+  estados?: Estado[]
+  texto?: string
+}
+
+/**
+ * Contrato único de acceso a datos. Lo implementan:
+ *  - `MockRepository` (demo, en el navegador)
+ *  - `HttpRepository` (fase 2, contra la API)
+ * Las pantallas solo conocen esta interfaz.
+ */
+export interface FixerRepository {
+  /** Idempotente: el mismo `idempotencyKey` devuelve siempre la misma solicitud. */
+  crearSolicitud(input: NuevaSolicitudInput): Promise<ResultadoRepo<Solicitud>>
+  obtenerSolicitud(id: string): Promise<Solicitud | null>
+  obtenerPorToken(token: string): Promise<Solicitud | null>
+  /** Ordenadas por antigüedad: la más antigua primero. */
+  listarSolicitudes(filtro?: FiltroSolicitudes): Promise<Solicitud[]>
+  /** Ejecuta una acción de la máquina de estados. Todo o nada. */
+  ejecutar(solicitudId: string, accion: AccionInput, actor: Actor): Promise<ResultadoRepo<Solicitud>>
+
+  listarProveedores(): Promise<Proveedor[]>
+  guardarProveedor(p: Proveedor, actor: Actor): Promise<ResultadoRepo<Proveedor>>
+  listarUsuarios(): Promise<UsuarioInterno[]>
+  guardarUsuario(u: UsuarioInterno, actor: Actor): Promise<ResultadoRepo<UsuarioInterno>>
+  listarServicios(): Promise<ServicioCatalogo[]>
+  guardarServicio(s: ServicioCatalogo, actor: Actor): Promise<ResultadoRepo<ServicioCatalogo>>
+
+  /** Bitácora de solo lectura, la más reciente primero. */
+  bitacora(filtro?: { entidadId?: string }): Promise<EventoBitacora[]>
+
+  /** Avisa cuando cambian los datos (también desde otra pestaña en la demo). */
+  suscribir(cb: () => void): () => void
+}

@@ -5,6 +5,8 @@ import type { Rol } from '../content/textos'
 
 interface ContextoLanding {
   rol: Rol
+  /** true después de que la persona cambió de rol: solo entonces se anima el texto. */
+  cambiado: boolean
   cambiarRol: (rol: Rol) => void
   /** Abre el diálogo "Ingresar". */
   abrirIngresar: () => void
@@ -17,14 +19,19 @@ const Contexto = createContext<ContextoLanding | null>(null)
 /** Estado compartido del landing: rol elegido en el hero y apertura del diálogo "Ingresar". */
 export function ProveedorLanding({ children }: { children: ReactNode }) {
   const [rol, setRol] = useState<Rol>('cliente')
+  const [cambiado, setCambiado] = useState(false)
+  const cambiarRol = useCallback((r: Rol) => {
+    setRol(r)
+    setCambiado(true)
+  }, [])
   const abrir = useRef<() => void>(() => {})
   const registrarIngresar = useCallback((fn: () => void) => {
     abrir.current = fn
   }, [])
   const abrirIngresar = useCallback(() => abrir.current(), [])
   const valor = useMemo(
-    () => ({ rol, cambiarRol: setRol, abrirIngresar, registrarIngresar }),
-    [rol, abrirIngresar, registrarIngresar],
+    () => ({ rol, cambiado, cambiarRol, abrirIngresar, registrarIngresar }),
+    [rol, cambiado, cambiarRol, abrirIngresar, registrarIngresar],
   )
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }

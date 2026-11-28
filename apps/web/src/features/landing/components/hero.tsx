@@ -61,7 +61,7 @@ function SelectorRol() {
 }
 
 export function Hero() {
-  const { rol } = useLanding()
+  const { rol, cambiado } = useLanding()
   const t = HERO[rol]
   return (
     <section aria-labelledby="hero-titulo" className="overflow-hidden">
@@ -69,7 +69,7 @@ export function Hero() {
         <div>
           <SelectorRol />
           <div id="panel-rol" role="tabpanel" aria-labelledby={`pestana-${rol}`} className="mt-8 md:mt-12">
-            <div key={rol} className="hero-cambio">
+            <div key={rol} className={cambiado ? 'hero-cambio' : undefined}>
               <h1
                 id="hero-titulo"
                 className="max-w-[11ch] text-[clamp(3rem,13vw,6rem)] leading-[0.95] tracking-[-0.035em] text-ink"

@@ -7,7 +7,7 @@ import { CrearCuenta, Ingresar } from './botones-cuenta'
 
 /** Cierre con los botones invertidos: "Crear cuenta" es el principal. */
 export function CtaFinal() {
-  const { rol } = useLanding()
+  const { rol, cambiado } = useLanding()
   const t = CTA_FINAL[rol]
   return (
     <section id="empezar" aria-labelledby="cta-titulo" className="relative overflow-hidden bg-anil py-24 text-white md:py-36">
@@ -19,7 +19,7 @@ export function CtaFinal() {
         <svg aria-hidden viewBox="0 0 60 60" className="h-12 w-12">
           <path d={destello(30, 30, 28)} fill="var(--sol)" />
         </svg>
-        <div key={rol} className="hero-cambio">
+        <div key={rol} className={cambiado ? 'hero-cambio' : undefined}>
           <h2 id="cta-titulo" className="mt-8 max-w-[14ch] text-[clamp(2.5rem,7vw,5.25rem)]">
             {t.titulo}
           </h2>

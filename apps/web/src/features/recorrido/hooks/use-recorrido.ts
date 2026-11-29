@@ -69,7 +69,7 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void,
       prevBtnText: 'Atrás',
       doneBtnText: 'Listo',
       waitForElement: 4500,
-      skipMissingElement: true,
+      skipMissingElement: false,
       smoothScroll: true,
       stagePadding: 8,
       stageRadius: 12,
@@ -84,29 +84,30 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void,
         },
       })),
       onNextClick: (_el, _step, opts) => {
-        const siguiente = pasos[(opts.index ?? 0) + 1]
-        if (siguiente && permitirNavegacion && siguiente.ruta && siguiente.ruta !== ruta) {
-          void irSiHaceFalta(siguiente, ruta, navegar, true).then((nueva) => {
-            ruta = nueva
-            d.moveNext()
-          })
-          return
-        }
-        d.moveNext()
+        void saltar((opts.index ?? 0) + 1, 1)
       },
       onPrevClick: (_el, _step, opts) => {
-        const anterior = pasos[(opts.index ?? 0) - 1]
-        if (anterior && permitirNavegacion && anterior.ruta && anterior.ruta !== ruta) {
-          void irSiHaceFalta(anterior, ruta, navegar, true).then((nueva) => {
-            ruta = nueva
-            d.movePrevious()
-          })
-          return
-        }
-        d.movePrevious()
+        void saltar((opts.index ?? 0) - 1, -1)
       },
       onDestroyed: () => marcarRecorridoVisto(),
     })
+
+    /** Va al siguiente paso (o anterior) cuya ancla exista, navegando de página si hace falta. */
+    async function saltar(desde: number, dir: 1 | -1) {
+      for (let i = desde; i >= 0 && i < pasos.length; i += dir) {
+        const paso = pasos[i]
+        if (!paso) break
+        if (permitirNavegacion && paso.ruta && paso.ruta !== ruta) {
+          ruta = await irSiHaceFalta(paso, ruta, navegar, true)
+        }
+        const el = await esperarAncla(paso.elemento, 3000)
+        if (el) {
+          d.moveTo(i)
+          return
+        }
+      }
+      if (dir === 1) d.destroy()
+    }
 
     d.drive()
   })

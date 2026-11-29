@@ -25,7 +25,8 @@ export const PASOS_RECORRIDO: PasoRecorrido[] = [
     ruta: '/panel',
   },
   {
-    elemento: '[data-tour="solicitud"]',
+    // En la bandeja sin selección se resalta la primera fila; en el detalle, la solicitud abierta.
+    elemento: '[data-tour="solicitud"], [data-tour="bandeja"] li',
     titulo: 'Una solicitud',
     descripcion: 'Cotiza, confirma pago, asigna y cierra desde el detalle.',
     ruta: '/panel',

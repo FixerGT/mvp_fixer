@@ -9,9 +9,12 @@ export type Rol = 'cliente' | 'oficio'
 
 export const ENLACES = {
   solicitar: '/solicitar',
+  ingresar: '/ingresar',
+  ingresarCrear: '/ingresar?modo=crear',
   trabaja: '/trabaja',
   miHogar: '/mi-hogar',
   panel: '/panel',
+  panelResumen: '/panel/resumen',
   terminos: '/terminos',
   privacidad: '/privacidad',
   whatsapp: `https://wa.me/502${FIXO_CONFIG.whatsapp.numeroAtencion}`,

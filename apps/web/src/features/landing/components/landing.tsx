@@ -4,7 +4,6 @@ import { AsiFunciona } from './asi-funciona'
 import { BarraMovil } from './barra-movil'
 import { Confianza } from './confianza'
 import { CtaFinal } from './cta-final'
-import { DialogoIngresar } from './dialogo-ingresar'
 import { Equipo } from './equipo'
 import { Hero } from './hero'
 import { Historia } from './historia'
@@ -41,7 +40,6 @@ export function Landing() {
         </main>
         <Pie />
         <BarraMovil />
-        <DialogoIngresar />
       </div>
     </ProveedorLanding>
   )

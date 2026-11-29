@@ -1,0 +1,96 @@
+'use client'
+
+import { useCallback, useSyncExternalStore } from 'react'
+
+export type TipoSesion = 'cliente' | 'equipo'
+
+export interface SesionFixer {
+  tipo: TipoSesion
+  id: string
+}
+
+const CLAVE = 'fixer-sesion'
+const EVENTO = 'fixer-sesion-cambio'
+let respaldo: SesionFixer | null = null
+let cacheCrudo: string | null | undefined
+let cacheSesion: SesionFixer | null = null
+
+function parsear(crudo: string | null): SesionFixer | null {
+  if (!crudo) return null
+  try {
+    const o = JSON.parse(crudo) as SesionFixer
+    if (o.tipo !== 'cliente' && o.tipo !== 'equipo') return null
+    if (typeof o.id !== 'string' || !o.id) return null
+    return o
+  } catch {
+    return null
+  }
+}
+
+function leer(): SesionFixer | null {
+  if (typeof window === 'undefined') return respaldo
+  try {
+    const crudo = window.localStorage.getItem(CLAVE)
+    if (crudo === cacheCrudo) return cacheSesion ?? respaldo
+    cacheCrudo = crudo
+    cacheSesion = parsear(crudo)
+    return cacheSesion ?? respaldo
+  } catch {
+    return respaldo
+  }
+}
+
+function suscribir(cb: () => void) {
+  const h = (e: Event) => {
+    if (e.type === EVENTO || (e as StorageEvent).key === CLAVE) {
+      cacheCrudo = undefined
+      cb()
+    }
+  }
+  window.addEventListener('storage', h)
+  window.addEventListener(EVENTO, h)
+  return () => {
+    window.removeEventListener('storage', h)
+    window.removeEventListener(EVENTO, h)
+  }
+}
+
+function avisar() {
+  cacheCrudo = undefined
+  window.dispatchEvent(new Event(EVENTO))
+}
+
+export function guardarSesion(sesion: SesionFixer) {
+  respaldo = sesion
+  try {
+    const crudo = JSON.stringify(sesion)
+    window.localStorage.setItem(CLAVE, crudo)
+    cacheCrudo = crudo
+    cacheSesion = sesion
+  } catch {
+    /* sin almacenamiento */
+  }
+  avisar()
+}
+
+export function cerrarSesion() {
+  respaldo = null
+  cacheCrudo = null
+  cacheSesion = null
+  try {
+    window.localStorage.removeItem(CLAVE)
+    window.localStorage.removeItem('fixer-panel-usuario')
+    window.localStorage.removeItem('fixer-cliente-demo-id')
+  } catch {
+    /* sin almacenamiento */
+  }
+  avisar()
+}
+
+export function useSesion(): SesionFixer | null {
+  return useSyncExternalStore(suscribir, leer, () => null)
+}
+
+export function useCerrarSesion() {
+  return useCallback(() => cerrarSesion(), [])
+}

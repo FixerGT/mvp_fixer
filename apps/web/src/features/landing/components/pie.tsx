@@ -19,7 +19,17 @@ export function Pie() {
           <Logo className="text-2xl" />
           <p className="mt-4 text-mut">{PIE.derechos}</p>
         </div>
-        <ul className="flex flex-col gap-4 font-semibold sm:flex-row sm:gap-8">
+        <ul className="flex flex-col gap-4 font-semibold sm:flex-row sm:flex-wrap sm:gap-8">
+          <li>
+            <Link href={ENLACES.miHogar} className="rounded text-ink hover:text-anil">
+              Mi hogar
+            </Link>
+          </li>
+          <li>
+            <Link href={`${ENLACES.ingresar}?equipo=1`} className="rounded text-ink hover:text-anil">
+              Panel del equipo
+            </Link>
+          </li>
           <li>
             <a
               href={ENLACES.whatsapp}

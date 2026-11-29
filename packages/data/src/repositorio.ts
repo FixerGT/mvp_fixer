@@ -1,7 +1,9 @@
 import type {
   AccionInput,
   Cliente,
+  CrearCuentaInput,
   EtapaPostulacion,
+  IniciarSesionClienteInput,
   NuevaPostulacionInput,
   Postulacion,
   Propiedad,
@@ -82,6 +84,12 @@ export interface FixerRepository {
   guardarPropiedad(p: Propiedad, actor: Actor): Promise<ResultadoRepo<Propiedad>>
   /** Solicitudes del cliente (por su teléfono), la más reciente primero. */
   listarSolicitudesDeCliente(clienteId: string): Promise<Solicitud[]>
+
+  /** Crea cuenta de cliente en la demo; falla si el teléfono ya está registrado. */
+  crearCuentaCliente(input: CrearCuentaInput): Promise<ResultadoRepo<Cliente>>
+  iniciarSesionCliente(input: IniciarSesionClienteInput): Promise<ResultadoRepo<Cliente>>
+  /** PIN de demostración documentado en dominio (`PIN_DEMO_EQUIPO`). */
+  iniciarSesionEquipo(usuarioId: string, pin: string): Promise<ResultadoRepo<UsuarioInterno>>
 
   /** Avisa cuando cambian los datos (también desde otra pestaña en la demo). */
   suscribir(cb: () => void): () => void

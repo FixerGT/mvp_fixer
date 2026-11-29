@@ -2,10 +2,15 @@ import {
   FIXO_CONFIG,
   accionSchema,
   aplicar,
+  contrasenaCoincide,
+  crearCuentaSchema,
   crearSolicitud,
   diferencias,
+  hashContrasena,
   hoyEnGuatemala,
+  iniciarSesionSchema,
   nuevaSolicitudSchema,
+  PIN_DEMO_EQUIPO,
   propiedadSchema,
   nuevaPostulacionSchema,
   moverPostulacion as moverPostulacionDominio,
@@ -15,6 +20,8 @@ import {
   type AccionInput,
   type Actor,
   type Cliente,
+  type CrearCuentaInput,
+  type IniciarSesionClienteInput,
   type EtapaPostulacion,
   type NuevaPostulacionInput,
   type Postulacion,
@@ -553,5 +560,85 @@ export class MockRepository implements FixerRepository {
       .solicitudes.filter((s) => s.cliente.telefono === cliente.telefono)
       .slice()
       .sort((a, b) => b.creadaEn.localeCompare(a.creadaEn))
+  }
+
+  async crearCuentaCliente(input: CrearCuentaInput): Promise<ResultadoRepo<Cliente>> {
+    const p = crearCuentaSchema.safeParse(input)
+    if (!p.success) {
+      return {
+        ok: false,
+        error: { codigo: 'DATOS_INVALIDOS', mensaje: 'Revisa los datos', campos: camposDeError(p.error) },
+      }
+    }
+    const e = this.leer()
+    const clientes = e.clientes ?? []
+    if (clientes.some((c) => c.telefono === p.data.telefono)) {
+      return {
+        ok: false,
+        error: {
+          codigo: 'DATOS_INVALIDOS',
+          mensaje: 'Este teléfono ya tiene cuenta.',
+          campos: { telefono: 'Ya existe una cuenta con este teléfono.' },
+        },
+      }
+    }
+    const contrasenaHash = await hashContrasena(p.data.contrasena)
+    const nuevo: Cliente = {
+      id: this.generarId(),
+      nombre: p.data.nombre,
+      telefono: p.data.telefono,
+      correo: p.data.correo,
+      contrasenaHash,
+    }
+    this.guardar({ ...e, clientes: [...clientes, nuevo] })
+    return { ok: true, valor: nuevo }
+  }
+
+  async iniciarSesionCliente(input: IniciarSesionClienteInput): Promise<ResultadoRepo<Cliente>> {
+    const p = iniciarSesionSchema.safeParse(input)
+    if (!p.success) {
+      return {
+        ok: false,
+        error: { codigo: 'DATOS_INVALIDOS', mensaje: 'Revisa los datos', campos: camposDeError(p.error) },
+      }
+    }
+    const clientes = this.leer().clientes ?? []
+    const cliente =
+      (p.data.telefono && clientes.find((c) => c.telefono === p.data.telefono)) ||
+      (p.data.correo && clientes.find((c) => c.correo?.toLowerCase() === p.data.correo)) ||
+      null
+    if (!cliente) {
+      return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos una cuenta con esos datos.' } }
+    }
+    const ok = await contrasenaCoincide(p.data.contrasena, cliente.contrasenaHash)
+    if (!ok) {
+      return {
+        ok: false,
+        error: {
+          codigo: 'DATOS_INVALIDOS',
+          mensaje: 'Contraseña incorrecta.',
+          campos: { contrasena: 'Contraseña incorrecta.' },
+        },
+      }
+    }
+    return { ok: true, valor: cliente }
+  }
+
+  async iniciarSesionEquipo(usuarioId: string, pin: string): Promise<ResultadoRepo<UsuarioInterno>> {
+    if (pin.trim() !== PIN_DEMO_EQUIPO) {
+      return {
+        ok: false,
+        error: {
+          codigo: 'DATOS_INVALIDOS',
+          mensaje: 'PIN incorrecto.',
+          campos: { pin: 'PIN incorrecto.' },
+        },
+      }
+    }
+    const usuario = this.leer().usuarios.find((u) => u.id === usuarioId && u.activo)
+    if (!usuario) {
+      return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos a esa persona del equipo.' } }
+    }
+    return { ok: true, valor: usuario }
   }
 }

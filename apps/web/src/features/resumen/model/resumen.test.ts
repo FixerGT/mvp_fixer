@@ -88,6 +88,7 @@ function hacer(
       solicitudes: hechas,
       proveedores,
       servicios: SERVICIOS_INICIALES,
+      hogarVerificado: true,
     })
     if (!r.ok) throw new Error(r.error.mensaje)
     s = r.valor.solicitud

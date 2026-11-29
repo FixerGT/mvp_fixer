@@ -75,9 +75,13 @@ function ctx(actor: Actor, extra: Partial<Contexto> = {}): Contexto {
     proveedores,
     servicios: SERVICIOS_INICIALES,
     hogarCoordenadas: { lat: 14.63, lng: -90.51 },
+    hogarVerificado: true,
     ...extra,
   }
 }
+
+/** Un código de 4 dígitos que no es el de la solicitud. */
+const codigoDistinto = (c: string) => (c === '0000' ? '1111' : '0000')
 
 const archivo = { nombre: 'b.jpg', tipoMime: 'image/jpeg' as const, tamanoBytes: 1000 }
 
@@ -121,7 +125,7 @@ describe('registrar_llegada', () => {
         tipo: 'registrar_llegada',
         en: AHORA,
         foto: foto('fachada', 'f1'),
-        codigoIngresado: '0000',
+        presencial: { metodo: 'codigo', valor: codigoDistinto(s.verificacion.codigoLlegada) },
       },
       ctx(proveedor),
     )
@@ -140,7 +144,7 @@ describe('registrar_salida y confirmación', () => {
         tipo: 'registrar_llegada',
         en: AHORA,
         foto: foto('fachada', 'f1'),
-        codigoIngresado: codigo,
+        presencial: { metodo: 'codigo', valor: codigo },
       },
       ctx(proveedor),
     )
@@ -191,7 +195,7 @@ describe('registrar_salida y confirmación', () => {
         tipo: 'registrar_llegada',
         en: AHORA,
         foto: foto('fachada', 'f1'),
-        codigoIngresado: codigo,
+        presencial: { metodo: 'codigo', valor: codigo },
       },
       ctx(proveedor),
     )

@@ -11,6 +11,7 @@ import {
 } from '@fixer/domain'
 import Link from 'next/link'
 import { SIGUIENTE_PASO } from '@/features/seguimiento/content/textos'
+import { LlegadaCliente } from '@/features/seguimiento/components/tarjeta-llegada'
 import { nombreDePila } from '@/features/seguimiento/model/seguimiento'
 import { Seccion } from '@/shared/ui/seccion'
 import { Boton } from '@/shared/ui/boton'
@@ -26,10 +27,6 @@ export function ProximoServicio({
   if (s.estado === 'finalizada' && puede(s, 'confirmar_servicio', 'cliente', FIXO_CONFIG).ok) {
     return <ConfirmacionServicio solicitud={s} proveedor={proveedor} />
   }
-
-  const codigo = s.verificacion.codigoLlegada
-  const muestraCodigo =
-    (s.estado === 'asignada' || s.estado === 'en_curso') && codigo.length === 4
 
   return (
     <Seccion className="p-6">
@@ -61,11 +58,12 @@ export function ProximoServicio({
         </div>
       )}
 
-      {muestraCodigo && (
+      {s.estado === 'asignada' && (
         <div className="mt-6">
-          <p className="text-[14px] font-semibold text-mut">Código de llegada</p>
-          <p className="mt-1 font-head text-[32px] tracking-[0.2em] text-ink">{codigo}</p>
-          <p className="mt-2 text-[14px] text-mut">Compártelo con quien abra.</p>
+          <LlegadaCliente
+            solicitud={s}
+            nombre={proveedor ? nombreDePila(proveedor.nombre) : 'tu personal'}
+          />
         </div>
       )}
 

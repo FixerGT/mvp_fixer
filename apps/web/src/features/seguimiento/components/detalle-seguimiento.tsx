@@ -16,12 +16,13 @@ import { TarjetaEvaluacion } from '@/features/evaluacion/components/tarjeta-eval
 import { ConfirmacionServicio } from '@/features/hogar/components/confirmacion-servicio'
 import { useAccionCliente } from '../hooks/use-seguimiento'
 import { rutaDetallePanel, vieneDelPanel } from '../model/enlaces-demo'
-import { accionPrincipal, mensajeWhatsApp } from '../model/seguimiento'
+import { accionPrincipal, mensajeWhatsApp, nombreDePila } from '../model/seguimiento'
 import { DialogoCancelar } from './dialogo-cancelar'
 import { EncabezadoEstado } from './encabezado-estado'
 import { LineaTiempo } from './linea-tiempo'
 import { ResumenSolicitud } from './resumen-solicitud'
 import { TarjetaCotizacion } from './tarjeta-cotizacion'
+import { TarjetaLlegada } from './tarjeta-llegada'
 import { TarjetaPago } from './tarjeta-pago'
 import { TarjetaProveedor } from './tarjeta-proveedor'
 
@@ -32,6 +33,7 @@ export function DetalleSeguimiento({
   ocultarDireccion,
   volverHref,
   volverEtiqueta,
+  conCodigosLlegada = false,
 }: {
   solicitud: Solicitud
   servicios: ServicioCatalogo[]
@@ -39,6 +41,8 @@ export function DetalleSeguimiento({
   ocultarDireccion?: boolean
   volverHref?: string
   volverEtiqueta?: string
+  /** Solo el cliente con sesión ve el QR y el código de llegada (el enlace privado no). */
+  conCodigosLlegada?: boolean
 }) {
   const res = resumen(s.items, servicios, s.hogarSnapshot)
   const nombreServicio = res.lineas.find((l) => l.tipo === 'base')?.nombre ?? res.lineas[0]?.nombre
@@ -78,6 +82,9 @@ export function DetalleSeguimiento({
             <ConfirmacionServicio solicitud={s} proveedor={proveedor} />
           )}
           {muestraProveedor && proveedor && <TarjetaProveedor proveedor={proveedor} />}
+          {conCodigosLlegada && proveedor && (
+            <TarjetaLlegada solicitud={s} nombre={nombreDePila(proveedor.nombre)} />
+          )}
           <div className="mt-2 grid gap-4">
             <TarjetaCotizacion solicitud={s} principal={principal === 'aceptar_cotizacion'} />
             <TarjetaPago solicitud={s} principal={principal === 'subir_comprobante'} />

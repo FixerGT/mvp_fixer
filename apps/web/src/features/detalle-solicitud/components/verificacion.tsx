@@ -11,6 +11,7 @@ import {
 import { usePanel } from '@/features/panel-shell/hooks/use-panel'
 import type { HogarVisible } from '@fixer/domain'
 import { repositorio } from '@/shared/lib/repositorio'
+import { ETIQUETA_METODO_LLEGADA, metodoDeLlegada } from '@/features/llegada/model/llegada'
 
 const ETIQUETA_CONFIANZA = {
   alta: 'Alta',
@@ -94,14 +95,15 @@ export function VerificacionSolicitud({ s }: { s: Solicitud }) {
                   <li>Precisión GPS: ±{Math.round(v.llegada.ubicacion.precisionM)} m</li>
                 </>
               )}
-              <li>
-                Código:{' '}
-                {v.llegada.codigo === 'correcto'
-                  ? 'Correcto'
-                  : v.llegada.codigo === 'sin_codigo'
-                    ? 'Sin código'
-                    : '—'}
-              </li>
+              <li>Cómo se confirmó: {ETIQUETA_METODO_LLEGADA[metodoDeLlegada(v.llegada)]}</li>
+              {v.llegada.manual && (
+                <li>
+                  Motivo: “{v.llegada.manual.motivo}” · {v.llegada.manual.por.nombre}
+                </li>
+              )}
+              {(v.intentosFallidos ?? 0) > 0 && (
+                <li className="text-coral-d">Intentos fallidos antes: {v.intentosFallidos}</li>
+              )}
               <li>
                 Confianza:{' '}
                 <span

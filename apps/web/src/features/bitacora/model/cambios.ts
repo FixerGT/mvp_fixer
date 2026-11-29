@@ -1,5 +1,6 @@
 import {
   ETIQUETA_ESTADO,
+  ETIQUETA_VERIFICACION_HOGAR,
   etiquetaTurno,
   formatoFechaServicio,
   formatoQ,
@@ -16,6 +17,8 @@ import {
   type LlamadaCierre,
   type Cancelacion,
   type TurnoId,
+  type MetodoVerificacionHogar,
+  type Verificacion,
 } from '@fixer/domain'
 
 /** Nombres para mostrar ids de otras entidades (proveedores, servicios…). */
@@ -74,6 +77,12 @@ const ACCIONES: Record<string, string> = {
   evaluar: 'Evaluó el servicio',
   mover_postulacion: 'Movió una postulación de etapa',
   aprobar_postulacion: 'Aprobó una postulación',
+  llegada: 'Marcó la llegada',
+  llegada_manual: 'Registró la llegada a mano',
+  llegada_codigo_incorrecto: 'Intentó confirmar la llegada con un código incorrecto',
+  llegada_bloqueada: 'Se bloqueó la confirmación de llegada por intentos fallidos',
+  verificar_hogar: 'Verificó la casa',
+  vio_direccion: 'Vio la dirección',
 }
 
 const ARTICULO: Record<EntidadBitacora, string> = {
@@ -125,6 +134,11 @@ const CAMPOS: Record<string, string> = {
   oficio: 'Oficio',
   descripcion: 'Descripción',
   precioDesdeCentavos: 'Precio desde',
+  verificacion: 'Verificación',
+  intentosFallidos: 'Intentos fallidos',
+  bloqueada: 'Bloqueada',
+  llegada: 'Llegada',
+  metodo: 'Método',
 }
 
 /** Cómo se lee un campo que antes estaba vacío. */
@@ -167,6 +181,32 @@ function inmueble(i: Inmueble): string {
     i.mascotas ? 'con mascotas' : null,
   ]
   return partes.filter(Boolean).join(', ')
+}
+
+const METODO_LLEGADA: Record<string, string> = {
+  qr: 'Con el QR',
+  codigo: 'Con el código',
+  sin_codigo: 'Sin nadie en casa',
+  manual: 'A mano',
+}
+
+/**
+ * Resumen de la verificación del servicio. El código de llegada nunca llega aquí
+ * (la bitácora lo guarda enmascarado), y tampoco se muestra la máscara.
+ */
+function resumenVerificacion(v: Partial<Verificacion>): string | null {
+  const partes: string[] = []
+  if (v.codigoLlegada) partes.push('Código de llegada generado')
+  if (v.intentosFallidos) partes.push(`${v.intentosFallidos} intentos fallidos`)
+  if (v.bloqueada) partes.push('confirmación en persona bloqueada')
+  if (v.llegada) {
+    const m = v.llegada.metodo ?? (v.llegada.codigo === 'correcto' ? 'codigo' : 'sin_codigo')
+    partes.push(`Llegada: ${(METODO_LLEGADA[m] ?? m).toLowerCase()}`)
+  }
+  if (v.fotos?.length) partes.push(`${v.fotos.length} fotos`)
+  if (v.salida) partes.push('salida registrada')
+  if (v.confirmacion) partes.push('confirmado')
+  return partes.length ? partes.join(' · ') : null
 }
 
 /** Valor legible de un campo. null = no hay nada que mostrar. */
@@ -212,7 +252,28 @@ export function valorLegible(campo: string, v: unknown, n: Nombres): string | nu
       return `${e.estrellas} de 5 estrellas${e.comentario ? ` · “${e.comentario}”` : ''}`
     }
     case 'activo':
+    case 'bloqueada':
       return v ? 'Sí' : 'No'
+    case 'metodo':
+      return METODO_LLEGADA[v as string] ?? String(v)
+    case 'llegada': {
+      const l = v as { metodo?: string; confianza?: string; motivo?: string | null }
+      const partes = [
+        l.metodo ? (METODO_LLEGADA[l.metodo] ?? l.metodo) : null,
+        l.confianza ? `confianza ${l.confianza}` : null,
+        l.motivo ? `“${l.motivo}”` : null,
+      ]
+      return partes.filter(Boolean).join(' · ') || null
+    }
+    case 'verificacion': {
+      // En una casa: cómo la verificó el equipo. En una solicitud: la verificación del servicio.
+      if ('nota' in (v as object)) {
+        const h = v as { metodo: MetodoVerificacionHogar; nota: string }
+        const metodo = ETIQUETA_VERIFICACION_HOGAR[h.metodo] ?? h.metodo
+        return h.nota ? `${metodo} · “${h.nota}”` : metodo
+      }
+      return resumenVerificacion(v as Partial<Verificacion>)
+    }
     case 'rol':
       return v === 'admin' ? 'Admin' : v === 'agente' ? 'Agente' : String(v)
     case 'precioDesdeCentavos':

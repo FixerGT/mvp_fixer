@@ -100,4 +100,32 @@ describe('bitácora legible', () => {
       'Lucía Pérez · Agente',
     )
   })
+
+  it('la llegada y la verificación se leen sin mostrar el código', () => {
+    const c = cambiosLegibles(
+      {
+        antes: { verificacion: { codigoLlegada: '', qrToken: '', intentosFallidos: 0, fotos: [] } },
+        despues: {
+          verificacion: { codigoLlegada: '••••', qrToken: '••••', intentosFallidos: 0, fotos: [] },
+        },
+      },
+      n,
+    )
+    expect(c).toEqual([{ campo: 'Verificación', antes: '—', despues: 'Código de llegada generado' }])
+    expect(JSON.stringify(c)).not.toContain('••••')
+
+    const casa = cambiosLegibles(
+      { antes: { verificacion: null }, despues: { verificacion: { metodo: 'llamada', nota: 'Portón negro' } } },
+      n,
+    )
+    expect(casa[0]?.despues).toBe('Por llamada · “Portón negro”')
+
+    const llegada = cambiosLegibles(
+      { antes: null, despues: { llegada: { metodo: 'qr', confianza: 'alta', motivo: null } } },
+      n,
+    )
+    expect(llegada[0]?.despues).toBe('Con el QR · confianza alta')
+    expect(etiquetaAccion({ accion: 'llegada_bloqueada', entidad: 'solicitud' })).toContain('bloqueó')
+  })
 })
+

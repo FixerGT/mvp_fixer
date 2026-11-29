@@ -48,4 +48,23 @@ describe('siguiente paso', () => {
     expect(paso(sol({ estado: 'cerrada' }))).toBeNull()
     expect(paso(sol({ estado: 'cancelada' }))).toBeNull()
   })
+
+  it('propone verificar la casa antes de asignar', () => {
+    const pagada = sol({ estado: 'confirmada', comprobantes: [comp('verificado')] as never })
+    expect(siguientePaso(pagada, 'agente', FIXO_CONFIG, { verificada: false })).toBe('verificar_hogar')
+    expect(siguientePaso(pagada, 'agente', FIXO_CONFIG, { verificada: true })).toBe('asignar')
+    const cotizada = sol({ estado: 'cotizada', cotizaciones: [cot] as never })
+    expect(siguientePaso(cotizada, 'agente', FIXO_CONFIG, { verificada: false })).toBe('verificar_hogar')
+    const sinExigir = { ...FIXO_CONFIG, exigirHogarVerificado: false }
+    expect(siguientePaso(pagada, 'agente', sinExigir, { verificada: false })).toBe('asignar')
+  })
+
+  it('con la llegada bloqueada propone registrarla a mano', () => {
+    const bloqueada = sol({
+      estado: 'asignada',
+      comprobantes: [comp('verificado')] as never,
+      verificacion: { bloqueada: true, intentosFallidos: 5 } as never,
+    })
+    expect(paso(bloqueada)).toBe('llegada_manual')
+  })
 })

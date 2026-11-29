@@ -1,6 +1,6 @@
 'use client'
 
-import type { Hogar } from '@fixer/domain'
+import { hogarVerificado, type Hogar } from '@fixer/domain'
 import Link from 'next/link'
 import { claseBoton } from '@/shared/ui/boton'
 import { CasaIsometrica } from './casa-isometrica'
@@ -24,6 +24,13 @@ export function TarjetaCasa({ hogar }: { hogar: Hogar }) {
         <div className="min-w-0 flex-1">
           <h3 className="font-ui text-[16px] font-semibold text-ink">{hogar.alias}</h3>
           <p className="mt-0.5 text-[14px] text-mut">{resumenHogar(hogar)}</p>
+          <p
+            className={`mt-1 text-[13px] font-semibold ${hogarVerificado(hogar) ? 'text-ok' : 'text-sol-d'}`}
+          >
+            {hogarVerificado(hogar)
+              ? 'Verificada'
+              : 'Por verificar: te contactaremos antes del primer servicio'}
+          </p>
           <Link
             href={`/mi-hogar/casas/${hogar.id}`}
             className={`mt-3 inline-flex ${claseBoton('secundario', 'min-h-10 px-3 text-[13px]')}`}

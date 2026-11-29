@@ -8,7 +8,12 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+  // camera=(self): quien llega a la casa escanea con la cámara trasera el QR de llegada que le
+  // muestra el cliente (`/proveedor/servicio/[id]`). Solo este sitio la usa; ningún iframe ni
+  // sitio de terceros. Si se bloquea, la pantalla pasa al código de 4 dígitos.
+  // geolocation=(self): al marcar "Llegué" se mide la distancia a la casa (no se guarda el
+  // recorrido). Sin permiso, la llegada se marca igual con menor confianza.
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(self), payment=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
 ]
 

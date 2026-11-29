@@ -11,6 +11,20 @@ export interface FixoConfig {
   horasConfirmacion: number
   retencionFotosDias: number
   radioLlegadaM: number
+  /**
+   * ¿Hay que verificar la casa (que existe y es del cliente) antes de asignar personal?
+   * Se verifica una sola vez por casa: por llamada, foto por WhatsApp o un servicio anterior.
+   */
+  exigirHogarVerificado: boolean
+  /** Cómo se confirma en persona que llegó la persona asignada. */
+  llegada: {
+    /** Formas de confirmar en persona: el QR que muestra el cliente y el código de 4 dígitos. */
+    metodos: Array<'qr' | 'codigo'>
+    /** Intentos fallidos (QR o código) antes de bloquear la confirmación en persona y avisar al equipo. */
+    intentosMaximos: number
+    /** ¿Puede el equipo registrar la llegada a mano (con motivo), el día del servicio? */
+    permitirManual: boolean
+  }
   metodosPago: Array<'transferencia' | 'tarjeta' | 'efectivo'>
   whatsapp: {
     modo: 'enlace' | 'api'
@@ -35,6 +49,8 @@ export const FIXO_CONFIG: FixoConfig = {
   horasConfirmacion: 24,
   retencionFotosDias: 30,
   radioLlegadaM: 150,
+  exigirHogarVerificado: true,
+  llegada: { metodos: ['qr', 'codigo'], intentosMaximos: 5, permitirManual: true },
   metodosPago: ['transferencia', 'tarjeta', 'efectivo'],
   whatsapp: { modo: 'enlace', numeroAtencion: '30003380' },
   camposProveedor: ['nombre', 'telefono', 'municipios', 'experiencia', 'disponibilidad'],

@@ -16,13 +16,27 @@ export interface FotoServicio {
   miniatura: string
 }
 
+/**
+ * Cómo quedó registrada la llegada:
+ * - `qr` / `codigo`: confirmada en persona con el QR o el código de 4 dígitos del cliente;
+ * - `sin_codigo`: no había nadie (ubicación + foto de fachada; el cliente recibe «¿No es así?»);
+ * - `manual`: la registró el equipo con un motivo.
+ */
+export type MetodoLlegada = 'qr' | 'codigo' | 'sin_codigo' | 'manual'
+
 export interface Llegada {
   en: string
   recibidaEn: string
   ubicacion: RegistroUbicacion | null
-  fotoFachada: FotoServicio
+  /** null solo cuando la registra el equipo a mano. */
+  fotoFachada: FotoServicio | null
+  /** `correcto` = confirmada en persona (QR o código). */
   codigo: 'correcto' | 'sin_codigo'
   confianza: 'alta' | 'media' | 'baja'
+  /** Ausente en llegadas guardadas antes de que existiera el QR. */
+  metodo?: MetodoLlegada
+  /** Solo en llegadas registradas a mano por el equipo. */
+  manual?: { motivo: string; por: Actor } | null
 }
 
 export interface Salida {
@@ -33,7 +47,17 @@ export interface Salida {
 }
 
 export interface Verificacion {
+  /**
+   * Código de 4 dígitos para confirmar en persona. SECRETO: solo lo ve el cliente dueño
+   * (vía `codigosDeLlegada`); en las lecturas del equipo, del personal y en la bitácora va enmascarado.
+   */
   codigoLlegada: string
+  /** Token del QR (32 hex). Mismo trato que `codigoLlegada`. */
+  qrToken?: string
+  /** QR o códigos equivocados desde la última asignación. */
+  intentosFallidos?: number
+  /** Al llegar al máximo de intentos se bloquea la confirmación en persona y se avisa al equipo. */
+  bloqueada?: boolean
   llegada: Llegada | null
   fotos: FotoServicio[]
   salida: Salida | null
@@ -60,6 +84,9 @@ export interface Disputa {
 
 export const verificacionVacia = (codigoLlegada = ''): Verificacion => ({
   codigoLlegada,
+  qrToken: '',
+  intentosFallidos: 0,
+  bloqueada: false,
   llegada: null,
   fotos: [],
   salida: null,

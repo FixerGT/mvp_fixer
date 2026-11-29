@@ -23,7 +23,11 @@ import {
   requiereBitacoraDireccion,
   vistaHogar,
   iniciarSesionProveedorSchema,
+  sinSecretos,
   type AccionInput,
+  type CodigosLlegada,
+  type VerificacionHogar,
+  type VerificarHogarInput,
   type Actor,
   type Cliente,
   type CrearCuentaInput,
@@ -53,6 +57,13 @@ import type {
   ResultadoRepo,
 } from '../repositorio'
 import type { Almacen } from './almacen'
+import {
+  codigosDeLlegadaEn,
+  conVerificacionAlGuardar,
+  hogarDeSolicitudVerificado,
+  verificacionHogarEn,
+  verificarHogarEn,
+} from './llegada'
 
 export interface EstadoDemo {
   version: 1
@@ -226,7 +237,7 @@ export class MockRepository implements FixerRepository {
     const previa = e.idempotencia[p.data.idempotencyKey]
     if (previa) {
       const s = e.solicitudes.find((x) => x.id === previa)
-      if (s) return { ok: true, valor: s }
+      if (s) return { ok: true, valor: sinSecretos(s) }
     }
     const hogarSnapshot = {
       tipo: hogar.tipo,
@@ -250,19 +261,19 @@ export class MockRepository implements FixerRepository {
       bitacora: [...e.bitacora, this.evento(evento)],
       idempotencia: { ...e.idempotencia, [p.data.idempotencyKey]: solicitud.id },
     })
-    return { ok: true, valor: solicitud }
+    return { ok: true, valor: sinSecretos(solicitud) }
   }
 
   async obtenerSolicitud(id: string) {
     const e = this.estadoLectura()
     const s = e.solicitudes.find((x) => x.id === id)
-    return s ?? null
+    return s ? sinSecretos(s) : null
   }
 
   async obtenerPorToken(token: string) {
     const e = this.estadoLectura()
     const s = e.solicitudes.find((x) => x.token === token)
-    return s ?? null
+    return s ? sinSecretos(s) : null
   }
 
   async listarSolicitudes(filtro: FiltroSolicitudes = {}) {
@@ -284,6 +295,7 @@ export class MockRepository implements FixerRepository {
           .includes(texto)
       })
       .sort((a, b) => a.creadaEn.localeCompare(b.creadaEn))
+      .map(sinSecretos)
   }
 
   async ejecutar(id: string, accionInput: AccionInput, actor: Actor): Promise<ResultadoRepo<Solicitud>> {
@@ -305,15 +317,49 @@ export class MockRepository implements FixerRepository {
       proveedores: e.proveedores,
       servicios: e.servicios,
       hogarCoordenadas: hogar?.privado.coordenadas ?? null,
+      hogarVerificado: hogarDeSolicitudVerificado(e, s.hogarId),
     })
-    if (!r.ok) return r
+    if (!r.ok) {
+      // Algunos rechazos se guardan igual (p. ej. un código incorrecto suma un intento).
+      const { persistir, ...error } = r.error
+      if (persistir) {
+        this.guardar({
+          ...e,
+          solicitudes: e.solicitudes.map((x) => (x.id === id ? persistir.solicitud : x)),
+          bitacora: [...e.bitacora, this.evento(persistir.evento)],
+        })
+      }
+      return { ok: false, error }
+    }
     this.guardar({
       ...e,
       solicitudes: e.solicitudes.map((x) => (x.id === id ? r.valor.solicitud : x)),
       bitacora: [...e.bitacora, this.evento(r.valor.evento)],
     })
-    const e2 = this.leer()
-    return { ok: true, valor: r.valor.solicitud }
+    return { ok: true, valor: sinSecretos(r.valor.solicitud) }
+  }
+
+  // ---------- llegada y verificación de la casa ----------
+
+  async codigosDeLlegada(solicitudId: string, actor: Actor): Promise<CodigosLlegada | null> {
+    return codigosDeLlegadaEn(this.estadoLectura(), solicitudId, actor, this.ahora())
+  }
+
+  async verificarHogar(
+    hogarId: string,
+    input: VerificarHogarInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<VerificacionHogar>> {
+    const e = this.leer()
+    const r = verificarHogarEn(e, hogarId, input, actor, this.ahora())
+    if (r.estado && r.evento) {
+      this.guardar({ ...r.estado, bitacora: [...e.bitacora, this.evento(r.evento)] })
+    }
+    return r.resultado
+  }
+
+  async verificacionHogar(hogarId: string): Promise<VerificacionHogar | null> {
+    return verificacionHogarEn(this.leer(), hogarId)
   }
 
   // ---------- catálogos ----------
@@ -613,11 +659,11 @@ export class MockRepository implements FixerRepository {
       return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo puedes editar tus casas.' } }
     }
     const ahora = this.ahora()
-    const nueva: Hogar = {
+    const nueva: Hogar = conVerificacionAlGuardar(previo, {
       ...val.data,
       actualizadaEn: ahora,
       creadaEn: previo?.creadaEn ?? ahora,
-    }
+    })
     const { antes, despues } = previo
       ? diferencias(previo, nueva)
       : { antes: null, despues: { ...nueva } as Record<string, unknown> }
@@ -707,6 +753,7 @@ export class MockRepository implements FixerRepository {
     return e.solicitudes
       .filter((s) => s.clienteId === clienteId)
       .sort((a, b) => b.creadaEn.localeCompare(a.creadaEn))
+      .map(sinSecretos)
   }
 
   async crearCuentaCliente(
@@ -864,6 +911,7 @@ export class MockRepository implements FixerRepository {
           s.estado !== 'cancelada',
       )
       .sort((a, b) => a.fecha.localeCompare(b.fecha))
+      .map(sinSecretos)
   }
 
   async obtenerServicioParaProveedor(solicitudId: string, proveedorId: string): Promise<Solicitud | null> {

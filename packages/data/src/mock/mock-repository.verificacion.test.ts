@@ -79,14 +79,23 @@ describe('mock verificación', () => {
     paso = await r.ejecutar(id, { tipo: 'aceptar_cotizacion', version: 1 }, cliente)
     paso = await r.ejecutar(id, { tipo: 'subir_comprobante', archivo }, cliente)
     paso = await r.ejecutar(id, { tipo: 'verificar_comprobante' }, agente)
-  paso = await r.ejecutar(id, { tipo: 'asignar', proveedorId: 'p-rosa' }, agente)
+    const verificada = await r.verificarHogar(hogarId, { metodo: 'llamada', nota: '' }, agente)
+    if (!verificada.ok) throw new Error(verificada.error.mensaje)
+    paso = await r.ejecutar(id, { tipo: 'asignar', proveedorId: 'p-rosa' }, agente)
     if (!paso.ok) throw new Error(paso.error.mensaje)
-    const codigo = paso.valor.verificacion.codigoLlegada
+    const codigos = await r.codigosDeLlegada(id, cliente)
+    if (!codigos) throw new Error('El cliente debía ver sus códigos el día del servicio')
     paso = await r.ejecutar(
       id,
-      { tipo: 'registrar_llegada', en: llegadaEn, foto: foto('fachada', 'f1', llegadaEn), codigoIngresado: codigo },
+      {
+        tipo: 'registrar_llegada',
+        en: llegadaEn,
+        foto: foto('fachada', 'f1', llegadaEn),
+        presencial: { metodo: 'codigo', valor: codigos.codigo },
+      },
       proveedor,
     )
+    if (!paso.ok) throw new Error(paso.error.mensaje)
     for (const fid of ['a1', 'a2', 'a3', 'd1', 'd2', 'd3']) {
       await r.ejecutar(
         id,

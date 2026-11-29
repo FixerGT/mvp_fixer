@@ -50,13 +50,16 @@ export function vistaHogar(
     privado: null,
   }
 
+  // La verificación de la casa la ven el dueño y el equipo; el personal no.
+  const verificacion = h.verificacion ?? null
+
   if (lector.tipo === 'cliente' && lector.id === h.clienteId) {
-    return { ...base, privado: h.privado }
+    return { ...base, verificacion, privado: h.privado }
   }
 
   if (lector.tipo === 'agente' || lector.tipo === 'admin') {
     const { coordenadas: _, ...sinCoords } = h.privado
-    return { ...base, privado: { ...sinCoords, coordenadas: null } }
+    return { ...base, verificacion, privado: { ...sinCoords, coordenadas: null } }
   }
 
   if (lector.tipo === 'proveedor' && s && proveedorVePrivado(h, s, lector, ahora)) {

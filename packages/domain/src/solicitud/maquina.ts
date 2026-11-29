@@ -5,6 +5,7 @@ import { distanciaMetros } from '../util/geo'
 import { diferencias } from '../util/diferencias'
 import { hoyEnGuatemala, sumarHoras, turnoVigente } from '../util/tiempo'
 import type { Accion, NuevaSolicitud, TipoAccion } from './esquemas'
+import { estadoIntentos, generarCodigosLlegada, revisarPresencial, sinSecretos } from './llegada'
 import {
   ESTADOS_CANCELABLES,
   type Actor,
@@ -19,6 +20,7 @@ import {
   confianzaLlegada,
   verificacionVacia,
   type FotoServicio,
+  type MetodoLlegada,
   type RegistroUbicacion,
 } from './verificacion'
 
@@ -40,10 +42,20 @@ export type CodigoError =
   | 'EFECTIVO_OBLIGATORIO'
   | 'VENTANA_CERRADA'
   | 'DISPUTA_ABIERTA'
+  | 'LLEGADA_BLOQUEADA'
+  | 'FUERA_DE_FECHA'
+  | 'METODO_NO_PERMITIDO'
+  | 'QR_AJENO'
+  | 'HOGAR_SIN_VERIFICAR'
 
 export interface ErrorRegla {
   codigo: CodigoError
   mensaje: string
+  /**
+   * Algunos rechazos igual deben quedar guardados (p. ej. un código incorrecto suma un intento).
+   * Si viene, el repositorio guarda esta solicitud y este evento, y devuelve el error.
+   */
+  persistir?: { solicitud: Solicitud; evento: EventoNuevo }
 }
 
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; error: ErrorRegla }
@@ -59,11 +71,28 @@ export interface Contexto {
   servicios: readonly ServicioCatalogo[]
   /** Coordenadas del hogar para calcular distancia de llegada. */
   hogarCoordenadas?: { lat: number; lng: number } | null
+  /**
+   * ¿La casa de la solicitud está verificada? Lo pone el repositorio a partir del `Hogar`.
+   * Si falta, se toma como no verificada (con `exigirHogarVerificado` no se asigna).
+   */
+  hogarVerificado?: boolean
+  /** Genera el código y el token del QR al asignar. Se inyecta en pruebas. */
+  generarCodigosLlegada?: () => { codigo: string; qrToken: string }
 }
 
-const fallo = (codigo: CodigoError, mensaje: string): { ok: false; error: ErrorRegla } => ({
+/** Datos de fuera de la solicitud que algunas reglas necesitan para responder `puede()`. */
+export interface ExtraPuede {
+  /** Si se omite, `puede('asignar')` no revisa la casa (lo revisa siempre `aplicar`). */
+  hogarVerificado?: boolean
+}
+
+const fallo = (
+  codigo: CodigoError,
+  mensaje: string,
+  persistir?: ErrorRegla['persistir'],
+): { ok: false; error: ErrorRegla } => ({
   ok: false,
-  error: { codigo, mensaje },
+  error: persistir ? { codigo, mensaje, persistir } : { codigo, mensaje },
 })
 
 const INTERNOS: TipoActor[] = ['agente', 'admin']
@@ -75,7 +104,9 @@ export const ROLES_POR_ACCION: Record<TipoAccion, readonly TipoActor[]> = {
   verificar_comprobante: INTERNOS,
   rechazar_comprobante: INTERNOS,
   asignar: INTERNOS,
-  registrar_llegada: ['proveedor', ...INTERNOS],
+  // El equipo no confirma en persona: no conoce el QR ni el código. Usa la llegada a mano.
+  registrar_llegada: ['proveedor'],
+  registrar_llegada_manual: INTERNOS,
   subir_foto: ['proveedor', ...INTERNOS],
   registrar_salida: ['proveedor', ...INTERNOS],
   confirmar_servicio: ['cliente'],
@@ -115,10 +146,6 @@ function contarFotos(fotos: FotoServicio[], momento: 'antes' | 'despues') {
   return fotos.filter((f) => f.momento === momento).length
 }
 
-function codigoLlegadaNuevo(): string {
-  return String(Math.floor(1000 + Math.random() * 9000))
-}
-
 function ubicacionCompleta(
   ubicacion: { lat: number; lng: number; precisionM: number; distanciaM?: number | null } | null | undefined,
   hogarCoordenadas: { lat: number; lng: number } | null | undefined,
@@ -145,11 +172,66 @@ function puedeDisputa(s: Solicitud, ahora: string): boolean {
   return false
 }
 
+/**
+ * Revisa el QR o el código que presenta quien llega. Si no coincide, suma un intento y,
+ * al llegar al máximo, bloquea la confirmación en persona. Esos rechazos se guardan
+ * (`persistir`) con un evento que nunca lleva lo que se escribió ni el código real.
+ */
+function revisarConfirmacionPresencial(
+  s: Solicitud,
+  presencial: { metodo: 'qr' | 'codigo'; valor: string },
+  ctx: Contexto,
+): Resultado<true> {
+  const { config, ahora, actor } = ctx
+  if (!config.llegada.metodos.includes(presencial.metodo)) {
+    return fallo('METODO_NO_PERMITIDO', 'Esa forma de confirmar la llegada no está habilitada.')
+  }
+  const { fallidos, bloqueada } = estadoIntentos(s.verificacion)
+  if (bloqueada) {
+    return fallo(
+      'LLEGADA_BLOQUEADA',
+      'La confirmación con código está bloqueada por intentos fallidos. Marca la llegada sin código o llama a Fixer.',
+    )
+  }
+  const revision = revisarPresencial(s, presencial.metodo, presencial.valor)
+  if (revision === 'correcto') return { ok: true, valor: true }
+  if (revision === 'ajeno') {
+    // Un QR de otro servicio o que no es de Fixer no gasta intentos.
+    return fallo('QR_AJENO', 'Ese QR no es el de este servicio. Pide al cliente el QR de Fixer de hoy.')
+  }
+
+  const intentos = fallidos + 1
+  const max = config.llegada.intentosMaximos
+  const ahoraBloqueada = intentos >= max
+  const n: Solicitud = structuredClone(s)
+  n.verificacion.intentosFallidos = intentos
+  n.verificacion.bloqueada = ahoraBloqueada
+  n.actualizadaEn = ahora
+  const evento: EventoNuevo = {
+    en: ahora,
+    actor,
+    accion: ahoraBloqueada ? 'llegada_bloqueada' : 'llegada_codigo_incorrecto',
+    entidad: 'solicitud',
+    entidadId: s.id,
+    antes: { intentosFallidos: fallidos, bloqueada: false },
+    despues: { intentosFallidos: intentos, bloqueada: ahoraBloqueada, metodo: presencial.metodo },
+  }
+  const restantes = max - intentos
+  return fallo(
+    ahoraBloqueada ? 'LLEGADA_BLOQUEADA' : 'CODIGO_INCORRECTO',
+    ahoraBloqueada
+      ? 'Demasiados intentos. Se bloqueó la confirmación con código y avisamos al equipo de Fixer.'
+      : `El código no coincide. ${restantes === 1 ? 'Te queda 1 intento.' : `Te quedan ${restantes} intentos.`}`,
+    { solicitud: n, evento },
+  )
+}
+
 export function puede(
   s: Solicitud,
   tipo: TipoAccion,
   actor: TipoActor,
   config: FixoConfig,
+  extra: ExtraPuede = {},
 ): Resultado<true> {
   if (!ROLES_POR_ACCION[tipo].includes(actor)) {
     return fallo('SIN_PERMISO', 'No tienes permiso para esta acción.')
@@ -185,9 +267,19 @@ export function puede(
         return fallo('ESTADO_INVALIDO', 'Solo se asigna una solicitud confirmada.')
       if (config.momentoPago === 'antes_de_asignar' && !pagoVerificado(s))
         return fallo('PAGO_PENDIENTE', 'Falta verificar el comprobante de pago.')
+      if (config.exigirHogarVerificado && extra.hogarVerificado === false)
+        return fallo(
+          'HOGAR_SIN_VERIFICAR',
+          'Primero verifica la casa del cliente (llamada, foto por WhatsApp o servicio anterior).',
+        )
       return ok
     case 'registrar_llegada':
       if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Solo se registra llegada en servicio asignado.')
+      return ok
+    case 'registrar_llegada_manual':
+      if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Solo se registra llegada en servicio asignado.')
+      if (!config.llegada.permitirManual)
+        return fallo('METODO_NO_PERMITIDO', 'La llegada solo se confirma en el lugar.')
       return ok
     case 'subir_foto':
       if (!en('en_curso')) return fallo('ESTADO_INVALIDO', 'Las fotos del trabajo son durante el servicio.')
@@ -242,7 +334,9 @@ export function aplicar(
   accion: Accion,
   ctx: Contexto,
 ): Resultado<{ solicitud: Solicitud; evento: EventoNuevo }> {
-  const permiso = puede(s, accion.tipo, ctx.actor.tipo, ctx.config)
+  const permiso = puede(s, accion.tipo, ctx.actor.tipo, ctx.config, {
+    hogarVerificado: ctx.hogarVerificado === true,
+  })
   if (!permiso.ok) return permiso
 
   const n: Solicitud = structuredClone(s)
@@ -307,24 +401,36 @@ export function aplicar(
           `${p.nombre} ya tiene el servicio ${choque.codigo} en esa fecha y turno.`,
         )
       n.proveedorId = p.id
-      n.verificacion = { ...n.verificacion, codigoLlegada: codigoLlegadaNuevo() }
+      // Códigos nuevos en cada asignación: si se reasigna, los anteriores dejan de servir.
+      const codigos = (ctx.generarCodigosLlegada ?? generarCodigosLlegada)()
+      n.verificacion = {
+        ...n.verificacion,
+        codigoLlegada: codigos.codigo,
+        qrToken: codigos.qrToken,
+        intentosFallidos: 0,
+        bloqueada: false,
+      }
       nuevoEstado = 'asignada'
       break
     }
     case 'registrar_llegada': {
-      if (actor.tipo === 'proveedor' && !proveedorAsignado(actor, s)) {
+      if (!proveedorAsignado(actor, s)) {
         return fallo('SIN_PERMISO', 'No eres el proveedor asignado.')
       }
-      if (!turnoVigente(s.fecha, s.turno, ahora) && actor.tipo === 'proveedor') {
+      if (s.fecha !== hoyEnGuatemala(new Date(ahora))) {
+        return fallo('FUERA_DE_FECHA', 'La llegada y el código solo sirven el día del servicio.')
+      }
+      if (!turnoVigente(s.fecha, s.turno, ahora)) {
         return fallo('ESTADO_INVALIDO', 'La llegada solo se marca el día del servicio dentro del turno.')
       }
 
-      let codigoRegistro: 'correcto' | 'sin_codigo' = accion.codigo ?? 'sin_codigo'
-      if (accion.codigoIngresado != null) {
-        if (accion.codigoIngresado !== n.verificacion.codigoLlegada) {
-          return fallo('CODIGO_INCORRECTO', 'El código no coincide.')
-        }
+      let codigoRegistro: 'correcto' | 'sin_codigo' = 'sin_codigo'
+      let metodo: MetodoLlegada = 'sin_codigo'
+      if (accion.presencial) {
+        const r = revisarConfirmacionPresencial(s, accion.presencial, ctx)
+        if (!r.ok) return r
         codigoRegistro = 'correcto'
+        metodo = accion.presencial.metodo
       }
 
       const ubicacion = ubicacionCompleta(accion.ubicacion, ctx.hogarCoordenadas)
@@ -344,11 +450,35 @@ export function aplicar(
           fotoFachada: accion.foto,
           codigo: codigoRegistro,
           confianza,
+          metodo,
+          manual: null,
         },
         fotos: [...n.verificacion.fotos, accion.foto],
       }
       nuevoEstado = 'en_curso'
       accionBitacora = 'llegada'
+      break
+    }
+    case 'registrar_llegada_manual': {
+      if (s.fecha !== hoyEnGuatemala(new Date(ahora))) {
+        return fallo('FUERA_DE_FECHA', 'La llegada a mano solo se registra el día del servicio.')
+      }
+      n.verificacion = {
+        ...n.verificacion,
+        llegada: {
+          en: ahora,
+          recibidaEn: ahora,
+          ubicacion: null,
+          fotoFachada: null,
+          codigo: 'sin_codigo',
+          // El equipo la confirmó con el cliente (p. ej. por llamada): no es «baja», pero tampoco en persona.
+          confianza: 'media',
+          metodo: 'manual',
+          manual: { motivo: accion.motivo, por: actor },
+        },
+      }
+      nuevoEstado = 'en_curso'
+      accionBitacora = 'llegada_manual'
       break
     }
     case 'subir_foto': {
@@ -491,8 +621,22 @@ export function aplicar(
     const ultima = n.verificacion.fotos.at(-1)
     despuesEvento = ultima ? { id: ultima.id, momento: ultima.momento } : null
   }
+  if (accion.tipo === 'registrar_llegada' || accion.tipo === 'registrar_llegada_manual') {
+    const l = n.verificacion.llegada
+    despuesEvento = {
+      ...despuesEvento,
+      estado: n.estado,
+      llegada: l
+        ? { metodo: l.metodo, confianza: l.confianza, motivo: l.manual?.motivo ?? null }
+        : null,
+    }
+  }
 
-  const { antes, despues } = diferencias(s, n, ['actualizadaEn', 'historial'])
+  // La bitácora nunca guarda el código ni el token del QR.
+  const { antes, despues } = diferencias(sinSecretos(s), sinSecretos(n), [
+    'actualizadaEn',
+    'historial',
+  ])
   return {
     ok: true,
     valor: {
@@ -552,7 +696,7 @@ export function crearSolicitud(
       entidad: 'solicitud',
       entidadId: ids.id,
       antes: null,
-      despues: { ...solicitud, historial: undefined } as Record<string, unknown>,
+      despues: { ...sinSecretos(solicitud), historial: undefined } as Record<string, unknown>,
     },
   }
 }

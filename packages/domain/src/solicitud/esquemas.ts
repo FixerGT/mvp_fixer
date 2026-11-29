@@ -83,9 +83,15 @@ export const accionSchema = z.discriminatedUnion('tipo', [
     en: z.string().min(1),
     ubicacion: ubicacionSchema.nullish(),
     foto: fotoSchema,
-    codigo: z.enum(['correcto', 'sin_codigo']).optional(),
-    codigoIngresado: z.string().length(4).optional(),
+    /**
+     * Confirmación en persona: el texto del QR que muestra el cliente o el código de 4 dígitos.
+     * Sin esto, la llegada queda «sin código» (no había nadie) y se avisa al cliente.
+     */
+    presencial: z
+      .object({ metodo: z.enum(['qr', 'codigo']), valor: z.string().trim().min(1).max(128) })
+      .optional(),
   }),
+  z.object({ tipo: z.literal('registrar_llegada_manual'), motivo }),
   z.object({ tipo: z.literal('subir_foto'), momento: z.enum(['antes', 'despues']), foto: fotoSchema }),
   z.object({
     tipo: z.literal('registrar_salida'),

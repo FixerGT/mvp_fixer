@@ -2,6 +2,7 @@ import type {
   AccionInput,
   Actor,
   Cliente,
+  CodigosLlegada,
   CrearCuentaInput,
   EtapaPostulacion,
   Hogar,
@@ -20,6 +21,8 @@ import type {
   ServicioCatalogo,
   Solicitud,
   UsuarioInterno,
+  VerificacionHogar,
+  VerificarHogarInput,
 } from '@fixer/domain'
 
 export type ErrorRepo =
@@ -98,6 +101,22 @@ export interface FixerRepository {
   obtenerServicioParaProveedor(solicitudId: string, proveedorId: string): Promise<Solicitud | null>
 
   listarSolicitudesDeCliente(clienteId: string): Promise<Solicitud[]>
+
+  /**
+   * Llegada en persona. Todas las lecturas de solicitudes devuelven el código de 4 dígitos
+   * y el token del QR enmascarados; solo este método los entrega, y solo al cliente dueño,
+   * el día del servicio y con el servicio asignado. Si no corresponde, devuelve null.
+   */
+  codigosDeLlegada(solicitudId: string, actor: Actor): Promise<CodigosLlegada | null>
+
+  /** El equipo verifica la casa una sola vez (llamada, foto por WhatsApp o servicio anterior). */
+  verificarHogar(
+    hogarId: string,
+    input: VerificarHogarInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<VerificacionHogar>>
+  /** Cómo se verificó la casa, o null si está por verificar. No registra `vio_direccion`. */
+  verificacionHogar(hogarId: string): Promise<VerificacionHogar | null>
 
   suscribir(cb: () => void): () => void
 }

@@ -82,6 +82,7 @@ function ctx(actor: Actor, extra: Partial<Contexto> = {}): Contexto {
     solicitudes: [],
     proveedores,
     servicios: SERVICIOS_INICIALES,
+    hogarVerificado: true,
     ...extra,
   }
 }

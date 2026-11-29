@@ -1,4 +1,5 @@
 import type { MunicipioId } from '../catalogo/municipios'
+import type { VerificacionHogar } from './verificacion-hogar'
 
 /** Cliente que recibe el servicio. En la demo se identifica por su teléfono. */
 export interface Cliente {
@@ -42,6 +43,11 @@ export interface Hogar {
   archivada: boolean
   creadaEn: string
   actualizadaEn: string
+  /**
+   * Que la casa existe y es del cliente, verificado una vez por el equipo.
+   * Lo pone solo el repositorio; se pierde si cambia el municipio, la zona o la dirección.
+   */
+  verificacion?: VerificacionHogar | null
 }
 
 export type HogarSnapshot = Pick<

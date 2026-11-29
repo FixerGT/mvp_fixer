@@ -6,6 +6,11 @@ import {
   diferencias,
   hoyEnGuatemala,
   nuevaSolicitudSchema,
+  nuevaPostulacionSchema,
+  moverPostulacion as moverPostulacionDominio,
+  proveedorDesdePostulacion,
+  referenciaPostulacion,
+  aleatorioReferencia,
   type AccionInput,
   type Actor,
   type Cliente,
@@ -278,27 +283,189 @@ export class MockRepository implements FixerRepository {
       .reverse()
   }
 
-  // ---------- postulaciones (frente "postulaciones": reemplaza estos cuerpos) ----------
+  // ---------- postulaciones (frente "postulaciones") ----------
 
-  async crearPostulacion(_input: NuevaPostulacionInput): Promise<ResultadoRepo<Postulacion>> {
-    throw new Error('Pendiente: crearPostulacion')
+  async crearPostulacion(input: NuevaPostulacionInput): Promise<ResultadoRepo<Postulacion>> {
+    const p = nuevaPostulacionSchema.safeParse(input)
+    if (!p.success)
+      return {
+        ok: false,
+        error: { codigo: 'DATOS_INVALIDOS', mensaje: 'Revisa los datos del formulario.', campos: camposDeError(p.error) },
+      }
+
+    const e = this.leer()
+    const idPrevio = e.idempotencia[p.data.idempotencyKey]
+    if (idPrevio) {
+      const existente = (e.postulaciones ?? []).find((x) => x.id === idPrevio)
+      if (existente) return { ok: true, valor: existente }
+    }
+
+    const ahora = this.ahora()
+    const hoy = hoyEnGuatemala(this.reloj())
+    const idNuevo = this.generarId()
+
+    const referencia = referenciaPostulacion(hoy, aleatorioReferencia())
+
+    const nueva: Postulacion = {
+      id: idNuevo,
+      referencia,
+      creadaEn: ahora,
+      actualizadaEn: ahora,
+      etapa: 'nueva',
+      nombre: p.data.nombre,
+      telefono: p.data.telefono,
+      correo: p.data.correo ?? null,
+      municipioId: p.data.municipioId,
+      experiencia: p.data.experiencia,
+      disponibilidad: p.data.disponibilidad,
+      sobreTi: p.data.sobreTi,
+      cv: p.data.cv ?? null,
+      privacidadAceptadaEn: ahora,
+      notas: [],
+      historial: [
+        { etapa: 'nueva', en: ahora, por: CLIENTE_WEB },
+      ],
+      motivoRechazo: null,
+      proveedorId: null,
+    }
+
+    this.guardar({
+      ...e,
+      postulaciones: [...(e.postulaciones ?? []), nueva],
+      idempotencia: { ...e.idempotencia, [p.data.idempotencyKey]: idNuevo },
+      bitacora: [
+        ...e.bitacora,
+        this.evento({
+          en: ahora,
+          actor: CLIENTE_WEB,
+          accion: 'crear',
+          entidad: 'postulacion',
+          entidadId: idNuevo,
+          antes: null,
+          despues: { referencia, etapa: 'nueva', nombre: nueva.nombre },
+        }),
+      ],
+    })
+    return { ok: true, valor: nueva }
   }
-  async listarPostulaciones(_filtro: FiltroPostulaciones = {}): Promise<Postulacion[]> {
-    return this.leer().postulaciones ?? []
+
+  async listarPostulaciones(filtro: FiltroPostulaciones = {}): Promise<Postulacion[]> {
+    const texto = filtro.texto?.trim().toLowerCase()
+    return (this.leer().postulaciones ?? [])
+      .filter((p) => !filtro.etapas?.length || filtro.etapas.includes(p.etapa))
+      .filter(
+        (p) =>
+          !texto ||
+          [p.nombre, p.telefono, p.referencia, p.municipioId, p.sobreTi]
+            .join(' ')
+            .toLowerCase()
+            .includes(texto),
+      )
+      .slice()
+      .sort((a, b) => b.creadaEn.localeCompare(a.creadaEn))
   }
+
   async obtenerPostulacion(id: string): Promise<Postulacion | null> {
     return (this.leer().postulaciones ?? []).find((x) => x.id === id) ?? null
   }
+
   async moverPostulacion(
-    _id: string,
-    _etapa: EtapaPostulacion,
-    _actor: Actor,
-    _opciones?: { nota?: string; motivoRechazo?: string },
+    id: string,
+    etapa: EtapaPostulacion,
+    actor: Actor,
+    opciones?: { nota?: string; motivoRechazo?: string },
   ): Promise<ResultadoRepo<Postulacion>> {
-    throw new Error('Pendiente: moverPostulacion')
+    if (actor.tipo !== 'admin' && actor.tipo !== 'agente')
+      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo el equipo puede mover postulaciones.' } }
+
+    const e = this.leer()
+    const p = (e.postulaciones ?? []).find((x) => x.id === id)
+    if (!p) return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos la postulación.' } }
+
+    const r = moverPostulacionDominio(p, etapa, {
+      actor,
+      ahora: this.ahora(),
+      motivoRechazo: opciones?.motivoRechazo,
+      nota: opciones?.nota,
+    })
+    if (!r.ok) return { ok: false, error: { codigo: 'ESTADO_INVALIDO', mensaje: r.error } }
+
+    const { postulacion: nueva, evento } = r.valor
+
+    // Si se aprueba, crear el Proveedor y llenar proveedorId — todo en una escritura
+    let proveedorCreado: Proveedor | null = null
+    let postulacionFinal = nueva
+
+    if (etapa === 'aprobada') {
+      const proveedorId = this.generarId()
+      proveedorCreado = proveedorDesdePostulacion(nueva, proveedorId)
+      postulacionFinal = { ...nueva, proveedorId }
+    }
+
+    this.guardar({
+      ...e,
+      postulaciones: (e.postulaciones ?? []).map((x) =>
+        x.id === id ? postulacionFinal : x,
+      ),
+      proveedores: proveedorCreado
+        ? [...e.proveedores, proveedorCreado]
+        : e.proveedores,
+      bitacora: [
+        ...e.bitacora,
+        this.evento(evento),
+        ...(proveedorCreado
+          ? [
+              this.evento({
+                en: this.ahora(),
+                actor,
+                accion: 'crear',
+                entidad: 'proveedor',
+                entidadId: proveedorCreado.id,
+                antes: null,
+                despues: { nombre: proveedorCreado.nombre, municipios: proveedorCreado.municipios },
+              }),
+            ]
+          : []),
+      ],
+    })
+
+    return { ok: true, valor: postulacionFinal }
   }
-  async agregarNotaPostulacion(_id: string, _texto: string, _actor: Actor): Promise<ResultadoRepo<Postulacion>> {
-    throw new Error('Pendiente: agregarNotaPostulacion')
+
+  async agregarNotaPostulacion(id: string, texto: string, actor: Actor): Promise<ResultadoRepo<Postulacion>> {
+    if (actor.tipo !== 'admin' && actor.tipo !== 'agente')
+      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo el equipo puede agregar notas.' } }
+
+    const e = this.leer()
+    const p = (e.postulaciones ?? []).find((x) => x.id === id)
+    if (!p) return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos la postulación.' } }
+    if (!texto.trim()) return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje: 'La nota no puede estar vacía.', campos: {} } }
+
+    const ahora = this.ahora()
+    const nueva: Postulacion = {
+      ...p,
+      actualizadaEn: ahora,
+      notas: [...p.notas, { texto: texto.trim(), por: actor, en: ahora }],
+    }
+
+    this.guardar({
+      ...e,
+      postulaciones: (e.postulaciones ?? []).map((x) => (x.id === id ? nueva : x)),
+      bitacora: [
+        ...e.bitacora,
+        this.evento({
+          en: ahora,
+          actor,
+          accion: 'nota',
+          entidad: 'postulacion',
+          entidadId: id,
+          antes: null,
+          despues: { nota: texto.trim() },
+        }),
+      ],
+    })
+
+    return { ok: true, valor: nueva }
   }
 
 

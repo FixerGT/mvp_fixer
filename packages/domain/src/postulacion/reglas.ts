@@ -1,3 +1,211 @@
-// Reglas de postulaciones (esquema zod, transiciones de etapa, código de referencia).
-// Lo implementa el frente "postulaciones".
-export {}
+import { z } from 'zod'
+import { MUNICIPIO_IDS } from '../catalogo/municipios'
+import type { Actor, Proveedor } from '../solicitud/tipos'
+import type {
+  EtapaPostulacion,
+  NuevaPostulacionInput,
+  NotaPostulacion,
+  Postulacion,
+  PasoPostulacion,
+} from './tipos'
+
+// ---------------------------------------------------------------------------
+// Opciones de formulario
+// ---------------------------------------------------------------------------
+
+export const OPCIONES_EXPERIENCIA = [
+  'Menos de 1 año',
+  '1 a 3 años',
+  '3 a 5 años',
+  'Más de 5 años',
+] as const
+
+export const OPCIONES_DISPONIBILIDAD = [
+  'Mañana 8:00–12:00',
+  'Tarde 12:00–17:00',
+  'Fin de semana',
+] as const
+
+// ---------------------------------------------------------------------------
+// Validación con zod
+// ---------------------------------------------------------------------------
+
+const archivoCvSchema = z.object({
+  nombreArchivo: z.string().min(1),
+  tipoMime: z.enum([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ]),
+  tamanoBytes: z
+    .number()
+    .int()
+    .positive()
+    .max(5 * 1024 * 1024, 'El archivo no puede pesar más de 5 MB.'),
+})
+
+export const nuevaPostulacionSchema = z.object({
+  idempotencyKey: z.string().min(1),
+  nombre: z.string().trim().min(2, 'Escribe tu nombre completo.').max(120),
+  telefono: z.string().regex(/^[2-7]\d{7}$/, 'El teléfono debe tener 8 dígitos.'),
+  correo: z.string().email('Escribe un correo válido.').max(200).nullish(),
+  municipioId: z.enum(MUNICIPIO_IDS),
+  experiencia: z.enum(OPCIONES_EXPERIENCIA),
+  disponibilidad: z
+    .array(z.enum(OPCIONES_DISPONIBILIDAD))
+    .min(1, 'Elige al menos una disponibilidad.'),
+  sobreTi: z
+    .string()
+    .trim()
+    .min(1, 'Cuéntanos algo sobre ti.')
+    .max(500, 'Máximo 500 caracteres.'),
+  cv: archivoCvSchema.nullish(),
+  aceptaPrivacidad: z.literal(true, { error: 'Debes aceptar la política de privacidad.' }),
+})
+
+export type NuevaPostulacionValidada = z.output<typeof nuevaPostulacionSchema>
+
+// ---------------------------------------------------------------------------
+// Referencia pública: PO-AAMMDD-XXXX  (4 letras A-Z sin I/O)
+// ---------------------------------------------------------------------------
+
+/** Letras permitidas: A-Z excepto I y O para evitar confusión visual. */
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+
+/**
+ * Genera la referencia pública de una postulación.
+ * @param fecha  - fecha en formato 'YYYY-MM-DD' (hora de Guatemala)
+ * @param aleatorio - string con solo caracteres válidos (A-Z sin I/O) de al menos 4 chars
+ */
+export function referenciaPostulacion(fecha: string, aleatorio: string): string {
+  const aammdd = fecha.replace(/-/g, '').slice(2, 8) // 'YYMMDD'
+  const sufijo = aleatorio
+    .toUpperCase()
+    .split('')
+    .filter((c) => LETRAS.includes(c))
+    .slice(0, 4)
+    .join('')
+    .padEnd(4, 'A') // fallback por si quedan menos de 4
+  return `PO-${aammdd}-${sufijo}`
+}
+
+/** Genera 4 letras aleatorias válidas para la referencia (sin I/O). */
+export function aleatorioReferencia(): string {
+  const bytes = new Uint8Array(16)
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes)
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
+  }
+  return Array.from(bytes)
+    .map((b) => LETRAS[b % LETRAS.length])
+    .join('')
+}
+
+// ---------------------------------------------------------------------------
+// Máquina de estados
+// ---------------------------------------------------------------------------
+
+/** Transiciones válidas desde cada etapa. */
+export const TRANSICIONES_POSTULACION: Record<EtapaPostulacion, readonly EtapaPostulacion[]> = {
+  nueva: ['en_revision', 'rechazada'],
+  en_revision: ['entrevista', 'rechazada'],
+  entrevista: ['aprobada', 'rechazada'],
+  aprobada: [],
+  rechazada: [],
+}
+
+export function puedeMover(desde: EtapaPostulacion, hacia: EtapaPostulacion): boolean {
+  return (TRANSICIONES_POSTULACION[desde] as readonly string[]).includes(hacia)
+}
+
+// ---------------------------------------------------------------------------
+// Mover postulación
+// ---------------------------------------------------------------------------
+
+export interface OpcionesMover {
+  actor: Actor
+  ahora: string
+  motivoRechazo?: string
+  nota?: string
+}
+
+export interface EventoPostulacion {
+  en: string
+  actor: Actor
+  accion: string
+  entidad: 'postulacion'
+  entidadId: string
+  antes: Record<string, unknown> | null
+  despues: Record<string, unknown> | null
+}
+
+export interface ResultadoMover {
+  postulacion: Postulacion
+  evento: EventoPostulacion
+}
+
+export function moverPostulacion(
+  p: Postulacion,
+  hacia: EtapaPostulacion,
+  opciones: OpcionesMover,
+): { ok: true; valor: ResultadoMover } | { ok: false; error: string } {
+  if (!puedeMover(p.etapa, hacia)) {
+    return {
+      ok: false,
+      error: `No se puede mover de "${p.etapa}" a "${hacia}".`,
+    }
+  }
+  if (hacia === 'rechazada' && !opciones.motivoRechazo?.trim()) {
+    return { ok: false, error: 'El motivo de rechazo es obligatorio.' }
+  }
+
+  const paso: PasoPostulacion = { etapa: hacia, en: opciones.ahora, por: opciones.actor }
+  const notas: NotaPostulacion[] = opciones.nota?.trim()
+    ? [
+        ...p.notas,
+        { texto: opciones.nota.trim(), por: opciones.actor, en: opciones.ahora },
+      ]
+    : p.notas
+
+  const nueva: Postulacion = {
+    ...p,
+    etapa: hacia,
+    actualizadaEn: opciones.ahora,
+    motivoRechazo:
+      hacia === 'rechazada' ? (opciones.motivoRechazo ?? null) : p.motivoRechazo,
+    historial: [...p.historial, paso],
+    notas,
+  }
+
+  const evento: EventoPostulacion = {
+    en: opciones.ahora,
+    actor: opciones.actor,
+    accion: hacia === 'aprobada' ? 'aprobar_postulacion' : 'mover_postulacion',
+    entidad: 'postulacion',
+    entidadId: p.id,
+    antes: { etapa: p.etapa },
+    despues: { etapa: hacia },
+  }
+
+  return { ok: true, valor: { postulacion: nueva, evento } }
+}
+
+// ---------------------------------------------------------------------------
+// Crear proveedor desde postulación aprobada
+// ---------------------------------------------------------------------------
+
+export function proveedorDesdePostulacion(p: Postulacion, id: string): Proveedor {
+  return {
+    id,
+    nombre: p.nombre,
+    telefono: p.telefono,
+    municipios: [p.municipioId],
+    activo: true,
+  }
+}
+
+export type { NuevaPostulacionInput }

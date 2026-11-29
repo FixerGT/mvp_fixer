@@ -1,43 +1,56 @@
 import { z } from 'zod'
-import { MUNICIPIO_IDS } from '../catalogo/municipios'
 import { TURNO_IDS } from '../catalogo/turnos'
-import { esTelefonoGT, normalizarTelefono } from '../util/telefono'
 import { FECHA_RE } from '../util/tiempo'
+import { validarItems } from './carrito'
+import type { ServicioCatalogo } from '../catalogo/servicios'
 
 const texto = (max: number) => z.string().trim().max(max)
 
-export const inmuebleSchema = z.object({
-  tipo: z.enum(['casa', 'apartamento']),
-  habitaciones: z.number().int().min(0).max(20),
-  banos: z.number().int().min(0).max(20),
-  niveles: z.number().int().min(1).max(6),
-  mascotas: z.boolean(),
-  notas: texto(500).default(''),
+const itemSchema = z.object({
+  servicioId: z.string().min(1).max(64),
+  cantidad: z.number().int().min(1).max(9),
 })
 
-/** Lo que manda el cliente al pedir un servicio. Solo lo necesario. */
+const ubicacionSchema = z.object({
+  lat: z.number(),
+  lng: z.number(),
+  precisionM: z.number().min(0),
+})
+
+const fotoSchema = z.object({
+  id: z.string().min(1),
+  momento: z.enum(['fachada', 'antes', 'despues']),
+  tomadaEn: z.string().min(1),
+  tipoMime: z.enum(['image/jpeg', 'image/webp']),
+  miniatura: z.string().max(100_000),
+})
+
+/** Lo que manda el cliente al pedir un servicio. */
 export const nuevaSolicitudSchema = z.object({
-  /** Clave de idempotencia generada por el formulario: repetir el envío no duplica. */
   idempotencyKey: z.uuid(),
-  servicioId: z.string().min(1).max(64),
-  municipioId: z.enum(MUNICIPIO_IDS),
-  zona: z.number().int().min(1).max(25).nullable(),
-  direccion: texto(200).min(5, 'Escribe la dirección'),
-  referencias: texto(200).default(''),
-  inmueble: inmuebleSchema,
+  hogarId: z.string().min(1).max(64),
+  items: z.array(itemSchema).min(1).max(7),
   fecha: z.string().regex(FECHA_RE, 'Fecha inválida'),
   turno: z.enum(TURNO_IDS),
-  cliente: z.object({
-    nombre: texto(80).min(2, 'Escribe tu nombre'),
-    telefono: z
-      .string()
-      .refine(esTelefonoGT, 'Número de 8 dígitos')
-      .transform(normalizarTelefono),
-  }),
+  metodoPago: z.enum(['transferencia', 'tarjeta', 'efectivo']),
   aceptaPrivacidad: z.literal(true, { error: 'Necesitamos tu autorización' }),
 })
+
 export type NuevaSolicitudInput = z.input<typeof nuevaSolicitudSchema>
 export type NuevaSolicitud = z.output<typeof nuevaSolicitudSchema>
+
+export function nuevaSolicitudConCatalogo(
+  input: unknown,
+  catalogo: readonly ServicioCatalogo[],
+):
+  | { ok: true; data: NuevaSolicitud }
+  | { ok: false; mensaje: string } {
+  const p = nuevaSolicitudSchema.safeParse(input)
+  if (!p.success) return { ok: false, mensaje: 'Datos inválidos' }
+  const val = validarItems(p.data.items, catalogo)
+  if (!val.ok) return { ok: false, mensaje: val.mensaje }
+  return { ok: true, data: p.data }
+}
 
 export const TIPOS_COMPROBANTE = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const
 export const MAX_COMPROBANTE_BYTES = 5 * 1024 * 1024
@@ -54,7 +67,6 @@ export const archivoComprobanteSchema = z.object({
 
 const motivo = texto(300).min(3, 'Escribe el motivo')
 
-/** Acciones sobre una solicitud. Cada una pasa por la máquina de estados. */
 export const accionSchema = z.discriminatedUnion('tipo', [
   z.object({
     tipo: z.literal('cotizar'),
@@ -66,14 +78,41 @@ export const accionSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('verificar_comprobante') }),
   z.object({ tipo: z.literal('rechazar_comprobante'), motivo }),
   z.object({ tipo: z.literal('asignar'), proveedorId: z.string().min(1) }),
-  z.object({ tipo: z.literal('iniciar') }),
-  z.object({ tipo: z.literal('finalizar') }),
+  z.object({
+    tipo: z.literal('registrar_llegada'),
+    en: z.string().min(1),
+    ubicacion: ubicacionSchema.nullish(),
+    foto: fotoSchema,
+    codigo: z.enum(['correcto', 'sin_codigo']).optional(),
+    codigoIngresado: z.string().length(4).optional(),
+  }),
+  z.object({ tipo: z.literal('subir_foto'), momento: z.enum(['antes', 'despues']), foto: fotoSchema }),
+  z.object({
+    tipo: z.literal('registrar_salida'),
+    en: z.string().min(1),
+    ubicacion: ubicacionSchema.nullish(),
+    cobroEfectivoCentavos: z.number().int().positive().nullish(),
+  }),
+  z.object({
+    tipo: z.literal('confirmar_servicio'),
+    efectivoDeclaradoCentavos: z.number().int().positive().nullish(),
+  }),
+  z.object({
+    tipo: z.literal('abrir_disputa'),
+    motivo: z.enum(['no_llego', 'incompleto', 'dano', 'cobro', 'otro']),
+    detalle: texto(500).min(10, 'Cuéntanos qué pasó'),
+  }),
+  z.object({ tipo: z.literal('vencer_ventana') }),
+  z.object({
+    tipo: z.literal('resolver_disputa'),
+    resultado: z.enum(['favor_cliente', 'favor_proveedor', 'parcial']),
+    nota: texto(500).min(10, 'Escribe al menos 10 caracteres'),
+  }),
   z.object({
     tipo: z.literal('registrar_llamada'),
     resultado: z.enum(['conforme', 'con_observaciones', 'no_contesta']),
     nota: texto(500).default(''),
   }),
-  z.object({ tipo: z.literal('cerrar') }),
   z.object({ tipo: z.literal('cancelar'), motivo }),
   z.object({
     tipo: z.literal('evaluar'),

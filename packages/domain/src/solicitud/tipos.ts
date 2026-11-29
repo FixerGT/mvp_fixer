@@ -1,8 +1,10 @@
 import type { MunicipioId } from '../catalogo/municipios'
 import type { TurnoId } from '../catalogo/turnos'
+import type { HogarSnapshot } from '../hogar/tipos'
 import type { Centavos } from '../util/dinero'
+import type { Disputa, Verificacion } from './verificacion'
 
-/** Flujo: solicitada → cotizada → confirmada → asignada → en_curso → finalizada → cerrada. */
+/** Flujo principal + disputa. `finalizada` = esperando confirmación del cliente. */
 export const ESTADOS = [
   'solicitada',
   'cotizada',
@@ -10,6 +12,7 @@ export const ESTADOS = [
   'asignada',
   'en_curso',
   'finalizada',
+  'en_disputa',
   'cerrada',
   'cancelada',
 ] as const
@@ -21,7 +24,8 @@ export const ETIQUETA_ESTADO: Record<Estado, string> = {
   confirmada: 'Confirmada',
   asignada: 'Asignada',
   en_curso: 'En curso',
-  finalizada: 'Finalizada',
+  finalizada: 'Por confirmar',
+  en_disputa: 'Reclamo abierto',
   cerrada: 'Cerrada',
   cancelada: 'Cancelada',
 }
@@ -34,14 +38,21 @@ export const ESTADOS_CANCELABLES: readonly Estado[] = [
   'asignada',
 ]
 
-export type TipoActor = 'cliente' | 'agente' | 'admin' | 'sistema'
+export type TipoActor = 'cliente' | 'agente' | 'admin' | 'proveedor' | 'sistema'
 export interface Actor {
   tipo: TipoActor
   id: string
   nombre: string
 }
 
-export interface Inmueble {
+export interface ItemSolicitud {
+  servicioId: string
+  cantidad: number
+}
+
+/** Solo para pantallas que aún no migran (bloques D+); no usar en reglas nuevas. */
+export type Inmueble = InmuebleLegacy
+export interface InmuebleLegacy {
   tipo: 'casa' | 'apartamento'
   habitaciones: number
   banos: number
@@ -56,14 +67,12 @@ export interface Cotizacion {
   detalle: string
   creadaPor: Actor
   creadaEn: string
-  /** Solo la última versión está vigente; las anteriores quedan como historial. */
   vigente: boolean
   aceptadaEn: string | null
 }
 
 export type EstadoComprobante = 'en_revision' | 'verificado' | 'rechazado'
 export interface Comprobante {
-  /** Metadatos del archivo. El archivo en sí vive en almacenamiento privado (fase 2). */
   nombreArchivo: string
   tipoMime: string
   tamanoBytes: number
@@ -101,32 +110,40 @@ export interface PasoHistorial {
   por: Actor
 }
 
+export type MetodoPago = 'transferencia' | 'tarjeta' | 'efectivo'
+
 export interface Solicitud {
   id: string
-  /** Código corto legible para el equipo y el cliente, p. ej. "FX-0042". */
   codigo: string
-  /** Token privado del enlace de seguimiento del cliente. */
   token: string
   creadaEn: string
   actualizadaEn: string
   estado: Estado
-  servicioId: string
-  municipioId: MunicipioId
-  zona: number | null
-  direccion: string
-  referencias: string
-  inmueble: Inmueble
+  clienteId: string
+  hogarId: string
+  hogarSnapshot: HogarSnapshot
+  items: ItemSolicitud[]
+  metodoPago: MetodoPago
   fecha: string
   turno: TurnoId
-  cliente: { nombre: string; telefono: string }
   privacidadAceptadaEn: string
   proveedorId: string | null
   cotizaciones: Cotizacion[]
   comprobantes: Comprobante[]
   llamadaCierre: LlamadaCierre | null
+  verificacion: Verificacion
+  disputa: Disputa | null
   evaluacion: Evaluacion | null
   cancelacion: Cancelacion | null
   historial: PasoHistorial[]
+  /** @deprecated Hasta bloque D en web; el mock lo rellena al leer. */
+  servicioId?: string
+  municipioId?: MunicipioId
+  zona?: number | null
+  direccion?: string
+  referencias?: string
+  inmueble?: InmuebleLegacy
+  cliente?: { nombre: string; telefono: string }
 }
 
 export interface Proveedor {
@@ -135,6 +152,9 @@ export interface Proveedor {
   telefono: string
   municipios: MunicipioId[]
   activo: boolean
+  foto: string | null
+  identidadVerificadaEn: string | null
+  reclamosPerdidos: number
 }
 
 export interface UsuarioInterno {
@@ -144,9 +164,14 @@ export interface UsuarioInterno {
   activo: boolean
 }
 
-export type EntidadBitacora = 'solicitud' | 'proveedor' | 'usuario' | 'servicio' | 'postulacion' | 'propiedad'
+export type EntidadBitacora =
+  | 'solicitud'
+  | 'proveedor'
+  | 'usuario'
+  | 'servicio'
+  | 'postulacion'
+  | 'hogar'
 
-/** Registro inmutable: quién, qué, cuándo, y cómo estaba antes y después. */
 export interface EventoBitacora {
   id: string
   en: string

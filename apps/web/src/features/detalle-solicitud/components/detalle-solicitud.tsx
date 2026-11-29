@@ -46,7 +46,7 @@ function VistaDetalle({ s }: { s: Solicitud }) {
   const paso = siguientePaso(s, actor.tipo, FIXO_CONFIG)
 
   return (
-    <article className="min-h-full bg-bg" data-tour="solicitud">
+    <article className="min-h-full bg-bg lg:h-full lg:overflow-y-auto" data-tour="solicitud">
       <Encabezado s={s} proveedor={proveedor} whatsappPrincipal={paso === 'whatsapp'} />
       {/* En móvil todo va en una columna con los datos arriba; en pantallas anchas, datos e historial a la derecha. */}
       <div className="flex flex-col gap-4 p-4 lg:p-5 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(280px,340px)] xl:items-start">

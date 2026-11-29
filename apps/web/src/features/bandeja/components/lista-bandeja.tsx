@@ -4,6 +4,7 @@ import { ETIQUETA_ESTADO, hoyEnGuatemala, nombreMunicipio, turno, type Solicitud
 import Link from 'next/link'
 import { useId, useState } from 'react'
 import { IconoBuscar, IconoReloj } from '@/features/panel-shell/components/iconos'
+import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
 import { EstadoChip, FilaConScroll } from '@/features/panel-shell/components/ui'
 import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
 import { nombreServicio, useServicios } from '@/features/panel-shell/hooks/use-panel'
@@ -65,10 +66,10 @@ export function ListaBandeja({
     (filtro !== 'activas' ? 1 : 0) + (texto.trim() ? 1 : 0) + (fecha !== 'cualquiera' ? 1 : 0)
 
   return (
-    <div className="flex min-h-0 flex-col bg-white lg:h-full" data-tour="bandeja">
+    <div className="flex min-h-0 flex-col bg-white lg:h-full" data-tour="lista-solicitudes">
       <div className="space-y-2.5 border-b border-line px-4 pt-4 pb-3">
         <div className="flex items-baseline justify-between">
-          <Titulo className="font-ui text-[18px] font-semibold tracking-normal">Bandeja</Titulo>
+          <Titulo className="font-ui text-[18px] font-semibold tracking-normal">Solicitudes</Titulo>
           <p className="text-[12px] text-mut">
             La más antigua primero
             {filtrosActivos > 0 ? ` · ${visibles?.length ?? 0} con filtro` : ''}
@@ -225,11 +226,11 @@ function FilaSolicitud({
             {espera}
           </span>
         </span>
+        <span className="mt-1 block">
+          <TipoRegistro tipo="solicitud" codigo={s.codigo} tamano="compacto" />
+        </span>
         <span className="mt-0.5 flex items-center justify-between gap-2">
-          <span className="truncate">
-            <span className="font-semibold text-anil-d tabular-nums">{s.codigo}</span>
-            <span className="text-mut"> · {servicio}</span>
-          </span>
+          <span className="truncate text-mut">{servicio}</span>
           <EstadoChip estado={s.estado} />
         </span>
         <span className="mt-0.5 block truncate text-[12.5px] text-mut">

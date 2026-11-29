@@ -1,5 +1,6 @@
 import {
   ESTADOS,
+  nombreMunicipio,
   cotizacionVigente,
   pagoVerificado,
   type Centavos,
@@ -37,7 +38,11 @@ export function promedioEstrellas(solicitudes: readonly Solicitud[]): {
 
 /** Orden de agenda: por fecha de servicio y, dentro del día, mañana antes que tarde. */
 export function porFechaYTurno(a: Solicitud, b: Solicitud): number {
-  return a.fecha.localeCompare(b.fecha) || a.turno.localeCompare(b.turno) || a.codigo.localeCompare(b.codigo)
+  return (
+    a.fecha.localeCompare(b.fecha) ||
+    a.turno.localeCompare(b.turno) ||
+    a.codigo.localeCompare(b.codigo)
+  )
 }
 
 /** Los servicios que siguen: asignados o en curso, el más cercano primero. */
@@ -51,4 +56,14 @@ export function proximosServicios(solicitudes: readonly Solicitud[], limite = 5)
 /** Solicitudes que todavía piden algo (todas menos cerradas y canceladas). */
 export function contarActivas(solicitudes: readonly Solicitud[]): number {
   return solicitudes.filter((s) => s.estado !== 'cerrada' && s.estado !== 'cancelada').length
+}
+
+/** "Mixco, zona 4" o "Fraijanes" (sin zona). */
+export function lugarCorto(s: Solicitud): string {
+  return `${nombreMunicipio(s.municipioId)}${s.zona ? `, zona ${s.zona}` : ''}`
+}
+
+/** Primer nombre, para listas donde el espacio es poco: "Rosa Méndez" → "Rosa". */
+export function primerNombre(nombre: string): string {
+  return nombre.trim().split(/\s+/)[0] ?? nombre
 }

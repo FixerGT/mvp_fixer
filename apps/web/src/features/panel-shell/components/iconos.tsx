@@ -22,6 +22,27 @@ function Icono({ children, ...p }: SVGProps<SVGSVGElement>) {
   )
 }
 
+export const IconoResumen = (p: SVGProps<SVGSVGElement>) => (
+  <Icono {...p}>
+    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+  </Icono>
+)
+
+export const IconoAgenda = (p: SVGProps<SVGSVGElement>) => (
+  <Icono {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+    <path d="M8 14.5h3" />
+  </Icono>
+)
+
+export const IconoEnlaceExterno = (p: SVGProps<SVGSVGElement>) => (
+  <Icono {...p}>
+    <path d="M14 4h6v6M20 4l-9 9" />
+    <path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" />
+  </Icono>
+)
+
 export const IconoBandeja = (p: SVGProps<SVGSVGElement>) => (
   <Icono {...p}>
     <path d="M4 13h4l2 3h4l2-3h4" />

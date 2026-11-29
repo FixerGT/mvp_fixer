@@ -19,7 +19,9 @@ export function equipoHoy(
     .map((proveedor) => ({
       proveedor,
       servicios: solicitudes
-        .filter((s) => s.proveedorId === proveedor.id && s.fecha === hoy && s.estado !== 'cancelada')
+        .filter(
+          (s) => s.proveedorId === proveedor.id && s.fecha === hoy && s.estado !== 'cancelada',
+        )
         .sort(porFechaYTurno),
     }))
     .filter((g) => g.servicios.length > 0)

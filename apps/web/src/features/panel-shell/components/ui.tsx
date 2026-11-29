@@ -101,7 +101,7 @@ export function ErrorEnLinea({ children }: { children: ReactNode }) {
   )
 }
 
-const COLOR_ESTADO: Record<Estado, string> = {
+export const COLOR_ESTADO: Record<Estado, string> = {
   solicitada: 'bg-sol-l text-sol-d',
   cotizada: 'bg-anil-l text-anil-d',
   confirmada: 'bg-cielo text-anil ring-1 ring-anil/30 ring-inset',

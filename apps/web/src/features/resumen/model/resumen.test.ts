@@ -14,14 +14,28 @@ import {
   contarActivas,
   contarPorEstado,
   ingresosVerificados,
+  lugarCorto,
+  primerNombre,
   promedioEstrellas,
   proximosServicios,
 } from './resumen'
 
 const LUCIA: Actor = { tipo: 'agente', id: 'u-lucia', nombre: 'Lucía Pérez' }
 const CLIENTE: Actor = { tipo: 'cliente', id: 'c', nombre: 'Cliente' }
-const ROSA: Proveedor = { id: 'p-rosa', nombre: 'Rosa Méndez', telefono: '55010101', municipios: ['mixco'], activo: true }
-const MARTA: Proveedor = { id: 'p-marta', nombre: 'Marta Coyoy', telefono: '55020202', municipios: ['mixco'], activo: true }
+const ROSA: Proveedor = {
+  id: 'p-rosa',
+  nombre: 'Rosa Méndez',
+  telefono: '55010101',
+  municipios: ['mixco'],
+  activo: true,
+}
+const MARTA: Proveedor = {
+  id: 'p-marta',
+  nombre: 'Marta Coyoy',
+  telefono: '55020202',
+  municipios: ['mixco'],
+  activo: true,
+}
 
 let n = 0
 /** Arma una solicitud real con las reglas del dominio, aplicando los pasos en orden. */
@@ -91,8 +105,12 @@ describe('contarPorEstado', () => {
   })
 
   it('contarActivas excluye cerradas y canceladas', () => {
-    const cancelada = hacer('2026-12-01', 'manana', [[CLIENTE, { tipo: 'cancelar', motivo: 'Ya no lo necesito' }]])
-    expect(contarActivas([hacer('2026-12-01', 'tarde'), asignada('2026-12-02', 'tarde'), cancelada])).toBe(2)
+    const cancelada = hacer('2026-12-01', 'manana', [
+      [CLIENTE, { tipo: 'cancelar', motivo: 'Ya no lo necesito' }],
+    ])
+    expect(
+      contarActivas([hacer('2026-12-01', 'tarde'), asignada('2026-12-02', 'tarde'), cancelada]),
+    ).toBe(2)
   })
 })
 
@@ -100,7 +118,9 @@ describe('ingresosVerificados', () => {
   it('suma solo lo que tiene el pago verificado, en centavos', () => {
     const verificada = asignada('2026-12-01', 'manana', 'p-rosa', 650)
     const revision = hacer('2026-12-02', 'manana', hastaPagada(800).slice(0, 3))
-    const sinPagar = hacer('2026-12-03', 'manana', [[LUCIA, { tipo: 'cotizar', montoCentavos: 90000, detalle: 'Mudanza' }]])
+    const sinPagar = hacer('2026-12-03', 'manana', [
+      [LUCIA, { tipo: 'cotizar', montoCentavos: 90000, detalle: 'Mudanza' }],
+    ])
     expect(ingresosVerificados([verificada, revision, sinPagar])).toBe(65000)
   })
 
@@ -139,7 +159,9 @@ describe('promedioEstrellas', () => {
     ])
 
   it('promedia con un decimal y cuenta las evaluaciones', () => {
-    expect(promedioEstrellas([evaluada(5), evaluada(4), evaluada(4), hacer('2026-12-01', 'tarde')])).toEqual({
+    expect(
+      promedioEstrellas([evaluada(5), evaluada(4), evaluada(4), hacer('2026-12-01', 'tarde')]),
+    ).toEqual({
       promedio: 4.3,
       total: 3,
     })
@@ -231,5 +253,19 @@ describe('agendaProveedora', () => {
 
   it('sin servicios devuelve lista vacía', () => {
     expect(agendaProveedora([], 'p-rosa', hoy)).toEqual([])
+  })
+})
+
+describe('textos cortos', () => {
+  it('lugarCorto incluye la zona solo cuando existe', () => {
+    expect(lugarCorto(hacer('2026-12-01', 'manana'))).toBe('Mixco, zona 4')
+    expect(
+      lugarCorto({ ...hacer('2026-12-01', 'manana'), zona: null, municipioId: 'fraijanes' }),
+    ).toBe('Fraijanes')
+  })
+
+  it('primerNombre toma la primera palabra', () => {
+    expect(primerNombre('Rosa Méndez')).toBe('Rosa')
+    expect(primerNombre('  Flor Ixchel Tzul ')).toBe('Flor')
   })
 })

@@ -216,29 +216,59 @@ export function FormularioPropiedad({
             className="w-full rounded-control border border-line px-3 py-2"
           />
         </Campo>
+        <aside className="space-y-3 lg:hidden" aria-label="Vista previa">
+          <VistaPreviaPropiedad
+            inmueble={datos.inmueble}
+            metrosCuadrados={datos.metrosCuadrados}
+            estimacion={estimacion}
+          />
+        </aside>
         <Boton type="submit" disabled={enviando} className="w-full max-w-sm">
           {enviando ? 'Guardando…' : inicial ? 'Guardar cambios' : 'Agregar propiedad'}
         </Boton>
       </div>
-      <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start">
-        <p className="text-[13px] font-semibold text-mut">Vista previa</p>
-        <div className="rounded-card border border-line bg-white p-3">
-          <CasaIsometrica inmueble={datos.inmueble} metrosCuadrados={datos.metrosCuadrados} />
-        </div>
-        <div className="rounded-card border border-line bg-soft p-3 text-[13.5px]">
-          <p>
-            {estimacion.horas.min}–{estimacion.horas.max} h · {estimacion.personas}{' '}
-            {estimacion.personas === 1 ? 'persona' : 'personas'}
-          </p>
-          <p className="mt-1 font-semibold text-anil-d">
-            {estimacion.montoDesdeCentavos != null
-              ? `Desde ${formatoQ(estimacion.montoDesdeCentavos)}`
-              : 'Precio por confirmar con FIXER'}
-          </p>
-          <p className="mt-2 text-[12px] text-mut">Estimación de limpieza básica (ejemplo).</p>
-        </div>
+      <aside
+        className="hidden space-y-3 lg:sticky lg:top-20 lg:block lg:self-start"
+        aria-label="Vista previa"
+      >
+        <VistaPreviaPropiedad
+          inmueble={datos.inmueble}
+          metrosCuadrados={datos.metrosCuadrados}
+          estimacion={estimacion}
+        />
       </aside>
     </form>
+  )
+}
+
+function VistaPreviaPropiedad({
+  inmueble,
+  metrosCuadrados,
+  estimacion,
+}: {
+  inmueble: Borrador['inmueble']
+  metrosCuadrados: number | null
+  estimacion: ReturnType<typeof estimarServicio>
+}) {
+  return (
+    <>
+      <p className="text-[13px] font-semibold text-mut">Vista previa</p>
+      <div className="rounded-card border border-line bg-white p-3">
+        <CasaIsometrica inmueble={inmueble} metrosCuadrados={metrosCuadrados} />
+      </div>
+      <div className="rounded-card border border-line bg-soft p-3 text-[13.5px]">
+        <p>
+          {estimacion.horas.min}–{estimacion.horas.max} h · {estimacion.personas}{' '}
+          {estimacion.personas === 1 ? 'persona' : 'personas'}
+        </p>
+        <p className="mt-1 font-semibold text-anil-d">
+          {estimacion.montoDesdeCentavos != null
+            ? `Desde ${formatoQ(estimacion.montoDesdeCentavos)}`
+            : 'Precio por confirmar con FIXER'}
+        </p>
+        <p className="mt-2 text-[12px] text-mut">Estimación de limpieza básica (ejemplo).</p>
+      </div>
+    </>
   )
 }
 

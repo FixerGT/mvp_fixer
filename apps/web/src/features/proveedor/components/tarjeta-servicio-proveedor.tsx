@@ -1,0 +1,46 @@
+'use client'
+
+import { etiquetaTurno, formatoFechaServicio, resumen, type ServicioCatalogo, type Solicitud } from '@fixer/domain'
+import Link from 'next/link'
+import { useConsulta } from '@/shared/lib/repositorio'
+import { claseBoton } from '@/shared/ui/boton'
+import { inmuebleVista } from '@/shared/lib/solicitud-vista'
+
+export function TarjetaServicioProveedor({
+  solicitud: s,
+  catalogo,
+  proveedorId,
+}: {
+  solicitud: Solicitud
+  catalogo: ServicioCatalogo[]
+  proveedorId: string
+}) {
+  const r = resumen(s.items, catalogo, s.hogarSnapshot)
+  const hogar = useConsulta(`hogar-proveedor:${s.id}`, (repo) =>
+    repo.obtenerHogarPara(s.hogarId, s.id, { tipo: 'proveedor', id: proveedorId }),
+  )
+  const i = inmuebleVista(s)
+  const zona = s.hogarSnapshot.zona ? `zona ${s.hogarSnapshot.zona}` : ''
+
+  return (
+    <article className="rounded-card border border-line bg-white p-4">
+      <p className="font-semibold text-ink">
+        {formatoFechaServicio(s.fecha)} · {etiquetaTurno(s.turno)}
+      </p>
+      <p className="mt-1 text-[16px] text-mut">
+        {zona} · {i.tipo === 'casa' ? 'Casa' : 'Apto'} · {i.habitaciones} hab
+      </p>
+      <p className="mt-1 text-[15px]">{r.lineas.map((l) => l.nombre).join(' · ')}</p>
+      <p className="mt-2 text-[15px] text-mut">
+        {hogar === undefined
+          ? '…'
+          : hogar?.privado?.direccion
+            ? hogar.privado.direccion
+            : 'La dirección aparece el día anterior'}
+      </p>
+      <Link href={`/proveedor/servicio/${s.id}`} className={`mt-4 inline-flex ${claseBoton('principal', 'w-full')}`}>
+        Abrir servicio
+      </Link>
+    </article>
+  )
+}

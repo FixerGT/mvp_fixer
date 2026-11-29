@@ -24,7 +24,7 @@ export function Ajustes() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-4 py-5 lg:px-6">
+    <div className="mx-auto w-full min-w-0 max-w-4xl space-y-4 px-4 py-5 lg:px-6">
       <div>
         <h1 className="font-ui text-[20px] font-semibold tracking-normal">Ajustes</h1>
         <p className="mt-0.5 text-mut">Cada cambio queda en la bitácora a tu nombre.</p>

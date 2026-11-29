@@ -15,8 +15,8 @@ export function VistaBandeja({ children }: { children: ReactNode }) {
   return (
     <div className="group/bandeja flex h-full min-h-0 flex-col overflow-hidden">
       <div className="h-1 shrink-0 bg-anil" aria-hidden />
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
-        <div className="flex min-h-0 flex-col lg:h-full lg:overflow-hidden lg:border-r lg:border-line max-lg:group-has-[[data-detalle]]/bandeja:hidden">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
+        <div className="flex min-h-0 min-w-0 flex-col lg:h-full lg:overflow-hidden lg:border-r lg:border-line max-lg:group-has-[[data-detalle]]/bandeja:hidden">
           <Suspense fallback={<p className="p-4 text-mut">Cargando bandeja…</p>}>
             <ListaConSeleccion />
           </Suspense>

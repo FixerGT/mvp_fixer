@@ -16,7 +16,7 @@ import {
 } from '@fixer/domain'
 import type { EstadoDemo } from './mock-repository'
 import { semillaPostulaciones } from './semilla-postulaciones'
-import { semillaHogar } from './semilla-hogar'
+import { semillaHogar, serviciosConPreciosEjemplo } from './semilla-hogar'
 
 /** Datos de EJEMPLO para la demo. Nombres y teléfonos ficticios. */
 export const USUARIOS_DEMO: UsuarioInterno[] = [
@@ -222,7 +222,7 @@ export function crearSemilla(ahora: Date = new Date()): EstadoDemo {
     solicitudes,
     proveedores: PROVEEDORES_DEMO,
     usuarios: USUARIOS_DEMO,
-    servicios: SERVICIOS_INICIALES,
+    servicios: serviciosConPreciosEjemplo(),
     bitacora,
     idempotencia: {},
     postulaciones: semillaPostulaciones(hoy),

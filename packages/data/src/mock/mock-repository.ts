@@ -6,6 +6,7 @@ import {
   diferencias,
   hoyEnGuatemala,
   nuevaSolicitudSchema,
+  propiedadSchema,
   type AccionInput,
   type Actor,
   type Cliente,
@@ -321,10 +322,69 @@ export class MockRepository implements FixerRepository {
   async listarPropiedades(clienteId: string): Promise<Propiedad[]> {
     return (this.leer().propiedades ?? []).filter((p) => p.clienteId === clienteId)
   }
-  async guardarPropiedad(_p: Propiedad, _actor: Actor): Promise<ResultadoRepo<Propiedad>> {
-    throw new Error('Pendiente: guardarPropiedad')
+  async guardarPropiedad(p: Propiedad, actor: Actor): Promise<ResultadoRepo<Propiedad>> {
+    const val = propiedadSchema.safeParse(p)
+    if (!val.success) {
+      return {
+        ok: false,
+        error: {
+          codigo: 'DATOS_INVALIDOS',
+          mensaje: 'Revisa los datos de la propiedad',
+          campos: camposDeError(val.error),
+        },
+      }
+    }
+    if (actor.tipo !== 'admin' && actor.tipo !== 'cliente') {
+      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'No puedes guardar esta propiedad.' } }
+    }
+  const e = this.leer()
+    const cliente = (e.clientes ?? []).find((c) => c.id === val.data.clienteId)
+    if (!cliente) {
+      return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos al cliente.' } }
+    }
+    const lista = e.propiedades ?? []
+    const previo = lista.find((x) => x.id === val.data.id) ?? null
+    if (actor.tipo === 'cliente' && val.data.clienteId !== actor.id) {
+      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo puedes editar tus propiedades.' } }
+    }
+    const ahora = this.ahora()
+    const nueva: Propiedad = {
+      ...val.data,
+      actualizadaEn: ahora,
+      creadaEn: previo?.creadaEn ?? ahora,
+    }
+    const { antes, despues } = previo
+      ? diferencias(previo, nueva)
+      : { antes: null, despues: { ...nueva } as Record<string, unknown> }
+    if (previo && !despues) return { ok: true, valor: previo }
+    const actualizada = previo
+      ? lista.map((x) => (x.id === nueva.id ? nueva : x))
+      : [...lista, nueva]
+    this.guardar({
+      ...e,
+      propiedades: actualizada,
+      bitacora: [
+        ...e.bitacora,
+        this.evento({
+          en: ahora,
+          actor,
+          accion: previo ? 'editar' : 'crear',
+          entidad: 'propiedad',
+          entidadId: nueva.id,
+          antes,
+          despues,
+        }),
+      ],
+    })
+    return { ok: true, valor: nueva }
   }
-  async listarSolicitudesDeCliente(_clienteId: string): Promise<Solicitud[]> {
-    return []
+
+  async listarSolicitudesDeCliente(clienteId: string): Promise<Solicitud[]> {
+    const cliente = (this.leer().clientes ?? []).find((c) => c.id === clienteId)
+    if (!cliente) return []
+    return this.leer()
+      .solicitudes.filter((s) => s.cliente.telefono === cliente.telefono)
+      .slice()
+      .sort((a, b) => b.creadaEn.localeCompare(a.creadaEn))
   }
 }

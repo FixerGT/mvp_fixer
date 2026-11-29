@@ -57,6 +57,42 @@ export const IconoBandeja = (p: SVGProps<SVGSVGElement>) => (
   </Icono>
 )
 
+export const IconoCasa = (p: SVGProps<SVGSVGElement>) => (
+  <Icono {...p}>
+    <path d="M4 10.5V19a1.5 1.5 0 0 0 1.5 1.5H9V15h6v5.5h3.5A1.5 1.5 0 0 0 20 19v-8.5" />
+    <path d="M3 11.5 12 4l9 7.5" />
+  </Icono>
+)
+
+/** Persona con insignia (postulación de proveedora). */
+export const IconoPostulacion = (p: SVGProps<SVGSVGElement>) => (
+  <Icono {...p}>
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3 20c.8-3.2 3-5 6-5s5.2 1.8 6 5" />
+    <path d="M17.5 6.5h4v4h-4z" />
+    <path d="M19.5 5.5v6M17 7.5h5" />
+  </Icono>
+)
+
+export const IconoCampana = (p: SVGProps<SVGSVGElement>) => (
+  <Icono {...p}>
+    <path d="M18 16v-5a6 6 0 1 0-12 0v5l-1.5 2.5h15z" />
+    <path d="M9.5 19a2.5 2.5 0 0 0 5 0" />
+  </Icono>
+)
+
+export const IconoPanelColapsar = (p: SVGProps<SVGSVGElement>) => (
+  <Icono {...p}>
+    <path d="M9 4v16M5 7 9 4 5 1M15 12H4" />
+  </Icono>
+)
+
+export const IconoPanelExpandir = (p: SVGProps<SVGSVGElement>) => (
+  <Icono {...p}>
+    <path d="M15 4v16M19 7 15 4 19 1M4 12h11" />
+  </Icono>
+)
+
 export const IconoPersonas = (p: SVGProps<SVGSVGElement>) => (
   <Icono {...p}>
     <circle cx="9" cy="8" r="3.5" />

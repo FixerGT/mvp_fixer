@@ -1,8 +1,12 @@
 'use client'
 
+import { hoyEnGuatemala } from '@fixer/domain'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useId, useRef, useState, type ComponentType, type SVGProps } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ComponentType, type SVGProps } from 'react'
+import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
+import { useConsulta } from '@/shared/lib/repositorio'
+import { contadoresNavegacion, insigniaNav } from '../model/contadores'
 import {
   IconoAgenda,
   IconoAjustes,
@@ -21,92 +25,174 @@ interface Item {
   activo: (ruta: string) => boolean
 }
 
-const ITEMS: Item[] = [
+interface Grupo {
+  id: string
+  titulo: string
+  dataTour: string
+  items: Item[]
+}
+
+const GRUPOS: Grupo[] = [
   {
-    href: '/panel/resumen',
-    texto: 'Resumen',
-    Icono: IconoResumen,
-    activo: (r) => r === '/panel/resumen',
+    id: 'clientes',
+    titulo: 'Clientes',
+    dataTour: 'grupo-clientes',
+    items: [
+      {
+        href: '/panel',
+        texto: 'Solicitudes',
+        Icono: IconoBandeja,
+        activo: (r) => r === '/panel' || r.startsWith('/panel/solicitud'),
+      },
+      {
+        href: '/panel/equipo',
+        texto: 'Agenda',
+        Icono: IconoAgenda,
+        activo: (r) => r.startsWith('/panel/equipo'),
+      },
+    ],
   },
   {
-    href: '/panel',
-    texto: 'Bandeja',
-    Icono: IconoBandeja,
-    activo: (r) => r === '/panel' || r.startsWith('/panel/solicitud'),
+    id: 'proveedores',
+    titulo: 'Proveedores',
+    dataTour: 'grupo-proveedores',
+    items: [
+      {
+        href: '/panel/postulaciones',
+        texto: 'Postulaciones',
+        Icono: IconoPersonas,
+        activo: (r) => r.startsWith('/panel/postulaciones'),
+      },
+      {
+        href: '/panel/proveedores',
+        texto: 'Proveedores',
+        Icono: IconoPersonas,
+        activo: (r) => r.startsWith('/panel/proveedores'),
+      },
+    ],
   },
   {
-    href: '/panel/proveedores',
-    texto: 'Proveedores',
-    Icono: IconoPersonas,
-    activo: (r) => r.startsWith('/panel/proveedores'),
-  },
-  {
-    href: '/panel/postulaciones',
-    texto: 'Postulaciones',
-    Icono: IconoPersonas,
-    activo: (r) => r.startsWith('/panel/postulaciones'),
-  },
-  {
-    href: '/panel/equipo',
-    texto: 'Agenda',
-    Icono: IconoAgenda,
-    activo: (r) => r.startsWith('/panel/equipo'),
-  },
-  {
-    href: '/panel/bitacora',
-    texto: 'Bitácora',
-    Icono: IconoBitacora,
-    activo: (r) => r.startsWith('/panel/bitacora'),
-  },
-  {
-    href: '/panel/ayuda',
-    texto: 'Ayuda',
-    Icono: IconoAyuda,
-    activo: (r) => r.startsWith('/panel/ayuda'),
-  },
-  {
-    href: '/panel/ajustes',
-    texto: 'Ajustes',
-    Icono: IconoAjustes,
-    soloAdmin: true,
-    activo: (r) => r.startsWith('/panel/ajustes'),
+    id: 'general',
+    titulo: 'General',
+    dataTour: 'grupo-general',
+    items: [
+      {
+        href: '/panel/resumen',
+        texto: 'Resumen',
+        Icono: IconoResumen,
+        activo: (r) => r === '/panel/resumen',
+      },
+      {
+        href: '/panel/bitacora',
+        texto: 'Bitácora',
+        Icono: IconoBitacora,
+        activo: (r) => r.startsWith('/panel/bitacora'),
+      },
+      {
+        href: '/panel/ajustes',
+        texto: 'Ajustes',
+        Icono: IconoAjustes,
+        soloAdmin: true,
+        activo: (r) => r.startsWith('/panel/ajustes'),
+      },
+      {
+        href: '/panel/ayuda',
+        texto: 'Ayuda',
+        Icono: IconoAyuda,
+        activo: (r) => r.startsWith('/panel/ayuda'),
+      },
+    ],
   },
 ]
 
-const PRINCIPALES_MOVIL = ['/panel/resumen', '/panel', '/panel/proveedores', '/panel/equipo'] as const
+const PRINCIPALES_MOVIL = [
+  '/panel',
+  '/panel/equipo',
+  '/panel/postulaciones',
+  '/panel/proveedores',
+] as const
 
-/** Navegación del panel. En escritorio va en la barra lateral; en móvil, 4 ítems + Más. */
+function useContadoresNav() {
+  const solicitudes = useConsulta('nav:solicitudes', (r) => r.listarSolicitudes())
+  const postulaciones = useConsulta('nav:postulaciones', (r) => r.listarPostulaciones())
+  const hoy = hoyEnGuatemala(useAhora())
+  return useMemo(() => {
+    if (!solicitudes || postulaciones === undefined) return null
+    return contadoresNavegacion(solicitudes, postulaciones, hoy)
+  }, [solicitudes, postulaciones, hoy])
+}
+
+/** Navegación del panel agrupada por Clientes, Proveedores y General. */
 export function Navegacion({
   esAdmin,
   variante,
+  colapsado = false,
 }: {
   esAdmin: boolean
   variante: 'lateral' | 'inferior'
+  colapsado?: boolean
 }) {
   const ruta = usePathname()
-  const items = ITEMS.filter((i) => !i.soloAdmin || esAdmin)
+  const contadores = useContadoresNav()
+  const grupos = GRUPOS.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => !i.soloAdmin || esAdmin),
+  }))
 
   if (variante === 'inferior') {
-    return <NavegacionInferior key={ruta} items={items} ruta={ruta} />
+    const items = grupos.flatMap((g) => g.items)
+    return <NavegacionInferior key={ruta} items={items} ruta={ruta} contadores={contadores} />
   }
 
   return (
-    <ul className="space-y-0.5" data-tour="navegacion">
-      {items.map((item) => (
-        <ItemLateral key={item.href} item={item} ruta={ruta} />
+    <div className="space-y-4" data-tour="navegacion">
+      {grupos.map((grupo) => (
+        <section key={grupo.id} data-tour={grupo.dataTour} aria-labelledby={`nav-${grupo.id}`}>
+          {!colapsado && (
+            <h2
+              id={`nav-${grupo.id}`}
+              className="mb-1 px-2 text-[11px] font-semibold tracking-wide text-mut uppercase"
+            >
+              {grupo.titulo}
+            </h2>
+          )}
+          <ul className="space-y-0.5">
+            {grupo.items.map((item) => (
+              <ItemLateral
+                key={item.href}
+                item={item}
+                ruta={ruta}
+                colapsado={colapsado}
+                insignia={contadores ? insigniaNav(item.href, contadores) : 0}
+              />
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   )
 }
 
-function NavegacionInferior({ items, ruta }: { items: Item[]; ruta: string }) {
+function NavegacionInferior({
+  items,
+  ruta,
+  contadores,
+}: {
+  items: Item[]
+  ruta: string
+  contadores: ReturnType<typeof useContadoresNav>
+}) {
   const [masAbierto, setMasAbierto] = useState(false)
   const idHoja = useId()
   const btnMasRef = useRef<HTMLButtonElement>(null)
   const hojaRef = useRef<HTMLDivElement>(null)
 
-  const visibles = items.filter((i) => PRINCIPALES_MOVIL.includes(i.href as (typeof PRINCIPALES_MOVIL)[number]))
-  const enMas = items.filter((i) => !PRINCIPALES_MOVIL.includes(i.href as (typeof PRINCIPALES_MOVIL)[number]))
+  const visibles = items.filter((i) =>
+    PRINCIPALES_MOVIL.includes(i.href as (typeof PRINCIPALES_MOVIL)[number]),
+  )
+  const enMas = items.filter(
+    (i) => !PRINCIPALES_MOVIL.includes(i.href as (typeof PRINCIPALES_MOVIL)[number]),
+  )
   const masActivo = enMas.some((i) => i.activo(ruta))
 
   useEffect(() => {
@@ -128,7 +214,13 @@ function NavegacionInferior({ items, ruta }: { items: Item[]; ruta: string }) {
     <>
       <ul className="grid grid-cols-5" data-tour="navegacion">
         {visibles.map((item) => (
-          <ItemInferior key={item.href} item={item} ruta={ruta} alNavegar={() => setMasAbierto(false)} />
+          <ItemInferior
+            key={item.href}
+            item={item}
+            ruta={ruta}
+            alNavegar={() => setMasAbierto(false)}
+            insignia={contadores ? insigniaNav(item.href, contadores) : 0}
+          />
         ))}
         <li>
           <button
@@ -189,14 +281,25 @@ function NavegacionInferior({ items, ruta }: { items: Item[]; ruta: string }) {
   )
 }
 
+function InsigniaContador({ n }: { n: number }) {
+  if (n <= 0) return null
+  return (
+    <span className="ml-auto rounded-full bg-coral px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+      {n > 99 ? '99+' : n}
+    </span>
+  )
+}
+
 function ItemInferior({
   item,
   ruta,
   alNavegar,
+  insignia,
 }: {
   item: Item
   ruta: string
   alNavegar?: () => void
+  insignia: number
 }) {
   const a = item.activo(ruta)
   const { href, texto, Icono } = item
@@ -206,18 +309,35 @@ function ItemInferior({
         href={href}
         onClick={alNavegar}
         aria-current={a ? 'page' : undefined}
-        className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[11px] font-semibold ${
+        className={`relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[11px] font-semibold ${
           a ? 'text-anil' : 'text-mut'
         }`}
       >
-        <Icono width={20} height={20} />
+        <span className="relative">
+          <Icono width={20} height={20} />
+          {insignia > 0 && (
+            <span className="absolute -top-1 -right-2 flex min-w-[16px] items-center justify-center rounded-full bg-coral px-0.5 text-[9px] font-bold text-white">
+              {insignia > 9 ? '9+' : insignia}
+            </span>
+          )}
+        </span>
         <span className="truncate">{texto}</span>
       </Link>
     </li>
   )
 }
 
-function ItemLateral({ item, ruta }: { item: Item; ruta: string }) {
+function ItemLateral({
+  item,
+  ruta,
+  colapsado,
+  insignia,
+}: {
+  item: Item
+  ruta: string
+  colapsado: boolean
+  insignia: number
+}) {
   const a = item.activo(ruta)
   const { href, texto, Icono } = item
   return (
@@ -225,12 +345,23 @@ function ItemLateral({ item, ruta }: { item: Item; ruta: string }) {
       <Link
         href={href}
         aria-current={a ? 'page' : undefined}
-        className={`flex min-h-11 items-center gap-2.5 rounded-control px-3 py-2 font-medium ${
-          a ? 'bg-anil-l text-anil-d' : 'text-mut hover:bg-soft hover:text-ink'
-        }`}
+        title={colapsado ? texto : undefined}
+        className={`flex min-h-11 items-center gap-2.5 rounded-control py-2 font-medium ${
+          colapsado ? 'justify-center px-2' : 'px-3'
+        } ${a ? 'bg-anil-l text-anil-d' : 'text-mut hover:bg-soft hover:text-ink'}`}
       >
-        <Icono />
-        {texto}
+        <span className="relative shrink-0">
+          <Icono />
+          {colapsado && insignia > 0 && (
+            <span className="absolute -top-1 -right-1 size-2 rounded-full bg-coral" aria-hidden />
+          )}
+        </span>
+        {!colapsado && (
+          <>
+            <span className="truncate">{texto}</span>
+            <InsigniaContador n={insignia} />
+          </>
+        )}
       </Link>
     </li>
   )

@@ -12,5 +12,9 @@ import { Cargando } from './ui'
 export function ConPanel({ children }: { children: ReactNode }) {
   const enCliente = useEnCliente()
   const ctx = useContext(PanelContexto)
-  return enCliente && ctx ? children : <Cargando texto="Abriendo el panel…" />
+  return enCliente && ctx ? (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
+  ) : (
+    <Cargando texto="Abriendo el panel…" />
+  )
 }

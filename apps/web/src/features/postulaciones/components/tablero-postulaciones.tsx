@@ -9,7 +9,7 @@ import {
   type MunicipioId,
   type Postulacion,
 } from '@fixer/domain'
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useConsulta } from '@/shared/lib/repositorio'
 import { Vacio } from '@/shared/ui/vacio'
 import { claseCampo } from '@/features/panel-shell/components/ui'
@@ -21,6 +21,8 @@ export function TableroPostulaciones() {
   const [municipio, setMunicipio] = useState<MunicipioId | ''>('')
   const [etapaMovil, setEtapaMovil] = useState<EtapaPostulacion>('nueva')
   const [seleccionada, setSeleccionada] = useState<string | null>(null)
+  const focoOrigen = useRef<HTMLElement | null>(null)
+  const cajonRef = useRef<HTMLElement | null>(null)
 
   const clave = `postulaciones:${texto.trim()}`
   const lista = useConsulta(clave, (r) => r.listarPostulaciones({ texto: texto.trim() || undefined }))
@@ -41,13 +43,66 @@ export function TableroPostulaciones() {
 
   const activa = filtrada?.find((p) => p.id === seleccionada) ?? null
 
+  const elegir = useCallback((id: string) => {
+    focoOrigen.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setSeleccionada(id)
+  }, [])
+
+  const cerrar = useCallback(() => {
+    setSeleccionada(null)
+    const origen = focoOrigen.current
+    requestAnimationFrame(() => origen?.focus())
+  }, [])
+
+  useEffect(() => {
+    if (!seleccionada) return
+    const cajon = cajonRef.current
+    if (!cajon) return
+
+    const selector =
+      'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+    const enfocables = () =>
+      [...cajon.querySelectorAll<HTMLElement>(selector)].filter(
+        (el) => !el.hasAttribute('disabled') && el.tabIndex !== -1,
+      )
+
+    const primero = enfocables().find((el) => el.offsetParent !== null)
+    primero?.focus()
+
+    function alTecla(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        cerrar()
+        return
+      }
+      if (e.key !== 'Tab') return
+      const lista = enfocables()
+      if (lista.length === 0) return
+      const prim = lista[0]
+      const ult = lista[lista.length - 1]
+      if (e.shiftKey) {
+        if (document.activeElement === prim) {
+          e.preventDefault()
+          ult.focus()
+        }
+      } else if (document.activeElement === ult) {
+        e.preventDefault()
+        prim.focus()
+      }
+    }
+
+    document.addEventListener('keydown', alTecla)
+    return () => document.removeEventListener('keydown', alTecla)
+  }, [seleccionada, cerrar])
+
   return (
-    <div className="flex min-h-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-col">
       <header className="shrink-0 border-b border-line bg-white px-4 py-4 lg:px-6">
         <h1 className="font-ui text-[20px] font-semibold">Postulaciones</h1>
         <p className="mt-0.5 text-mut">Personas que quieren sumarse al equipo de limpieza.</p>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-          <label className="min-w-[200px] flex-1">
+          <label className="min-w-0 flex-1 sm:min-w-[200px]">
             <span className="mb-1 block text-[12px] font-semibold text-mut">Buscar</span>
             <input
               type="search"
@@ -57,7 +112,7 @@ export function TableroPostulaciones() {
               className={claseCampo}
             />
           </label>
-          <label className="min-w-[180px]">
+          <label className="min-w-0 sm:min-w-[180px]">
             <span className="mb-1 block text-[12px] font-semibold text-mut">Municipio</span>
             <select
               value={municipio}
@@ -83,28 +138,28 @@ export function TableroPostulaciones() {
           texto="Cuando alguien envíe el formulario en Trabaja con Fixer, aparecerá aquí."
         />
       ) : (
-        <div className="grid min-h-0 flex-1 lg:grid-cols-[1fr_minmax(340px,420px)]">
-          {/* Escritorio: kanban */}
-          <div className="hidden min-h-0 overflow-x-auto lg:block">
-            <div className="flex h-full min-h-[420px] gap-3">
+        <div className="min-h-0 min-w-0 flex-1">
+          {/* Escritorio: kanban a todo el ancho */}
+          <div className="hidden min-h-0 min-w-0 overflow-x-auto lg:block">
+            <div className="flex h-full min-h-[420px] min-w-0 gap-3 p-3">
               {ETAPAS_POSTULACION.map((etapa) => (
                 <Columna
                   key={etapa}
                   etapa={etapa}
                   items={porEtapa[etapa]}
                   seleccionada={seleccionada}
-                  onElegir={setSeleccionada}
+                  onElegir={elegir}
                 />
               ))}
             </div>
           </div>
 
           {/* Móvil: pestañas */}
-          <div className="flex min-h-0 flex-col lg:hidden">
+          <div className="flex min-h-0 min-w-0 flex-col lg:hidden">
             <div
               role="tablist"
               aria-label="Etapas"
-              className="flex gap-1 overflow-x-auto border-b border-line px-2 py-2"
+              className="flex min-w-0 gap-1 overflow-x-auto border-b border-line px-2 py-2"
             >
               {ETAPAS_POSTULACION.map((etapa) => {
                 const activo = etapaMovil === etapa
@@ -125,32 +180,39 @@ export function TableroPostulaciones() {
                 )
               })}
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-3">
               {porEtapa[etapaMovil].length === 0 ? (
                 <p className="py-8 text-center text-mut">Nadie en esta etapa.</p>
               ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex w-full min-w-0 flex-col gap-2">
                   {porEtapa[etapaMovil].map((p) => (
-                    <Tarjeta key={p.id} p={p} activa={seleccionada === p.id} onClick={() => setSeleccionada(p.id)} />
+                    <li key={p.id} className="min-w-0 w-full">
+                      <Tarjeta p={p} activa={seleccionada === p.id} onClick={() => elegir(p.id)} />
+                    </li>
                   ))}
                 </ul>
               )}
             </div>
           </div>
 
-          <div
-            className={`min-h-0 border-line lg:border-l ${
-              seleccionada ? 'max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:bg-white' : 'max-lg:hidden'
-            } ${!seleccionada ? 'hidden lg:block' : ''}`}
-          >
-            {activa ? (
-              <DetallePostulacion postulacion={activa} alCerrar={() => setSeleccionada(null)} />
-            ) : (
-              <div className="grid h-full place-items-center p-8 text-center text-mut max-lg:hidden">
-                Elige una postulación para ver el detalle.
-              </div>
-            )}
-          </div>
+          {seleccionada && activa && (
+            <>
+              <div
+                className="fixed inset-0 z-40 bg-ink/40 lg:bg-ink/30"
+                aria-hidden
+                onClick={cerrar}
+              />
+              <aside
+                ref={cajonRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Detalle de ${activa.nombre}`}
+                className="fixed inset-0 z-50 flex flex-col bg-white lg:inset-y-0 lg:left-auto lg:w-[min(420px,100vw)] lg:border-l lg:border-line lg:shadow-float"
+              >
+                <DetallePostulacion postulacion={activa} alCerrar={cerrar} />
+              </aside>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -169,14 +231,17 @@ function Columna({
   onElegir: (id: string) => void
 }) {
   return (
-    <section aria-labelledby={`col-${etapa}`} className="flex w-[220px] shrink-0 flex-col rounded-card border border-line bg-soft/40">
+    <section
+      aria-labelledby={`col-${etapa}`}
+      className="flex min-w-[200px] flex-1 shrink-0 flex-col rounded-card border border-line bg-soft/40"
+    >
       <h2 id={`col-${etapa}`} className="flex items-center justify-between gap-2 border-b border-line px-3 py-2 text-[13px] font-semibold">
         {ETIQUETA_ETAPA[etapa]}
         <span className="rounded-full bg-white px-2 py-0.5 text-mut tabular-nums">{items.length}</span>
       </h2>
-      <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+      <ul className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
         {items.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} className="min-w-0">
             <Tarjeta p={p} activa={seleccionada === p.id} onClick={() => onElegir(p.id)} />
           </li>
         ))}
@@ -190,14 +255,13 @@ function Tarjeta({ p, activa, onClick }: { p: Postulacion; activa: boolean; onCl
     <button
       type="button"
       onClick={onClick}
-      data-detalle=""
-      className={`w-full rounded-control border bg-white p-3 text-left text-[13px] transition-colors hover:border-anil ${
+      className={`min-w-0 w-full max-w-full rounded-control border bg-white p-3 text-left text-[13px] transition-colors hover:border-anil ${
         activa ? 'border-anil ring-1 ring-anil/30' : 'border-line'
       }`}
     >
-      <p className="font-semibold text-ink">{p.nombre}</p>
-      <p className="mt-0.5 font-mono text-[11px] text-mut">{p.referencia}</p>
-      <p className="mt-1 text-mut">{nombreMunicipio(p.municipioId)}</p>
+      <p className="truncate font-semibold text-ink">{p.nombre}</p>
+      <p className="mt-0.5 truncate font-mono text-[11px] text-mut">{p.referencia}</p>
+      <p className="mt-1 truncate text-mut">{nombreMunicipio(p.municipioId)}</p>
       <div className="mt-2 lg:hidden">
         <EtapaChip etapa={p.etapa} />
       </div>

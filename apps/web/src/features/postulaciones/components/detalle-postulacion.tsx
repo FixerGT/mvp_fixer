@@ -89,7 +89,7 @@ export function DetallePostulacion({
             <button
               type="button"
               onClick={alCerrar}
-              className="grid h-9 w-9 place-items-center rounded-full text-mut hover:bg-soft lg:hidden"
+              className="grid h-9 w-9 place-items-center rounded-full text-mut hover:bg-soft"
               aria-label="Cerrar detalle"
             >
               ✕

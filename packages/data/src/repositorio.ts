@@ -1,13 +1,17 @@
 import type {
   AccionInput,
+  Actor,
   Cliente,
   CrearCuentaInput,
   EtapaPostulacion,
+  Hogar,
+  HogarVisible,
   IniciarSesionClienteInput,
+  IniciarSesionProveedorInput,
+  Lector,
+  NuevoHogarInput,
   NuevaPostulacionInput,
   Postulacion,
-  Propiedad,
-  Actor,
   ErrorRegla,
   Estado,
   EventoBitacora,
@@ -35,20 +39,21 @@ export interface FiltroSolicitudes {
   texto?: string
 }
 
+export interface RangoFechas {
+  desde: string
+  hasta: string
+}
+
 /**
  * Contrato único de acceso a datos. Lo implementan:
  *  - `MockRepository` (demo, en el navegador)
  *  - `HttpRepository` (fase 2, contra la API)
- * Las pantallas solo conocen esta interfaz.
  */
 export interface FixerRepository {
-  /** Idempotente: el mismo `idempotencyKey` devuelve siempre la misma solicitud. */
-  crearSolicitud(input: NuevaSolicitudInput): Promise<ResultadoRepo<Solicitud>>
+  crearSolicitud(input: NuevaSolicitudInput, actor: Actor): Promise<ResultadoRepo<Solicitud>>
   obtenerSolicitud(id: string): Promise<Solicitud | null>
   obtenerPorToken(token: string): Promise<Solicitud | null>
-  /** Ordenadas por antigüedad: la más antigua primero. */
   listarSolicitudes(filtro?: FiltroSolicitudes): Promise<Solicitud[]>
-  /** Ejecuta una acción de la máquina de estados. Todo o nada. */
   ejecutar(solicitudId: string, accion: AccionInput, actor: Actor): Promise<ResultadoRepo<Solicitud>>
 
   listarProveedores(): Promise<Proveedor[]>
@@ -58,16 +63,11 @@ export interface FixerRepository {
   listarServicios(): Promise<ServicioCatalogo[]>
   guardarServicio(s: ServicioCatalogo, actor: Actor): Promise<ResultadoRepo<ServicioCatalogo>>
 
-  /** Bitácora de solo lectura, la más reciente primero. */
   bitacora(filtro?: { entidadId?: string }): Promise<EventoBitacora[]>
 
-  // ---------- postulaciones (personas que quieren trabajar con Fixer) ----------
-  /** Pública (sin sesión). Idempotente por `idempotencyKey`. Devuelve la postulación con su `referencia`. */
   crearPostulacion(input: NuevaPostulacionInput): Promise<ResultadoRepo<Postulacion>>
-  /** La más reciente primero. */
   listarPostulaciones(filtro?: FiltroPostulaciones): Promise<Postulacion[]>
   obtenerPostulacion(id: string): Promise<Postulacion | null>
-  /** Mueve de etapa según las reglas del dominio. Al pasar a "aprobada" crea el Proveedor y llena `proveedorId`. */
   moverPostulacion(
     id: string,
     etapa: EtapaPostulacion,
@@ -76,21 +76,28 @@ export interface FixerRepository {
   ): Promise<ResultadoRepo<Postulacion>>
   agregarNotaPostulacion(id: string, texto: string, actor: Actor): Promise<ResultadoRepo<Postulacion>>
 
-  // ---------- clientes y "Mi hogar" ----------
-  listarClientes(): Promise<Cliente[]>
+  buscarClientes(texto?: string): Promise<Cliente[]>
   obtenerCliente(id: string): Promise<Cliente | null>
-  /** Propiedades del cliente, la más antigua primero. */
-  listarPropiedades(clienteId: string): Promise<Propiedad[]>
-  guardarPropiedad(p: Propiedad, actor: Actor): Promise<ResultadoRepo<Propiedad>>
-  /** Solicitudes del cliente (por su teléfono), la más reciente primero. */
-  listarSolicitudesDeCliente(clienteId: string): Promise<Solicitud[]>
+  listarHogares(clienteId: string): Promise<Hogar[]>
+  guardarHogar(h: Hogar, actor: Actor): Promise<ResultadoRepo<Hogar>>
+  archivarHogar(id: string, actor: Actor): Promise<ResultadoRepo<Hogar>>
+  obtenerHogarPara(
+    hogarId: string,
+    solicitudId: string | null,
+    lector: Lector,
+  ): Promise<HogarVisible | null>
 
-  /** Crea cuenta de cliente en la demo; falla si el teléfono ya está registrado. */
-  crearCuentaCliente(input: CrearCuentaInput): Promise<ResultadoRepo<Cliente>>
+  crearCuentaCliente(input: CrearCuentaInput & { primerHogar: NuevoHogarInput }): Promise<ResultadoRepo<Cliente>>
   iniciarSesionCliente(input: IniciarSesionClienteInput): Promise<ResultadoRepo<Cliente>>
-  /** PIN de demostración documentado en dominio (`PIN_DEMO_EQUIPO`). */
   iniciarSesionEquipo(usuarioId: string, pin: string): Promise<ResultadoRepo<UsuarioInterno>>
 
-  /** Avisa cuando cambian los datos (también desde otra pestaña en la demo). */
+  pedirCodigoProveedor(telefono: string): Promise<{ ok: true } | { ok: false; error: ErrorRepo }>
+  iniciarSesionProveedor(input: IniciarSesionProveedorInput): Promise<ResultadoRepo<Proveedor>>
+
+  listarServiciosDeProveedor(proveedorId: string, rango: RangoFechas): Promise<Solicitud[]>
+  obtenerServicioParaProveedor(solicitudId: string, proveedorId: string): Promise<Solicitud | null>
+
+  listarSolicitudesDeCliente(clienteId: string): Promise<Solicitud[]>
+
   suscribir(cb: () => void): () => void
 }

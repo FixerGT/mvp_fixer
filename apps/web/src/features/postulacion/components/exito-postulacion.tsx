@@ -14,7 +14,7 @@ export function ExitoPostulacion({ referencia }: { referencia: string }) {
   }, [])
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-8 font-ui sm:pt-14">
+    <div className="mx-auto w-full max-w-xl px-4 pb-8 pt-8 font-ui sm:pt-10">
       <div className="text-center">
         <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-ok-l text-ok">
           <svg
@@ -54,6 +54,9 @@ export function ExitoPostulacion({ referencia }: { referencia: string }) {
       <Link href="/" className={claseBoton('principal', 'mt-8 w-full')}>
         {EXITO_POSTULACION.inicio}
       </Link>
-    </main>
+      <Link href="/" className="mt-6 block text-center font-bold text-anil underline underline-offset-4">
+        Volver al inicio
+      </Link>
+    </div>
   )
 }

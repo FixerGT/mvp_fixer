@@ -8,12 +8,12 @@ import { Boton } from '@/shared/ui/boton'
 import { Campo, MensajeError, claseEntrada } from '@/features/solicitud/components/controles'
 import { TRABAJA } from '../content/textos'
 import { ExitoPostulacion } from './exito-postulacion'
+import { SelectorArchivoCv } from './selector-archivo-cv'
 import {
   MUNICIPIOS,
   OPCIONES_DISPONIBILIDAD,
   OPCIONES_EXPERIENCIA,
   aEntrada,
-  archivoCvDesdeFile,
   borradorVacio,
   formatearTelefonoEntrada,
   idCampo,
@@ -21,7 +21,6 @@ import {
   type BorradorPostulacion,
   type ErroresPostulacion,
 } from '../model/formulario'
-import { formatoTamano } from '@/features/seguimiento/model/seguimiento'
 
 export function FormularioPostulacion() {
   const enCliente = useEnCliente()
@@ -45,7 +44,13 @@ function Formulario() {
   const [exito, setExito] = useState<string | null>(null)
   const idBase = useId()
 
-  if (exito) return <ExitoPostulacion referencia={exito} />
+  if (exito) {
+    return (
+      <div className="rounded-card border border-line bg-white p-5 md:p-8">
+        <ExitoPostulacion referencia={exito} />
+      </div>
+    )
+  }
 
   const maxSobreTi = 500
 
@@ -219,44 +224,24 @@ function Formulario() {
           )}
         </Campo>
 
-        <Campo
-          id={idCampo('cv')}
-          etiqueta="CV (opcional)"
-          ayuda="JPG, PNG, WEBP, PDF, DOC o DOCX. Máximo 5 MB."
-          error={errores.cv}
-        >
-          {(p) => (
-            <input
-              {...p}
-              type="file"
-              accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,image/jpeg,image/png,image/webp,application/pdf"
-              onChange={(e) => {
-                const f = e.target.files?.[0] ?? null
-                const cv = archivoCvDesdeFile(f)
-                if (f && !cv) {
-                  setErrores((er) => ({ ...er, cv: 'Tipo de archivo no permitido.' }))
-                  return
-                }
-                if (cv && cv.tamanoBytes > 5 * 1024 * 1024) {
-                  setErrores((er) => ({ ...er, cv: 'El archivo no puede pesar más de 5 MB.' }))
-                  return
-                }
+        <Campo id={idCampo('cv')} etiqueta="CV (opcional)" ayuda="JPG, PNG, WEBP, PDF, DOC o DOCX. Máximo 5 MB.">
+          {() => (
+            <SelectorArchivoCv
+              id={idCampo('cv')}
+              valor={borrador.cv}
+              error={errores.cv}
+              alCambiar={(cv) => setBorrador((b) => ({ ...b, cv }))}
+              alError={(mensaje) =>
                 setErrores((er) => {
                   const next = { ...er }
-                  delete next.cv
+                  if (mensaje) next.cv = mensaje
+                  else delete next.cv
                   return next
                 })
-                setBorrador((b) => ({ ...b, cv }))
-              }}
-              className={claseEntrada}
+              }
             />
           )}
         </Campo>
-        {borrador.cv && (
-          <p className="-mt-3 text-sm text-mut">
-            {borrador.cv.nombreArchivo} · {formatoTamano(borrador.cv.tamanoBytes)}
-          </p>
-        )}
 
         <div className="rounded-control border border-line bg-soft/50 p-4">
           <label className="flex cursor-pointer gap-3">

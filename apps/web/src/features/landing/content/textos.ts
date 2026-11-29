@@ -9,7 +9,8 @@ export type Rol = 'cliente' | 'oficio'
 
 export const ENLACES = {
   solicitar: '/solicitar',
-  oportunidades: 'https://fixer.gt/oportunidades',
+  trabaja: '/trabaja',
+  miHogar: '/mi-hogar',
   panel: '/panel',
   terminos: '/terminos',
   privacidad: '/privacidad',
@@ -21,9 +22,26 @@ export const WHATSAPP_VISIBLE = `${tel.slice(0, 4)}-${tel.slice(4)}`
 
 export const NAV = [
   { href: '#como-funciona', texto: 'Cómo funciona' },
+  { href: '#que-es-fixer', texto: 'Qué es Fixer' },
   { href: '#oficios', texto: 'Oficios' },
+  { href: ENLACES.trabaja, texto: 'Trabaja con Fixer', interno: true },
   { href: '#preguntas', texto: 'Preguntas' },
 ] as const
+
+export const QUE_ES_FIXER = {
+  titulo: 'Qué es Fixer',
+  descripcion:
+    'Limpieza doméstica en casas y apartamentos del departamento de Guatemala: equipo verificado, precio confirmado antes de agendar y pago por transferencia.',
+  pasos: [
+    { titulo: 'Cuéntanos qué necesitas', texto: 'El tipo de limpieza, tu zona y el turno que te conviene.' },
+    { titulo: 'Validamos la solicitud', texto: 'Revisamos el alcance antes de cotizar.' },
+    { titulo: 'Cotización clara', texto: 'Sin cargos ocultos ni montos inventados.' },
+    { titulo: 'Coordinamos y damos seguimiento', texto: 'Te confirmamos fecha, turno y quién llega.' },
+  ],
+  valores: ['Honestidad', 'Responsabilidad', 'Respeto', 'Inclusión'],
+  inclusion:
+    'Impulsamos oportunidades para personas mayores de 40 años y migrantes guatemaltecos que retornaron. Si quieres sumarte al equipo, comparte tu perfil.',
+} as const
 
 export const HERO: Record<Rol, { pestana: string; titulo: string; texto: string }> = {
   cliente: {

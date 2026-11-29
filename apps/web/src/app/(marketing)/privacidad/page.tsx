@@ -1,21 +1,12 @@
 import type { Metadata } from 'next'
-import { FIXO_CONFIG } from '@fixer/domain'
-import { PaginaLegal } from '@/features/landing/components/pagina-legal'
+import { DocumentoLegal } from '@/features/legal/components/documento-legal'
+import { PRIVACIDAD_FIXER } from '@/features/legal/content/privacidad'
 
 export const metadata: Metadata = {
   title: 'Privacidad',
-  description: 'Aviso de privacidad de Fixer. Versión en revisión con FIXO.',
+  description: 'Política de privacidad de Fixer.',
 }
 
 export default function Privacidad() {
-  return (
-    <PaginaLegal
-      titulo="Aviso de privacidad"
-      puntos={[
-        'Pedimos solo los datos necesarios para coordinar tu servicio.',
-        `Tu DPI se usa para validar el pago y se borra a los ${FIXO_CONFIG.retencionDpiDias} días.`,
-        'Solo el equipo autorizado de Fixer ve tus datos.',
-      ]}
-    />
-  )
+  return <DocumentoLegal doc={PRIVACIDAD_FIXER} />
 }

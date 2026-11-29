@@ -128,14 +128,18 @@ export function DialogoIngresar() {
           </Boton>
         </form>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
-          <AvisoDemo />
+        <div className="mt-6 flex flex-col gap-4 border-t border-line pt-5">
           <p className="text-sm text-mut">
+            <Link href={ENLACES.miHogar} className="font-semibold text-anil underline underline-offset-4">
+              Mi hogar
+            </Link>
+            {' · '}
             {INGRESAR.equipo}{' '}
             <Link href={ENLACES.panel} className="font-semibold text-anil underline underline-offset-4">
               {INGRESAR.equipoEnlace}
             </Link>
           </p>
+          <AvisoDemo />
         </div>
       </div>
     </dialog>

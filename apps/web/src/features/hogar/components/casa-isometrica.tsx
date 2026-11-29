@@ -69,15 +69,23 @@ export function CasaIsometrica({
         ))}
 
       <g>
-        {plan.poligonos.map((p, i) => (
-          <polygon key={`pol-${i}`} points={p.points} fill={p.fill} {...(p.trazo ? TRAZO : { stroke: 'none' })} />
-        ))}
+        {plan.poligonos
+          .filter((p) => p.capa < 10)
+          .map((p, i) => (
+            <polygon key={`mur-${i}`} points={p.points} fill={p.fill} {...(p.trazo ? TRAZO : { stroke: 'none' })} />
+          ))}
 
         {plan.ventanas.map((v) => (
           <VentanaSvg key={v.id} ventana={v} animar={animar} kf={kf} clase={`hogar-ventana-${rawId}`} />
         ))}
 
         {plan.puerta && <polygon points={plan.puerta.points} fill={plan.puerta.fill} {...TRAZO} />}
+
+        {plan.poligonos
+          .filter((p) => p.capa >= 10)
+          .map((p, i) => (
+            <polygon key={`tec-${i}`} points={p.points} fill={p.fill} {...(p.trazo ? TRAZO : { stroke: 'none' })} />
+          ))}
 
         {plan.extras.map((e, i) => {
           if (e.tipo === 'destello') {

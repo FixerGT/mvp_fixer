@@ -40,7 +40,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
             Ir al contenido
           </a>
 
-          <aside className="hidden flex-col gap-5 border-r border-line bg-white px-3 py-4 lg:flex">
+          <aside className="hidden flex-col gap-5 overflow-y-auto border-r border-line bg-white px-3 py-4 lg:flex">
             <Link
               href="/panel"
               className="flex items-center gap-2 rounded-control px-2 text-[15px]"
@@ -56,7 +56,10 @@ export function PanelShell({ children }: { children: ReactNode }) {
             <div className="mt-auto space-y-3 border-t border-line pt-4">
               <AvisoDemo />
               {listo && <SelectorUsuario actor={ctx.actor} usuarios={ctx.usuarios} />}
-              <ReiniciarDemo />
+              <div className="border-t border-line pt-3">
+                <p className="mb-1 px-3 text-[12px] font-semibold text-mut">Demo</p>
+                <ReiniciarDemo />
+              </div>
             </div>
           </aside>
 

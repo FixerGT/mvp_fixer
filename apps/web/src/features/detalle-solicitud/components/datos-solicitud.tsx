@@ -8,7 +8,9 @@ import {
   type Solicitud,
 } from '@fixer/domain'
 import type { ReactNode } from 'react'
-import { Seccion } from '@/features/panel-shell/components/ui'
+import { resumenInmueble } from '@/features/equipo/model/presentacion'
+import { IconoEnlaceExterno } from '@/features/panel-shell/components/iconos'
+import { Seccion, claseBotonPanel } from '@/features/panel-shell/components/ui'
 import { nombreServicio, useServicios } from '@/features/panel-shell/hooks/use-panel'
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
@@ -25,52 +27,45 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode })
 export function DatosSolicitud({ s }: { s: Solicitud }) {
   const servicios = useServicios()
   const i = s.inmueble
-  const inmueble = [
-    i.tipo === 'casa' ? 'Casa' : 'Apartamento',
-    `${i.habitaciones} ${i.habitaciones === 1 ? 'habitación' : 'habitaciones'}`,
-    `${i.banos} ${i.banos === 1 ? 'baño' : 'baños'}`,
-    i.niveles > 1 ? `${i.niveles} niveles` : null,
-    i.mascotas ? 'con mascotas' : 'sin mascotas',
-  ]
-    .filter(Boolean)
-    .join(' · ')
 
   return (
-    <Seccion id="datos" titulo="Datos del servicio">
-      <dl className="space-y-1.5">
-        <Dato etiqueta="Servicio">{nombreServicio(s.servicioId, servicios)}</Dato>
-        <Dato etiqueta="Cuándo">
-          {mayuscula(formatoFechaServicio(s.fecha))}
-          <br />
-          <span className="text-mut">{etiquetaTurno(s.turno)}</span>
-        </Dato>
-        <Dato etiqueta="Dónde">
-          {s.direccion}
-          <br />
-          <span className="text-mut">
-            {nombreMunicipio(s.municipioId)}
-            {s.zona ? `, zona ${s.zona}` : ''}
-          </span>
-        </Dato>
-        {s.referencias && <Dato etiqueta="Referencias">{s.referencias}</Dato>}
-        <Dato etiqueta="Inmueble">
-          {inmueble}
-          {i.notas && <span className="block text-mut">“{i.notas}”</span>}
-        </Dato>
-        <Dato etiqueta="Pedida">
-          <time dateTime={s.creadaEn}>{formatoFechaHora(s.creadaEn)}</time>
-        </Dato>
-        <Dato etiqueta="Cliente ve">
-          <a
-            href={`/s/${s.token}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold text-anil underline-offset-2 hover:underline"
-          >
-            Enlace de seguimiento<span className="sr-only"> (abre en otra pestaña)</span>
-          </a>
-        </Dato>
-      </dl>
-    </Seccion>
+    <div className="space-y-3">
+      <a
+        href={`/s/${s.token}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={claseBotonPanel('fantasma', '-ml-3')}
+      >
+        <IconoEnlaceExterno />
+        Abrir enlace del cliente
+        <span className="sr-only"> (abre en otra pestaña)</span>
+      </a>
+      <Seccion id="datos" titulo="Datos del servicio">
+        <dl className="space-y-1.5">
+          <Dato etiqueta="Servicio">{nombreServicio(s.servicioId, servicios)}</Dato>
+          <Dato etiqueta="Cuándo">
+            {mayuscula(formatoFechaServicio(s.fecha))}
+            <br />
+            <span className="text-mut">{etiquetaTurno(s.turno)}</span>
+          </Dato>
+          <Dato etiqueta="Dónde">
+            {s.direccion}
+            <br />
+            <span className="text-mut">
+              {nombreMunicipio(s.municipioId)}
+              {s.zona ? `, zona ${s.zona}` : ''}
+            </span>
+          </Dato>
+          {s.referencias && <Dato etiqueta="Referencias">{s.referencias}</Dato>}
+          <Dato etiqueta="Inmueble">
+            {resumenInmueble(i)}
+            {i.notas && <span className="block text-mut">“{i.notas}”</span>}
+          </Dato>
+          <Dato etiqueta="Pedida">
+            <time dateTime={s.creadaEn}>{formatoFechaHora(s.creadaEn)}</time>
+          </Dato>
+        </dl>
+      </Seccion>
+    </div>
   )
 }

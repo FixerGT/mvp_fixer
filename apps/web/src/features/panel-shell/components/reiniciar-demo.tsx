@@ -17,6 +17,7 @@ export function ReiniciarDemo({ compacto = false }: { compacto?: boolean }) {
         variante="fantasma"
         onClick={() => setAbierto(true)}
         aria-label={compacto ? 'Reiniciar demo' : undefined}
+        title={compacto ? 'Reiniciar demo' : undefined}
         forma={compacto ? 'icono' : 'bloque'}
       >
         <IconoReiniciar />

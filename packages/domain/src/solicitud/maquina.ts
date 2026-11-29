@@ -1,6 +1,9 @@
+import type { ServicioCatalogo } from '../catalogo/servicios'
 import type { FixoConfig } from '../config/fixo.config'
 import { buscarChoque } from '../reglas/choques'
+import { distanciaMetros } from '../util/geo'
 import { diferencias } from '../util/diferencias'
+import { hoyEnGuatemala, sumarHoras, turnoVigente } from '../util/tiempo'
 import type { Accion, NuevaSolicitud, TipoAccion } from './esquemas'
 import {
   ESTADOS_CANCELABLES,
@@ -12,6 +15,12 @@ import {
   type Solicitud,
   type TipoActor,
 } from './tipos'
+import {
+  confianzaLlegada,
+  verificacionVacia,
+  type FotoServicio,
+  type RegistroUbicacion,
+} from './verificacion'
 
 export type CodigoError =
   | 'SIN_PERMISO'
@@ -24,8 +33,13 @@ export type CodigoError =
   | 'PROVEEDOR_INVALIDO'
   | 'PROVEEDOR_FUERA_DE_ZONA'
   | 'CHOQUE_DE_HORARIO'
-  | 'FALTA_LLAMADA_CIERRE'
   | 'YA_EVALUADA'
+  | 'CODIGO_INCORRECTO'
+  | 'FOTOS_INSUFICIENTES'
+  | 'DURACION_MINIMA'
+  | 'EFECTIVO_OBLIGATORIO'
+  | 'VENTANA_CERRADA'
+  | 'DISPUTA_ABIERTA'
 
 export interface ErrorRegla {
   codigo: CodigoError
@@ -38,12 +52,13 @@ export type EventoNuevo = Omit<EventoBitacora, 'id'>
 
 export interface Contexto {
   actor: Actor
-  /** Momento de la acción, ISO UTC. Se inyecta para que el resultado sea determinista. */
   ahora: string
   config: FixoConfig
-  /** Otras solicitudes, para detectar choques de horario al asignar. */
   solicitudes: readonly Solicitud[]
   proveedores: readonly Proveedor[]
+  servicios: readonly ServicioCatalogo[]
+  /** Coordenadas del hogar para calcular distancia de llegada. */
+  hogarCoordenadas?: { lat: number; lng: number } | null
 }
 
 const fallo = (codigo: CodigoError, mensaje: string): { ok: false; error: ErrorRegla } => ({
@@ -53,19 +68,21 @@ const fallo = (codigo: CodigoError, mensaje: string): { ok: false; error: ErrorR
 
 const INTERNOS: TipoActor[] = ['agente', 'admin']
 
-/** Quién puede hacer cada acción. */
 export const ROLES_POR_ACCION: Record<TipoAccion, readonly TipoActor[]> = {
   cotizar: INTERNOS,
-  // El equipo también puede registrarlo cuando el cliente responde por WhatsApp.
   aceptar_cotizacion: ['cliente', ...INTERNOS],
   subir_comprobante: ['cliente', ...INTERNOS],
   verificar_comprobante: INTERNOS,
   rechazar_comprobante: INTERNOS,
   asignar: INTERNOS,
-  iniciar: INTERNOS,
-  finalizar: INTERNOS,
+  registrar_llegada: ['proveedor', ...INTERNOS],
+  subir_foto: ['proveedor', ...INTERNOS],
+  registrar_salida: ['proveedor', ...INTERNOS],
+  confirmar_servicio: ['cliente'],
+  abrir_disputa: ['cliente'],
+  vencer_ventana: ['sistema'],
+  resolver_disputa: INTERNOS,
   registrar_llamada: INTERNOS,
-  cerrar: INTERNOS,
   cancelar: ['cliente', ...INTERNOS],
   evaluar: ['cliente'],
 }
@@ -82,14 +99,52 @@ export function pagoVerificado(s: Solicitud): boolean {
   return comprobanteActual(s)?.estado === 'verificado'
 }
 
-export function llamadaValida(s: Solicitud): boolean {
-  return s.llamadaCierre !== null && s.llamadaCierre.resultado !== 'no_contesta'
+function proveedorAsignado(actor: Actor, s: Solicitud): boolean {
+  return actor.tipo === 'proveedor' && s.proveedorId === actor.id
 }
 
-/**
- * ¿Se puede intentar esta acción ahora? Revisa rol, estado y precondiciones
- * que no dependen de los datos de la acción. Sirve para mostrar u ocultar botones.
- */
+function minutosServicioBase(s: Solicitud, servicios: readonly ServicioCatalogo[]): number {
+  for (const item of s.items) {
+    const sv = servicios.find((x) => x.id === item.servicioId && x.tipo === 'base')
+    if (sv) return sv.minutosMinimos
+  }
+  return 180
+}
+
+function contarFotos(fotos: FotoServicio[], momento: 'antes' | 'despues') {
+  return fotos.filter((f) => f.momento === momento).length
+}
+
+function codigoLlegadaNuevo(): string {
+  return String(Math.floor(1000 + Math.random() * 9000))
+}
+
+function ubicacionCompleta(
+  ubicacion: { lat: number; lng: number; precisionM: number; distanciaM?: number | null } | null | undefined,
+  hogarCoordenadas: { lat: number; lng: number } | null | undefined,
+): RegistroUbicacion | null {
+  if (!ubicacion) return null
+  const distanciaM =
+    ubicacion.distanciaM ??
+    (hogarCoordenadas != null
+      ? distanciaMetros(ubicacion.lat, ubicacion.lng, hogarCoordenadas.lat, hogarCoordenadas.lng)
+      : null)
+  return {
+    lat: ubicacion.lat,
+    lng: ubicacion.lng,
+    precisionM: ubicacion.precisionM,
+    distanciaM,
+  }
+}
+
+function puedeDisputa(s: Solicitud, ahora: string): boolean {
+  if (s.estado === 'en_curso') return true
+  if (s.estado === 'finalizada' && s.verificacion.ventanaHasta) {
+    return ahora <= s.verificacion.ventanaHasta
+  }
+  return false
+}
+
 export function puede(
   s: Solicitud,
   tipo: TipoAccion,
@@ -131,28 +186,42 @@ export function puede(
       if (config.momentoPago === 'antes_de_asignar' && !pagoVerificado(s))
         return fallo('PAGO_PENDIENTE', 'Falta verificar el comprobante de pago.')
       return ok
-    case 'iniciar':
-      return en('asignada') ? ok : fallo('ESTADO_INVALIDO', 'Solo se inicia una solicitud asignada.')
-    case 'finalizar':
-      return en('en_curso') ? ok : fallo('ESTADO_INVALIDO', 'El servicio no está en curso.')
-    case 'registrar_llamada':
-      return en('finalizada')
-        ? ok
-        : fallo('ESTADO_INVALIDO', 'La llamada de cierre se hace al finalizar el servicio.')
-    case 'cerrar':
-      if (!en('finalizada')) return fallo('ESTADO_INVALIDO', 'El servicio aún no ha finalizado.')
-      if (config.requisitosCierre.includes('llamada_cierre') && !llamadaValida(s))
-        return fallo('FALTA_LLAMADA_CIERRE', 'Registra la llamada de cierre con el cliente.')
-      if (config.requisitosCierre.includes('pago_verificado') && !pagoVerificado(s))
+    case 'registrar_llegada':
+      if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Solo se registra llegada en servicio asignado.')
+      return ok
+    case 'subir_foto':
+      if (!en('en_curso')) return fallo('ESTADO_INVALIDO', 'Las fotos del trabajo son durante el servicio.')
+      return ok
+    case 'registrar_salida':
+      if (!en('en_curso')) return fallo('ESTADO_INVALIDO', 'Solo se registra salida durante el servicio.')
+      return ok
+    case 'confirmar_servicio':
+      if (!en('finalizada')) return fallo('ESTADO_INVALIDO', 'Aún no puedes confirmar este servicio.')
+      if (
+        config.requisitosCierre.includes('pago_verificado') &&
+        s.metodoPago !== 'efectivo' &&
+        !pagoVerificado(s)
+      ) {
         return fallo('PAGO_PENDIENTE', 'Falta verificar el comprobante de pago.')
+      }
+      return ok
+    case 'abrir_disputa':
+      if (!en('en_curso', 'finalizada')) return fallo('ESTADO_INVALIDO', 'No se puede abrir un reclamo ahora.')
+      return ok
+    case 'vencer_ventana':
+      if (!en('finalizada')) return fallo('ESTADO_INVALIDO', 'La ventana no aplica en este estado.')
+      return ok
+    case 'resolver_disputa':
+      if (!en('en_disputa')) return fallo('ESTADO_INVALIDO', 'No hay un reclamo abierto.')
+      return ok
+    case 'registrar_llamada':
       return ok
     case 'cancelar':
       return ESTADOS_CANCELABLES.includes(s.estado)
         ? ok
         : fallo('ESTADO_INVALIDO', 'Ya no se puede cancelar: el servicio está en curso o terminó.')
     case 'evaluar':
-      if (!en('finalizada', 'cerrada'))
-        return fallo('ESTADO_INVALIDO', 'Podrás evaluar cuando termine el servicio.')
+      if (!en('cerrada')) return fallo('ESTADO_INVALIDO', 'Podrás evaluar cuando cierre el servicio.')
       if (s.evaluacion) return fallo('YA_EVALUADA', 'Ya evaluaste este servicio.')
       return ok
   }
@@ -168,11 +237,6 @@ export function accionesDisponibles(
   )
 }
 
-/**
- * Aplica una acción a una solicitud. Función pura: no modifica la entrada.
- * Devuelve la solicitud nueva y el evento de bitácora, o un error de regla de negocio.
- * Todo o nada: si una regla falla, no cambia nada.
- */
 export function aplicar(
   s: Solicitud,
   accion: Accion,
@@ -182,8 +246,9 @@ export function aplicar(
   if (!permiso.ok) return permiso
 
   const n: Solicitud = structuredClone(s)
-  const { ahora, actor } = ctx
+  const { ahora, actor, config } = ctx
   let nuevoEstado: Estado = s.estado
+  let accionBitacora: string = accion.tipo
 
   switch (accion.tipo) {
     case 'cotizar': {
@@ -233,7 +298,7 @@ export function aplicar(
     case 'asignar': {
       const p = ctx.proveedores.find((x) => x.id === accion.proveedorId)
       if (!p || !p.activo) return fallo('PROVEEDOR_INVALIDO', 'Ese proveedor no está disponible.')
-      if (!p.municipios.includes(s.municipioId))
+      if (!p.municipios.includes(s.hogarSnapshot.municipioId))
         return fallo('PROVEEDOR_FUERA_DE_ZONA', `${p.nombre} no atiende ese municipio.`)
       const choque = buscarChoque(p.id, s.fecha, s.turno, ctx.solicitudes, s.id)
       if (choque)
@@ -242,15 +307,162 @@ export function aplicar(
           `${p.nombre} ya tiene el servicio ${choque.codigo} en esa fecha y turno.`,
         )
       n.proveedorId = p.id
+      n.verificacion = { ...n.verificacion, codigoLlegada: codigoLlegadaNuevo() }
       nuevoEstado = 'asignada'
       break
     }
-    case 'iniciar':
+    case 'registrar_llegada': {
+      if (actor.tipo === 'proveedor' && !proveedorAsignado(actor, s)) {
+        return fallo('SIN_PERMISO', 'No eres el proveedor asignado.')
+      }
+      if (!turnoVigente(s.fecha, s.turno, ahora) && actor.tipo === 'proveedor') {
+        return fallo('ESTADO_INVALIDO', 'La llegada solo se marca el día del servicio dentro del turno.')
+      }
+
+      let codigoRegistro: 'correcto' | 'sin_codigo' = accion.codigo ?? 'sin_codigo'
+      if (accion.codigoIngresado != null) {
+        if (accion.codigoIngresado !== n.verificacion.codigoLlegada) {
+          return fallo('CODIGO_INCORRECTO', 'El código no coincide.')
+        }
+        codigoRegistro = 'correcto'
+      }
+
+      const ubicacion = ubicacionCompleta(accion.ubicacion, ctx.hogarCoordenadas)
+      const confianza = confianzaLlegada(
+        ubicacion?.distanciaM ?? null,
+        codigoRegistro,
+        ubicacion?.precisionM ?? null,
+        true,
+      )
+
+      n.verificacion = {
+        ...n.verificacion,
+        llegada: {
+          en: accion.en,
+          recibidaEn: ahora,
+          ubicacion,
+          fotoFachada: accion.foto,
+          codigo: codigoRegistro,
+          confianza,
+        },
+        fotos: [...n.verificacion.fotos, accion.foto],
+      }
       nuevoEstado = 'en_curso'
+      accionBitacora = 'llegada'
       break
-    case 'finalizar':
+    }
+    case 'subir_foto': {
+      if (!proveedorAsignado(actor, s)) return fallo('SIN_PERMISO', 'No eres el proveedor asignado.')
+      if (n.verificacion.fotos.length >= 12) {
+        return fallo('ESTADO_INVALIDO', 'Ya alcanzaste el máximo de fotos.')
+      }
+      n.verificacion.fotos.push({ ...accion.foto, momento: accion.momento })
+      accionBitacora = 'foto'
+      break
+    }
+    case 'registrar_salida': {
+      if (!proveedorAsignado(actor, s)) return fallo('SIN_PERMISO', 'No eres el proveedor asignado.')
+      const antes = contarFotos(n.verificacion.fotos, 'antes')
+      const despues = contarFotos(n.verificacion.fotos, 'despues')
+      if (antes < 3 || despues < 3) {
+        return fallo('FOTOS_INSUFICIENTES', 'Necesitamos al menos 3 fotos antes y 3 después.')
+      }
+      if (!n.verificacion.llegada) {
+        return fallo('ESTADO_INVALIDO', 'Primero marca la llegada.')
+      }
+      const minutos = minutosServicioBase(s, ctx.servicios)
+      const duracionMin = (new Date(accion.en).getTime() - new Date(n.verificacion.llegada.en).getTime()) / 60_000
+      if (duracionMin < minutos) {
+        return fallo('DURACION_MINIMA', `El servicio debe durar al menos ${minutos} minutos.`)
+      }
+      if (s.metodoPago === 'efectivo' && accion.cobroEfectivoCentavos == null) {
+        return fallo('EFECTIVO_OBLIGATORIO', 'Indica cuánto cobraste en efectivo.')
+      }
+      const ubicacion = ubicacionCompleta(accion.ubicacion, ctx.hogarCoordenadas)
+      n.verificacion = {
+        ...n.verificacion,
+        salida: {
+          en: accion.en,
+          recibidaEn: ahora,
+          ubicacion,
+          cobroEfectivoCentavos: accion.cobroEfectivoCentavos ?? null,
+        },
+        ventanaHasta: sumarHoras(accion.en, config.horasConfirmacion),
+      }
       nuevoEstado = 'finalizada'
+      accionBitacora = 'salida'
       break
+    }
+    case 'confirmar_servicio': {
+      const cobrado = n.verificacion.salida?.cobroEfectivoCentavos ?? null
+      if (
+        s.metodoPago === 'efectivo' &&
+        cobrado != null &&
+        accion.efectivoDeclaradoCentavos != null &&
+        accion.efectivoDeclaradoCentavos !== cobrado
+      ) {
+        n.disputa = {
+          abiertaPor: actor,
+          en: ahora,
+          motivo: 'cobro',
+          detalle: 'El monto declarado no coincide con lo cobrado.',
+          resolucion: null,
+        }
+        nuevoEstado = 'en_disputa'
+        accionBitacora = 'disputa_abierta'
+        break
+      }
+      n.verificacion.confirmacion = {
+        por: 'cliente',
+        en: ahora,
+        efectivoDeclaradoCentavos: accion.efectivoDeclaradoCentavos ?? null,
+      }
+      nuevoEstado = 'cerrada'
+      accionBitacora = 'confirmacion'
+      break
+    }
+    case 'abrir_disputa': {
+      if (!puedeDisputa(s, ahora)) return fallo('VENTANA_CERRADA', 'Ya pasó el tiempo para abrir un reclamo.')
+      n.disputa = {
+        abiertaPor: actor,
+        en: ahora,
+        motivo: accion.motivo,
+        detalle: accion.detalle,
+        resolucion: null,
+      }
+      nuevoEstado = 'en_disputa'
+      accionBitacora = 'disputa_abierta'
+      break
+    }
+    case 'vencer_ventana': {
+      if (!s.verificacion.ventanaHasta || ahora <= s.verificacion.ventanaHasta) {
+        return fallo('ESTADO_INVALIDO', 'La ventana de confirmación sigue abierta.')
+      }
+      n.verificacion.confirmacion = {
+        por: 'automatica',
+        en: ahora,
+        efectivoDeclaradoCentavos: null,
+      }
+      nuevoEstado = 'cerrada'
+      accionBitacora = 'ventana_vencida'
+      break
+    }
+    case 'resolver_disputa': {
+      n.disputa = n.disputa
+        ? {
+            ...n.disputa,
+            resolucion: {
+              resultado: accion.resultado,
+              nota: accion.nota,
+              por: actor,
+              en: ahora,
+            },
+          }
+        : null
+      nuevoEstado = 'cerrada'
+      accionBitacora = 'disputa_resuelta'
+      break
+    }
     case 'registrar_llamada':
       n.llamadaCierre = {
         resultado: accion.resultado,
@@ -258,9 +470,6 @@ export function aplicar(
         registradaPor: actor,
         registradaEn: ahora,
       }
-      break
-    case 'cerrar':
-      nuevoEstado = 'cerrada'
       break
     case 'cancelar':
       n.cancelacion = { motivo: accion.motivo, por: actor, en: ahora, desdeEstado: s.estado }
@@ -277,6 +486,12 @@ export function aplicar(
   }
   n.actualizadaEn = ahora
 
+  let despuesEvento: Record<string, unknown> | null = null
+  if (accion.tipo === 'subir_foto' || accion.tipo === 'registrar_llegada') {
+    const ultima = n.verificacion.fotos.at(-1)
+    despuesEvento = ultima ? { id: ultima.id, momento: ultima.momento } : null
+  }
+
   const { antes, despues } = diferencias(s, n, ['actualizadaEn', 'historial'])
   return {
     ok: true,
@@ -285,41 +500,45 @@ export function aplicar(
       evento: {
         en: ahora,
         actor,
-        accion: accion.tipo,
+        accion: accionBitacora,
         entidad: 'solicitud',
         entidadId: s.id,
         antes,
-        despues,
+        despues: despuesEvento ?? despues,
       },
     },
   }
 }
 
-/** Crea una solicitud nueva a partir de datos ya validados con `nuevaSolicitudSchema`. */
 export function crearSolicitud(
   datos: NuevaSolicitud,
   ids: { id: string; codigo: string; token: string },
-  ctx: { actor: Actor; ahora: string },
+  ctx: {
+    actor: Actor
+    ahora: string
+    clienteId: string
+    hogarSnapshot: import('../hogar/tipos').HogarSnapshot
+  },
 ): { solicitud: Solicitud; evento: EventoNuevo } {
   const solicitud: Solicitud = {
     ...ids,
     creadaEn: ctx.ahora,
     actualizadaEn: ctx.ahora,
     estado: 'solicitada',
-    servicioId: datos.servicioId,
-    municipioId: datos.municipioId,
-    zona: datos.zona,
-    direccion: datos.direccion,
-    referencias: datos.referencias,
-    inmueble: datos.inmueble,
+    clienteId: ctx.clienteId,
+    hogarId: datos.hogarId,
+    hogarSnapshot: ctx.hogarSnapshot,
+    items: datos.items,
+    metodoPago: datos.metodoPago,
     fecha: datos.fecha,
     turno: datos.turno,
-    cliente: datos.cliente,
     privacidadAceptadaEn: ctx.ahora,
     proveedorId: null,
     cotizaciones: [],
     comprobantes: [],
     llamadaCierre: null,
+    verificacion: verificacionVacia(),
+    disputa: null,
     evaluacion: null,
     cancelacion: null,
     historial: [{ estado: 'solicitada', en: ctx.ahora, por: ctx.actor }],

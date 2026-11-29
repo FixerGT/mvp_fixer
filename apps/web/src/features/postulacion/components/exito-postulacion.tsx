@@ -54,9 +54,6 @@ export function ExitoPostulacion({ referencia }: { referencia: string }) {
       <Link href="/" className={claseBoton('principal', 'mt-8 w-full')}>
         {EXITO_POSTULACION.inicio}
       </Link>
-      <Link href="/" className="mt-6 block text-center font-bold text-anil underline underline-offset-4">
-        Volver al inicio
-      </Link>
     </div>
   )
 }

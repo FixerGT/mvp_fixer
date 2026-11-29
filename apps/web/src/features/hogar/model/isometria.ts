@@ -17,7 +17,7 @@ export const H = {
   sol: '#FFB81C',
   coral: '#FF5A47',
   cielo: '#EEF1FF',
-  cesped: '#DFE4FB',
+  cesped: '#EEF1FF',
   planta: '#2E9E6B',
   plantaSombra: '#1F7A50',
   maceta: '#FF5A47',
@@ -37,7 +37,7 @@ export const TRAZO = {
 
 export const VIEW_W = 320
 export const VIEW_H = 240
-const MARGEN = 20
+const MARGEN = 12
 
 export type Punto2D = [number, number]
 
@@ -52,56 +52,63 @@ function pts(...puntos: Punto2D[]): string {
 
 export interface CarasCaja {
   arriba: string
-  izquierda: string
-  derecha: string
+  /** Frente visible (plano y = D). */
+  muroFrente: string
+  /** Muro lateral derecho (plano x = W). */
+  muroDerecho: string
 }
 
-/** Tres caras visibles de un prisma rectangular anclado en (x, y, z). */
-export function caja(
-  x: number,
-  y: number,
-  z: number,
-  ancho: number,
-  fondo: number,
-  alto: number,
-  escala: number,
-): CarasCaja {
-  const v = (dx: number, dy: number, dz: number) => iso(x + dx, y + dy, z + dz, escala)
-  const arriba = pts(v(0, 0, alto), v(ancho, 0, alto), v(ancho, fondo, alto), v(0, fondo, alto))
-  const izquierda = pts(v(0, 0, 0), v(0, fondo, 0), v(0, fondo, alto), v(0, 0, alto))
-  /** Cara derecha en pantalla: plano y = fondo (isométrico). */
-  const derecha = pts(v(0, fondo, 0), v(ancho, fondo, 0), v(ancho, fondo, alto), v(0, fondo, alto))
-  return { arriba, izquierda, derecha }
+/** Caras visibles de una caja desde el origen con ancho W, fondo D y alto H. */
+export function caja(ancho: number, fondo: number, alto: number, escala: number, ox = 0, oy = 0, oz = 0): CarasCaja {
+  const W = ancho
+  const D = fondo
+  const H = alto
+  const v = (x: number, y: number, z: number) => iso(ox + x, oy + y, oz + z, escala)
+  const muroDerecho = pts(v(W, 0, 0), v(W, D, 0), v(W, D, H), v(W, 0, H))
+  const muroFrente = pts(v(0, D, 0), v(W, D, 0), v(W, D, H), v(0, D, H))
+  const arriba = pts(v(0, 0, H), v(W, 0, H), v(W, D, H), v(0, D, H))
+  return { arriba, muroFrente, muroDerecho }
 }
 
 export interface TechoDosAguas {
-  faldonClaro: string
-  faldonSombra: string
-  hastialIzq: string
-  hastialDer: string
+  faldonTrasero: string
+  hastial: string
+  faldonDelantero: string
 }
 
-/** Techo a dos aguas con cumbrera paralela al eje X; encaja con la caja base. */
+/** Techo a dos aguas, cumbrera paralela a X en y = D/2, z = H + R. */
 export function prismaTecho(
-  x: number,
-  y: number,
-  z: number,
   ancho: number,
   fondo: number,
   alto: number,
   alturaCumbrera: number,
   escala: number,
+  ox = 0,
+  oy = 0,
+  oz = 0,
 ): TechoDosAguas {
-  const v = (dx: number, dy: number, dz: number) => iso(x + dx, y + dy, z + dz, escala)
-  const zBase = alto
-  const zCumbre = alto + alturaCumbrera
-  const yMitad = fondo / 2
+  const W = ancho
+  const D = fondo
+  const H = alto
+  const R = alturaCumbrera
+  const yCum = D / 2
+  const margen = Math.max(W, D) * 0.04
+  const v = (x: number, y: number, z: number) => iso(ox + x, oy + y, oz + z, escala)
 
-  const faldonClaro = pts(v(0, 0, zBase), v(ancho, 0, zBase), v(ancho, yMitad, zCumbre), v(0, yMitad, zCumbre))
-  const faldonSombra = pts(v(0, yMitad, zCumbre), v(ancho, yMitad, zCumbre), v(ancho, fondo, zBase), v(0, fondo, zBase))
-  const hastialIzq = pts(v(0, 0, zBase), v(0, yMitad, zCumbre), v(0, fondo, zBase))
-  const hastialDer = pts(v(ancho, 0, zBase), v(ancho, fondo, zBase), v(ancho, yMitad, zCumbre))
-  return { faldonClaro, faldonSombra, hastialIzq, hastialDer }
+  const faldonTrasero = pts(
+    v(-margen, 0, H),
+    v(W + margen, 0, H),
+    v(W + margen, yCum, H + R),
+    v(-margen, yCum, H + R),
+  )
+  const hastial = pts(v(W, 0, H), v(W, D, H), v(W, yCum, H + R))
+  const faldonDelantero = pts(
+    v(-margen, D, H),
+    v(W + margen, D, H),
+    v(W + margen, yCum, H + R),
+    v(-margen, yCum, H + R),
+  )
+  return { faldonTrasero, hastial, faldonDelantero }
 }
 
 /** Reparte n marcas a lo largo de un segmento [0, largo], respetando márgenes. */
@@ -120,6 +127,7 @@ export interface PoligonoPlan {
   fill: string
   trazo?: boolean
   capa: number
+  opacidad?: number
 }
 
 export interface VentanaPlan {
@@ -142,7 +150,7 @@ export interface PuertaPlan {
 }
 
 export interface ExtraPlan {
-  tipo: 'destello' | 'pin' | 'arbusto' | 'maceta' | 'casita' | 'perro' | 'base'
+  tipo: 'destello' | 'pin' | 'arbusto' | 'maceta' | 'casita' | 'perro' | 'base' | 'sombra'
   datos: Record<string, number | string>
 }
 
@@ -168,11 +176,9 @@ export interface PlanHogar {
 }
 
 export function anchoPorM2(m2: number | null | undefined): number {
-  const min = 9
-  const max = 15
-  if (m2 == null || m2 <= 0) return 11
+  if (m2 == null || m2 <= 0) return 82
   const t = Math.min(1, Math.max(0, (m2 - 40) / 160))
-  return min + t * (max - min)
+  return 60 + t * 50
 }
 
 function etiquetaAccesible(inmueble: Inmueble, nivelesVisuales: number): string {
@@ -190,22 +196,24 @@ export function ventanaEnCara(
   ancho: number,
   alto: number,
 ): string {
+  const W = bloque.ancho
+  const D = bloque.fondo
   const hw = ancho / 2
   const hh = alto / 2
   const v = (px: number, py: number, pz: number) => iso(bloque.x + px, bloque.y + py, bloque.z + pz, escala)
   if (cara === 'derecha') {
     return pts(
-      v(0, posHorizontal - hw, posVertical - hh),
-      v(0, posHorizontal + hw, posVertical - hh),
-      v(0, posHorizontal + hw, posVertical + hh),
-      v(0, posHorizontal - hw, posVertical + hh),
+      v(W, posHorizontal - hw, posVertical - hh),
+      v(W, posHorizontal + hw, posVertical - hh),
+      v(W, posHorizontal + hw, posVertical + hh),
+      v(W, posHorizontal - hw, posVertical + hh),
     )
   }
   return pts(
-    v(posHorizontal - hw, bloque.fondo, posVertical - hh),
-    v(posHorizontal + hw, bloque.fondo, posVertical - hh),
-    v(posHorizontal + hw, bloque.fondo, posVertical + hh),
-    v(posHorizontal - hw, bloque.fondo, posVertical + hh),
+    v(posHorizontal - hw, D, posVertical - hh),
+    v(posHorizontal + hw, D, posVertical - hh),
+    v(posHorizontal + hw, D, posVertical + hh),
+    v(posHorizontal - hw, D, posVertical + hh),
   )
 }
 
@@ -216,35 +224,6 @@ export function ventanaRedondaCentro(
   posVertical: number,
 ): Punto2D {
   return iso(bloque.x + posHorizontal, bloque.y + bloque.fondo, bloque.z + posVertical, escala)
-}
-
-function crearCajas(inmueble: Inmueble, m2: number | null | undefined): CajaPlan[] {
-  if (inmueble.tipo === 'apartamento') {
-    const pisos = Math.min(7, Math.max(5, inmueble.niveles + 4))
-    const altoPiso = 3.6
-    return Array.from({ length: pisos }, (_, i) => ({
-      x: 0,
-      y: 0,
-      z: i * altoPiso,
-      ancho: 5.5,
-      fondo: 4.5,
-      alto: altoPiso,
-      conTecho: i === pisos - 1,
-    }))
-  }
-  const niveles = Math.min(4, Math.max(1, inmueble.niveles))
-  const ancho = anchoPorM2(m2)
-  const fondo = ancho * 0.72
-  const altoPiso = 4.2
-  return Array.from({ length: niveles }, (_, i) => ({
-    x: 0,
-    y: 0,
-    z: i * altoPiso,
-    ancho,
-    fondo,
-    alto: altoPiso,
-    conTecho: i === niveles - 1,
-  }))
 }
 
 function parseBounds(pointStr: string): { minX: number; minY: number; maxX: number; maxY: number } {
@@ -288,160 +267,142 @@ function transformarPuntos(points: string, factor: number, ox: number, oy: numbe
 export function planHogar(inmueble: Inmueble, m2?: number | null): PlanHogar {
   const ventanasHab = Math.min(8, Math.max(1, inmueble.habitaciones))
   const ventanasBan = Math.min(6, Math.max(0, inmueble.banos))
-  const escala = 11
-  const alturaCumbrera = 2.4
-  const bloques = crearCajas(inmueble, m2)
-  const esApto = inmueble.tipo === 'apartamento'
-  const fondo = bloques[0].fondo
-
+  const escala = 1.35
+  const alturaCumbrera = 10
   const poligonos: PoligonoPlan[] = []
   const ventanas: VentanaPlan[] = []
   const extras: ExtraPlan[] = []
   let anim = 0
+  const esApto = inmueble.tipo === 'apartamento'
 
-  const pasto = esApto ? 0.45 : 0.38
+  let W: number
+  let D: number
+  let altoTotal: number
+  let niveles: number
+
+  if (esApto) {
+    niveles = 6
+    W = 42
+    D = W * 0.7
+    altoTotal = niveles * 5.5
+  } else {
+    niveles = Math.min(4, Math.max(1, inmueble.niveles))
+    W = anchoPorM2(m2)
+    D = W * 0.7
+    altoTotal = niveles * 9
+  }
+
+  const bloque: CajaPlan = { x: 0, y: 0, z: 0, ancho: W, fondo: D, alto: altoTotal, conTecho: !esApto }
+
+  const m = Math.max(W, D) * 0.12
   const basePts = pts(
-    iso(-pasto, -pasto, -0.06, escala),
-    iso(bloques[0].ancho + pasto, -pasto, -0.06, escala),
-    iso(bloques[0].ancho + pasto, fondo + pasto, -0.06, escala),
-    iso(-pasto, fondo + pasto, -0.06, escala),
+    iso(-m, -m, 0, escala),
+    iso(W + m, -m, 0, escala),
+    iso(W + m, D + m, 0, escala),
+    iso(-m, D + m, 0, escala),
   )
   extras.push({ tipo: 'base', datos: { points: basePts, fill: H.cesped } })
 
-  bloques.forEach((bloque, idx) => {
-    const caras = caja(bloque.x, bloque.y, bloque.z, bloque.ancho, bloque.fondo, bloque.alto, escala)
-    const capaBase = idx * 10
-    poligonos.push({ points: caras.izquierda, fill: H.paredLuz, trazo: true, capa: capaBase + 1 })
-    poligonos.push({ points: caras.derecha, fill: H.paredSombra, trazo: true, capa: capaBase + 2 })
+  const sombraPts = pts(
+    iso(W * 0.15, D * 0.08, 0.02, escala),
+    iso(W * 0.95, D * 0.08, 0.02, escala),
+    iso(W * 0.9, D * 0.85, 0.02, escala),
+    iso(W * 0.1, D * 0.85, 0.02, escala),
+  )
+  extras.push({ tipo: 'sombra', datos: { points: sombraPts, fill: H.paredSombra, opacidad: '0.35' } })
 
-    if (bloque.conTecho && !esApto) {
-      const techo = prismaTecho(
-        bloque.x,
-        bloque.y,
-        bloque.z,
-        bloque.ancho,
-        bloque.fondo,
-        bloque.alto,
-        alturaCumbrera,
-        escala,
-      )
-      poligonos.push({ points: techo.hastialIzq, fill: H.techoSombra, trazo: true, capa: capaBase + 5 })
-      poligonos.push({ points: techo.faldonSombra, fill: H.techoSombra, trazo: true, capa: capaBase + 6 })
-      poligonos.push({ points: techo.faldonClaro, fill: H.techoLuz, trazo: true, capa: capaBase + 7 })
-      poligonos.push({ points: techo.hastialDer, fill: H.techoLuz, trazo: true, capa: capaBase + 8 })
-    } else if (bloque.conTecho && esApto) {
-      poligonos.push({ points: caras.arriba, fill: H.paredLuz, trazo: true, capa: capaBase + 9 })
-    }
-  })
+  const caras = caja(W, D, altoTotal, escala)
+  poligonos.push({ points: caras.muroDerecho, fill: H.paredSombra, trazo: true, capa: 2 })
+  poligonos.push({ points: caras.muroFrente, fill: H.paredLuz, trazo: true, capa: 3 })
 
   let puertaPoints = ''
   const puertaFill = H.puerta
 
   if (esApto) {
-    const pisos = bloques.length
-    const pisoDestacado = Math.min(pisos - 2, Math.max(1, Math.floor(pisos / 2)))
-    const destacado = bloques[pisoDestacado]
-    const cols = Math.min(4, Math.max(1, Math.ceil(ventanasHab / 2)))
-    const filas = Math.min(2, Math.ceil(ventanasHab / cols))
-    const maxEnDest = Math.min(ventanasHab, cols * filas)
-
-    bloques.forEach((bloque, i) => {
-      const esDest = i === pisoDestacado
-      const nCols = esDest ? cols : 3
-      const nFilas = esDest ? filas : 1
-      const posY = distribuir(nCols, bloque.fondo, 0.85)
-      const posZ = distribuir(nFilas, bloque.alto, 0.75)
-      let n = 0
-      for (let f = 0; f < nFilas; f++) {
-        for (let col = 0; col < nCols; col++) {
-          if (esDest && n >= maxEnDest) break
-          const ptsV = ventanaEnCara(bloque, escala, 'derecha', posY[col], posZ[f], esDest ? 1.05 : 0.75, esDest ? 1.35 : 0.85)
-          ventanas.push({
-            id: `v-${i}-${n}`,
-            cara: 'derecha',
-            cx: bloque.ancho * 0.5,
-            cy: posY[col],
-            cz: posZ[f],
-            ancho: esDest ? 1.05 : 0.75,
-            alto: esDest ? 1.35 : 0.85,
-            tipo: esDest ? 'apartamento' : 'apartamentoTenue',
-            cajaIndex: i,
-            indiceAnimacion: anim++,
-            points: ptsV,
-          })
-          n++
-        }
-      }
-    })
-
-    const posBanY = distribuir(Math.min(ventanasBan, 2), destacado.fondo, 0.9)
-    const posBanZ = distribuir(Math.min(ventanasBan, 2), destacado.alto, 0.55)
-    posBanY.forEach((py, bi) => {
-      const pz = posBanZ[bi] ?? destacado.alto / 2
-      const ptsV = ventanaEnCara(destacado, escala, 'derecha', py, pz, 0.55, 0.55)
-      ventanas.push({
-        id: `vb-${bi}`,
-        cara: 'derecha',
-        cx: destacado.ancho * 0.5,
-        cy: py,
-        cz: pz,
-        ancho: 0.55,
-        alto: 0.55,
-        tipo: 'apartamento',
-        cajaIndex: pisoDestacado,
-        indiceAnimacion: anim++,
-        points: ptsV,
+    const pisoDestacado = Math.min(niveles - 2, Math.max(1, Math.floor(niveles / 2)))
+    const altoPiso = altoTotal / niveles
+    const cols = Math.min(3, Math.max(1, Math.ceil(ventanasHab / niveles)))
+    for (let piso = 0; piso < niveles; piso++) {
+      const esDest = piso === pisoDestacado
+      const posY = distribuir(cols, D, D * 0.1)
+      const posZ = piso * altoPiso + altoPiso * 0.52
+      posY.forEach((py, col) => {
+        const ptsV = ventanaEnCara(bloque, escala, 'derecha', py, posZ, esDest ? 2.8 : 2.2, esDest ? 2.4 : 1.8)
+        ventanas.push({
+          id: `vd-${piso}-${col}`,
+          cara: 'derecha',
+          cx: W,
+          cy: py,
+          cz: posZ,
+          ancho: esDest ? 2.8 : 2.2,
+          alto: esDest ? 2.4 : 1.8,
+          tipo: esDest ? 'apartamento' : 'apartamentoTenue',
+          cajaIndex: 0,
+          indiceAnimacion: anim++,
+          points: ptsV,
+        })
+        const ptsF = ventanaEnCara(bloque, escala, 'izquierda', W * (0.25 + col * 0.25), posZ, esDest ? 2.4 : 1.8, esDest ? 2 : 1.5)
+        ventanas.push({
+          id: `vi-${piso}-${col}`,
+          cara: 'izquierda',
+          cx: W * (0.25 + col * 0.25),
+          cy: D,
+          cz: posZ,
+          ancho: 2,
+          alto: 1.8,
+          tipo: esDest ? 'apartamentoTenue' : 'apartamentoTenue',
+          cajaIndex: 0,
+          indiceAnimacion: anim++,
+          points: ptsF,
+        })
       })
-    })
+    }
+    poligonos.push({ points: caras.arriba, fill: '#E6E5FF', trazo: true, capa: 8 })
 
-    const pin = iso(destacado.x + destacado.ancho + 1.1, destacado.y + destacado.fondo / 2, destacado.z + destacado.alto / 2, escala)
+    const pin = iso(W + 6, D / 2, altoTotal / 2, escala)
     extras.push({ tipo: 'pin', datos: { cx: pin[0], cy: pin[1] } })
-
-    const b0 = bloques[0]
-    puertaPoints = ventanaEnCara(b0, escala, 'derecha', b0.fondo * 0.55, b0.alto * 0.42, 1.4, 2.3)
+    puertaPoints = ventanaEnCara(bloque, escala, 'izquierda', W * 0.28, altoPiso * 0.42, 4, altoPiso * 0.65)
   } else {
-    const niveles = bloques.length
+    const altoNivel = altoTotal / niveles
     const porNivel = Math.max(1, Math.ceil(ventanasHab / niveles))
     let asignadas = 0
-
-    bloques.forEach((bloque, idx) => {
+    for (let nivel = 0; nivel < niveles; nivel++) {
       const n = Math.min(porNivel, ventanasHab - asignadas)
-      if (n <= 0) return
+      if (n <= 0) break
       asignadas += n
-      const posY = distribuir(n, bloque.fondo, 1.1)
+      const posY = distribuir(n, D, D * 0.1)
+      const pz = altoNivel * (nivel + 0.52)
       posY.forEach((py, vi) => {
-        const pz = bloque.alto * 0.55
-        const ptsV = ventanaEnCara(bloque, escala, 'derecha', py, pz, 1.15, 1.45)
+        const ptsV = ventanaEnCara(bloque, escala, 'derecha', py, pz, 3.2, altoNivel * 0.32)
         ventanas.push({
-          id: `vh-${idx}-${vi}`,
+          id: `vh-${nivel}-${vi}`,
           cara: 'derecha',
-          cx: bloque.ancho * 0.5,
+          cx: W,
           cy: py,
           cz: pz,
-          ancho: 1.15,
-          alto: 1.45,
+          ancho: 3.2,
+          alto: altoNivel * 0.32,
           tipo: 'habitacion',
-          cajaIndex: idx,
+          cajaIndex: 0,
           indiceAnimacion: anim++,
           points: ptsV,
         })
       })
-    })
+    }
 
-    const b0 = bloques[0]
-    const posBan = distribuir(ventanasBan, b0.ancho, 1.2)
-    posBan.forEach((px, bi) => {
-      const pz = b0.alto * (0.42 + (bi % 2) * 0.22)
-      const centro = ventanaRedondaCentro(b0, escala, px, pz)
-      const r = 0.42 * escala
+    const posBanX = distribuir(ventanasBan, W, W * 0.1)
+    posBanX.forEach((px, bi) => {
+      const pz = altoNivel * (0.42 + (bi % 2) * 0.12)
+      const centro = ventanaRedondaCentro(bloque, escala, px, pz)
+      const r = altoNivel * 0.1 * escala
       ventanas.push({
         id: `vb-${bi}`,
         cara: 'izquierda',
         cx: px,
-        cy: 0,
+        cy: D,
         cz: pz,
-        ancho: 0.85,
-        alto: 0.85,
+        ancho: altoNivel * 0.2,
+        alto: altoNivel * 0.2,
         tipo: 'bano',
         cajaIndex: 0,
         indiceAnimacion: anim++,
@@ -449,17 +410,24 @@ export function planHogar(inmueble: Inmueble, m2?: number | null): PlanHogar {
       })
     })
 
-    const bPuerta = bloques[0]
-    puertaPoints = ventanaEnCara(bPuerta, escala, 'derecha', bPuerta.fondo * 0.72, bPuerta.alto * 0.48, 1.5, 2.2)
+    puertaPoints = ventanaEnCara(bloque, escala, 'izquierda', W * 0.62, altoNivel * 0.44, 5, altoNivel * 0.55)
+
+    const techo = prismaTecho(W, D, altoTotal, alturaCumbrera, escala)
+    poligonos.push({ points: techo.faldonTrasero, fill: H.techoSombra, trazo: true, capa: 20 })
+    poligonos.push({ points: techo.hastial, fill: H.paredSombra, trazo: true, capa: 21 })
+    poligonos.push({ points: techo.faldonDelantero, fill: H.techoLuz, trazo: true, capa: 22 })
+  }
+
+  for (const v of ventanas) {
+    if (v.cz > altoTotal + 0.5) v.cz = Math.min(v.cz, altoTotal * 0.95)
   }
 
   if (inmueble.mascotas) {
-    const b0 = bloques[0]
-    const mx = iso(b0.x + b0.ancho + 1.2, b0.y + 0.6, 0.4, escala)
+    const mx = iso(W + 5, D * 0.25, 0.8, escala)
     extras.push({ tipo: 'casita', datos: { cx: mx[0], cy: mx[1] } })
   }
 
-  const plantaPos = iso(bloques[0].x - 0.6, bloques[0].y + fondo + 0.35, 0.2, escala)
+  const plantaPos = iso(-3, D + 2, 0.5, escala)
   extras.push({ tipo: 'arbusto', datos: { cx: plantaPos[0], cy: plantaPos[1] } })
 
   poligonos.sort((a, b) => a.capa - b.capa)
@@ -479,11 +447,11 @@ export function planHogar(inmueble: Inmueble, m2?: number | null): PlanHogar {
 
   const anchoEscena = bounds.maxX - bounds.minX
   const altoEscena = bounds.maxY - bounds.minY
-  const factor = Math.min((VIEW_W - MARGEN * 2) / anchoEscena, (VIEW_H - MARGEN * 2) / altoEscena, 1.2)
+  const factor = Math.min((VIEW_W - MARGEN * 2) / anchoEscena, (VIEW_H - MARGEN * 2) / altoEscena, 1.25)
   const cx = (bounds.minX + bounds.maxX) / 2
   const cy = (bounds.minY + bounds.maxY) / 2
   const ox = VIEW_W / 2 - cx * factor
-  const oy = VIEW_H / 2 - cy * factor + 6
+  const oy = VIEW_H / 2 - cy * factor + 4
 
   const transform = (points: string) => transformarPuntos(points, factor, ox, oy)
 
@@ -513,6 +481,9 @@ export function planHogar(inmueble: Inmueble, m2?: number | null): PlanHogar {
       if (e.tipo === 'base' && typeof e.datos.points === 'string') {
         return { ...e, datos: { ...e.datos, points: transform(e.datos.points as string) } }
       }
+      if (e.tipo === 'sombra' && typeof e.datos.points === 'string') {
+        return { ...e, datos: { ...e.datos, points: transform(e.datos.points as string) } }
+      }
       if (typeof e.datos.cx === 'number' && e.tipo !== 'destello') {
         return {
           ...e,
@@ -525,7 +496,7 @@ export function planHogar(inmueble: Inmueble, m2?: number | null): PlanHogar {
       }
       return e
     }),
-    ariaLabel: etiquetaAccesible(inmueble, esApto ? bloques.length : bloques.length),
+    ariaLabel: etiquetaAccesible(inmueble, esApto ? niveles : niveles),
   }
 }
 
@@ -545,7 +516,6 @@ export function destello4p(cx: number, cy: number, r: number): string {
   return `M${cx} ${cy - r}Q${cx} ${cy} ${cx + r} ${cy}Q${cx} ${cy} ${cx} ${cy + r}Q${cx} ${cy} ${cx - r} ${cy}Q${cx} ${cy} ${cx} ${cy - r}Z`
 }
 
-/** Área en unidades de pantalla (shoelace) para pruebas geométricas. */
 export function areaPoligono2d(points: string): number {
   const coords = points
     .split(' ')
@@ -564,6 +534,23 @@ export function areaPoligono2d(points: string): number {
 export function contarCarasPared(plan: PlanHogar): { luz: number; sombra: number } {
   return {
     luz: plan.poligonos.filter((p) => p.fill === H.paredLuz).length,
-    sombra: plan.poligonos.filter((p) => p.fill === H.paredSombra).length,
+    sombra: plan.poligonos.filter((p) => p.fill === H.paredSombra && p.trazo).length,
   }
+}
+
+/** Muro derecho (plano x = W): todos los vértices proyectados tienen x2D mayor que el centro del viewBox. */
+export function muroDerechoAlEste(points: string, centroX: number): boolean {
+  return points
+    .split(' ')
+    .filter(Boolean)
+  .every((par) => Number(par.split(',')[0]) > centroX)
+}
+
+export function cumbreraArribaDeMuros(poligonos: PoligonoPlan[]): boolean {
+  const mur = poligonos.filter((p) => p.fill === H.paredLuz || p.fill === H.paredSombra)
+  const maxYMur = Math.max(...mur.flatMap((p) => p.points.split(' ').map((par) => Number(par.split(',')[1]))))
+  const techo = poligonos.find((p) => p.fill === H.techoLuz)
+  if (!techo) return true
+  const minYTecho = Math.min(...techo.points.split(' ').map((par) => Number(par.split(',')[1])))
+  return minYTecho < maxYMur + 1
 }

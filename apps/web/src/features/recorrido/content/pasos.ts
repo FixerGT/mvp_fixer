@@ -68,3 +68,33 @@ export const PASOS_POR_RUTA: Partial<Record<string, PasoRecorrido[]>> = {
   '/panel/equipo': PASOS_RECORRIDO.filter((p) => p.elemento.includes('agenda')),
   '/panel/postulaciones': PASOS_RECORRIDO.filter((p) => p.elemento.includes('postulaciones')),
 }
+
+const CLAVES_PANEL = [
+  '/panel/postulaciones',
+  '/panel/proveedores',
+  '/panel/equipo',
+  '/panel/resumen',
+  '/panel/ayuda',
+] as const
+
+/** Resuelve la clave de pasos según la ruta actual del panel. */
+export function claveRutaPanel(pathname: string): keyof typeof PASOS_POR_RUTA {
+  for (const clave of CLAVES_PANEL) {
+    if (pathname === clave || pathname.startsWith(`${clave}/`)) return clave
+  }
+  return '/panel'
+}
+
+/** Primera visita: navegación lateral + pasos de la página actual, sin cambiar de ruta. */
+export function pasosRecorridoInicial(pathname: string): PasoRecorrido[] {
+  const nav = PASOS_RECORRIDO[0]!
+  const porRuta = PASOS_POR_RUTA[claveRutaPanel(pathname)] ?? []
+  const vistos = new Set<string>()
+  const resultado: PasoRecorrido[] = []
+  for (const paso of [nav, ...porRuta]) {
+    if (vistos.has(paso.elemento)) continue
+    vistos.add(paso.elemento)
+    resultado.push({ elemento: paso.elemento, titulo: paso.titulo, descripcion: paso.descripcion })
+  }
+  return resultado
+}

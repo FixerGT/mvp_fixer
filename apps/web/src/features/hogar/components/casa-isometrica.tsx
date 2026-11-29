@@ -56,6 +56,18 @@ export function CasaIsometrica({
           <polygon key={`base-${i}`} points={e.datos.points as string} fill={e.datos.fill as string} {...TRAZO} />
         ))}
 
+      {plan.extras
+        .filter((e) => e.tipo === 'sombra')
+        .map((e, i) => (
+          <polygon
+            key={`sombra-${i}`}
+            points={e.datos.points as string}
+            fill={e.datos.fill as string}
+            fillOpacity={Number(e.datos.opacidad ?? 0.35)}
+            stroke="none"
+          />
+        ))}
+
       <g>
         {plan.poligonos.map((p, i) => (
           <polygon key={`pol-${i}`} points={p.points} fill={p.fill} {...(p.trazo ? TRAZO : { stroke: 'none' })} />

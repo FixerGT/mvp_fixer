@@ -10,8 +10,10 @@ import {
   anchoPorM2,
   contarCarasPared,
   contarVentanasPlan,
+  cumbreraArribaDeMuros,
   distribuir,
   iso,
+  muroDerechoAlEste,
   planHogar,
   prismaTecho,
 } from './isometria'
@@ -52,24 +54,24 @@ describe('distribuir', () => {
 })
 
 describe('caja y prismaTecho', () => {
-  it('genera tres caras y techo encajado', () => {
-    const caras = caja(0, 0, 0, 4, 3, 2, 8)
+  it('genera tapa y dos muros visibles', () => {
+    const caras = caja(4, 3, 2, 8)
     expect(caras.arriba.split(' ')).toHaveLength(4)
-    expect(caras.izquierda.split(' ')).toHaveLength(4)
-    expect(caras.derecha.split(' ')).toHaveLength(4)
-    const techo = prismaTecho(0, 0, 0, 4, 3, 2, 1.5, 8)
-    expect(techo.faldonClaro).toContain(',')
-    expect(techo.hastialIzq.split(' ')).toHaveLength(3)
+    expect(caras.muroFrente.split(' ')).toHaveLength(4)
+    expect(caras.muroDerecho.split(' ')).toHaveLength(4)
+    const techo = prismaTecho(4, 3, 2, 1.5, 8)
+    expect(techo.faldonTrasero).toContain(',')
+    expect(techo.hastial.split(' ')).toHaveLength(3)
   })
 
-  it('la cara derecha visible ancla en y = fondo', () => {
-    const fondo = 3
-    const caras = caja(0, 0, 0, 4, fondo, 2, 5)
-    const [x0, y0] = caras.derecha.split(' ')[0].split(',').map(Number)
-    const esquina = iso(0, fondo, 0, 5)
+  it('el muro derecho ancla en x = W', () => {
+    const W = 4
+    const caras = caja(W, 3, 2, 5)
+    const [x0, y0] = caras.muroDerecho.split(' ')[0].split(',').map(Number)
+    const esquina = iso(W, 0, 0, 5)
     expect(x0).toBeCloseTo(esquina[0], 0)
     expect(y0).toBeCloseTo(esquina[1], 0)
-    expect(iso(0, fondo, 0, 5)[1]).not.toBeCloseTo(iso(0, 0, 0, 5)[1], 0)
+    expect(iso(0, 3, 0, 5)[0]).not.toBeCloseTo(iso(W, 0, 0, 5)[0], 0)
   })
 })
 
@@ -90,11 +92,11 @@ describe('planHogar', () => {
     expect(contarVentanasPlan(plan6).bano).toBe(6)
   })
 
-  it('apila cajas por nivel de casa con paredes luz y sombra', () => {
+  it('casa de un solo volumen con muros luz y sombra', () => {
     const plan = planHogar(inmueble({ tipo: 'casa', niveles: 3 }))
     const { luz, sombra } = contarCarasPared(plan)
-    expect(luz).toBe(3)
-    expect(sombra).toBe(3)
+    expect(luz).toBe(1)
+    expect(sombra).toBeGreaterThanOrEqual(1)
     expect(plan.poligonos.some((p) => p.fill === H.paredLuz && p.trazo)).toBe(true)
     expect(plan.poligonos.some((p) => p.fill === H.paredSombra && p.trazo)).toBe(true)
   })
@@ -114,25 +116,35 @@ describe('planHogar', () => {
       return maxX - minX
     }
     const anchoCesped = ancho(base!.datos.points as string)
-    const ptsEstructura = plan.poligonos.map((p) => p.points).join(' ')
-    const anchoEstructura = ancho(ptsEstructura)
-    expect(anchoCesped).toBeGreaterThan(anchoEstructura * 1.01)
-    expect(anchoCesped).toBeLessThan(anchoEstructura * 1.18)
+    const ptsMuros = plan.poligonos
+      .filter((p) => p.fill === H.paredLuz || p.fill === H.paredSombra)
+      .map((p) => p.points)
+      .join(' ')
+    const anchoEstructura = ancho(ptsMuros)
+    const ratio = anchoCesped / anchoEstructura
+    expect(ratio).toBeGreaterThan(1.08)
+    expect(ratio).toBeLessThan(1.35)
   })
 
   it('techo de casa toca el remate de los muros', () => {
     const plan = planHogar(inmueble({ tipo: 'casa', niveles: 1, habitaciones: 3 }))
-    const techo = plan.poligonos.filter((p) => p.fill === H.techoLuz || p.fill === H.techoSombra)
-    const paredSombra = plan.poligonos.find((p) => p.fill === H.paredSombra)
-    expect(techo.length).toBeGreaterThanOrEqual(3)
-    expect(paredSombra).toBeDefined()
-    const maxYPared = Math.max(...paredSombra!.points.split(' ').map((par) => Number(par.split(',')[1])))
-    const minYTecho = Math.min(
-      ...techo
-        .flatMap((p) => p.points.split(' '))
-        .map((par) => Number(par.split(',')[1])),
-    )
-    expect(minYTecho).toBeLessThanOrEqual(maxYPared + 2)
+    expect(cumbreraArribaDeMuros(plan.poligonos)).toBe(true)
+    expect(plan.poligonos.some((p) => p.fill === H.techoLuz)).toBe(true)
+  })
+
+  it('muro derecho queda al este del centro del viewBox', () => {
+    const plan = planHogar(inmueble({ tipo: 'casa', niveles: 1 }))
+    const muro = plan.poligonos.find((p) => p.fill === H.paredSombra && p.points.split(' ').length === 4)
+    expect(muro).toBeDefined()
+    expect(muroDerechoAlEste(muro!.points, VIEW_W / 2)).toBe(true)
+  })
+
+  it('ninguna ventana supera la altura del muro', () => {
+    for (const niveles of [1, 2, 4]) {
+      const plan = planHogar(inmueble({ tipo: 'casa', niveles, habitaciones: 3, banos: 2 }))
+      const altoTotal = niveles * 9
+      for (const v of plan.ventanas) expect(v.cz).toBeLessThanOrEqual(altoTotal)
+    }
   })
 
   it('mascotas añade casita', () => {
@@ -142,6 +154,8 @@ describe('planHogar', () => {
 
   it('m² escala el ancho sin salir del viewBox', () => {
     expect(anchoPorM2(40)).toBeLessThan(anchoPorM2(220))
+    expect(anchoPorM2(40)).toBeGreaterThanOrEqual(60)
+    expect(anchoPorM2(220)).toBeLessThanOrEqual(110)
     const chico = planHogar(inmueble({ tipo: 'casa' }), 40)
     const grande = planHogar(inmueble({ tipo: 'casa' }), 220)
     for (const p of [...chico.poligonos, ...grande.poligonos]) {

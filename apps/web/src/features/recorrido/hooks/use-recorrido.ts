@@ -1,8 +1,7 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { useCallback, useEffect } from 'react'
-import { PASOS_RECORRIDO, type PasoRecorrido } from '../content/pasos'
+import { PASOS_RECORRIDO, pasosRecorridoInicial, type PasoRecorrido } from '../content/pasos'
 import '../styles/recorrido.css'
 
 const CLAVE = 'fixer-recorrido-visto'
@@ -16,12 +15,12 @@ export function recorridoYaVisto() {
   return localStorage.getItem(CLAVE) === '1'
 }
 
-function esperarAncla(selector: string, ms = 4000): Promise<Element | null> {
+function esperarAncla(selector: string, ms = 4500): Promise<Element | null> {
   const existente = document.querySelector(selector)
   if (existente) return Promise.resolve(existente)
 
   return new Promise((resolve) => {
-  const inicio = Date.now()
+    const inicio = Date.now()
     const id = window.setInterval(() => {
       const el = document.querySelector(selector)
       if (el) {
@@ -35,65 +34,111 @@ function esperarAncla(selector: string, ms = 4000): Promise<Element | null> {
   })
 }
 
-function pasoDriver(paso: PasoRecorrido, indice: number, total: number): Promise<void> {
-  return new Promise((resolve) => {
-    void import('driver.js').then(({ driver }) => {
-      const d = driver({
-        showProgress: true,
-        progressText: '{{current}} de {{total}}',
-        nextBtnText: 'Siguiente',
-        prevBtnText: 'Atrás',
-        doneBtnText: indice === total - 1 ? 'Listo' : 'Siguiente',
-        steps: [
-          {
-            element: paso.elemento,
-            popover: { title: paso.titulo, description: paso.descripcion, side: 'bottom', align: 'start' },
-          },
-        ],
-        onDestroyed: () => resolve(),
-      })
-      d.drive()
+async function irSiHaceFalta(
+  paso: PasoRecorrido,
+  ruta: string,
+  navegar: ((ruta: string) => void) | undefined,
+  permitirNavegacion: boolean,
+): Promise<string> {
+  if (!permitirNavegacion || !paso.ruta || paso.ruta === ruta) return ruta
+  navegar?.(paso.ruta)
+  const destino = paso.ruta
+  await esperarAncla(paso.elemento)
+  await new Promise<void>((r) => requestAnimationFrame(() => r()))
+  return destino
+}
+
+function pasosDisponibles(pasos: PasoRecorrido[]): Promise<PasoRecorrido[]> {
+  return pasos.reduce<Promise<PasoRecorrido[]>>(async (accP, paso) => {
+    const acc = await accP
+    const el = await esperarAncla(paso.elemento, 2500)
+    if (el) acc.push(paso)
+    return acc
+  }, Promise.resolve([]))
+}
+
+function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void, permitirNavegacion = true) {
+  let ruta =
+    typeof window !== 'undefined' ? window.location.pathname : '/panel'
+
+  void import('driver.js').then(({ driver }) => {
+    const d = driver({
+      showProgress: true,
+      progressText: '{{current}} de {{total}}',
+      nextBtnText: 'Siguiente',
+      prevBtnText: 'Atrás',
+      doneBtnText: 'Listo',
+      waitForElement: 4500,
+      skipMissingElement: true,
+      smoothScroll: true,
+      stagePadding: 8,
+      stageRadius: 12,
+      popoverClass: 'fixer-recorrido',
+      steps: pasos.map((paso) => ({
+        element: paso.elemento,
+        popover: {
+          title: paso.titulo,
+          description: paso.descripcion,
+          side: 'bottom' as const,
+          align: 'start' as const,
+        },
+      })),
+      onNextClick: (_el, _step, opts) => {
+        const siguiente = pasos[(opts.index ?? 0) + 1]
+        if (siguiente && permitirNavegacion && siguiente.ruta && siguiente.ruta !== ruta) {
+          void irSiHaceFalta(siguiente, ruta, navegar, true).then((nueva) => {
+            ruta = nueva
+            d.moveNext()
+          })
+          return
+        }
+        d.moveNext()
+      },
+      onPrevClick: (_el, _step, opts) => {
+        const anterior = pasos[(opts.index ?? 0) - 1]
+        if (anterior && permitirNavegacion && anterior.ruta && anterior.ruta !== ruta) {
+          void irSiHaceFalta(anterior, ruta, navegar, true).then((nueva) => {
+            ruta = nueva
+            d.movePrevious()
+          })
+          return
+        }
+        d.movePrevious()
+      },
+      onDestroyed: () => marcarRecorridoVisto(),
     })
+
+    d.drive()
   })
 }
 
 export async function ejecutarPasos(
   pasos: PasoRecorrido[],
-  navegar: (ruta: string) => void,
-  rutaActual: string,
+  navegar?: (ruta: string) => void,
+  permitirNavegacion = true,
 ) {
-  let ruta = rutaActual
-  for (let i = 0; i < pasos.length; i++) {
-    const paso = pasos[i]!
-    if (paso.ruta && paso.ruta !== ruta) {
-      navegar(paso.ruta)
-      ruta = paso.ruta
-      await new Promise((r) => requestAnimationFrame(() => r(null)))
-    }
-    const el = await esperarAncla(paso.elemento)
-    if (!el) continue
-    await pasoDriver(paso, i, pasos.length)
+  const listos = permitirNavegacion ? pasos : await pasosDisponibles(pasos)
+  if (listos.length === 0) {
+    marcarRecorridoVisto()
+    return
   }
-  marcarRecorridoVisto()
+  iniciarDriver(listos, navegar, permitirNavegacion)
 }
 
-export function lanzarRecorrido(navegar?: (ruta: string) => void, rutaActual = '/panel') {
-  const ir = navegar ?? (() => {})
-  void ejecutarPasos(PASOS_RECORRIDO, ir, rutaActual)
+export function lanzarRecorrido(navegar?: (ruta: string) => void, _rutaActual?: string) {
+  void _rutaActual
+  void ejecutarPasos(PASOS_RECORRIDO, navegar, true)
 }
 
 /** Primera visita al panel: lanza el recorrido una vez. */
 export function useRecorridoInicial(habilitado: boolean) {
-  const router = useRouter()
   const iniciar = useCallback(() => {
     if (!habilitado || recorridoYaVisto()) return
-    requestAnimationFrame(() =>
-      lanzarRecorrido(
-        (ruta) => router.push(ruta),
-        typeof window !== 'undefined' ? window.location.pathname : '/panel',
-      ),
-    )
-  }, [habilitado, router])
+    const ruta = typeof window !== 'undefined' ? window.location.pathname : '/panel'
+    requestAnimationFrame(() => {
+      void ejecutarPasos(pasosRecorridoInicial(ruta), undefined, false)
+    })
+  }, [habilitado])
 
   useEffect(() => {
     iniciar()

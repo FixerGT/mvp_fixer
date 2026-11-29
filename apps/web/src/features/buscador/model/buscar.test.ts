@@ -10,7 +10,7 @@ const solicitud = {
   fecha: '2026-11-28',
 } as Solicitud
 
-const clientes = [{ id: 'c1', nombre: 'María López', telefono: '55550001', correo: null, contrasenaHash: '' }]
+const clientes = [{ id: 'c1', nombre: 'María López', telefono: '55550001', correo: null }]
 
 const filtrosBase = (texto: string): FiltrosBusqueda => ({
   texto,

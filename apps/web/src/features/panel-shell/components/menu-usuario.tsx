@@ -1,18 +1,13 @@
 'use client'
 
-import type { Actor, UsuarioInterno } from '@fixer/domain'
-import Link from 'next/link'
+import type { Actor } from '@fixer/domain'
 import { useEffect, useId, useRef, useState } from 'react'
-import { guardarSesion } from '@/features/acceso/hooks/use-sesion'
+import { useSalir } from '@/features/acceso/hooks/use-salir'
 import { ETIQUETA_ROL } from '../model/actor'
-/** Menú de usuario: rol y cierre de sesión. */
-export function MenuUsuario({
-  actor,
-  usuarios,
-}: {
-  actor: Actor
-  usuarios: UsuarioInterno[]
-}) {
+
+/** Menú de usuario: quién entró, su rol (sale de su cuenta) y cierre de sesión. */
+export function MenuUsuario({ actor }: { actor: Actor }) {
+  const salir = useSalir('/equipo/entrar')
   const [abierto, setAbierto] = useState(false)
   const idMenu = useId()
   const btnRef = useRef<HTMLButtonElement>(null)
@@ -75,33 +70,17 @@ export function MenuUsuario({
       >
         <p className="px-1 text-[13px] font-semibold text-ink">{actor.nombre}</p>
         <p className="px-1 text-[12px] text-mut">{ETIQUETA_ROL[actor.tipo] ?? actor.tipo}</p>
-        <label className="mt-3 block px-1">
-          <span className="mb-1 block text-[12px] font-semibold text-mut">Modo demo: ver como…</span>
-          <select
-            value={actor.id}
-            onChange={(e) => {
-              guardarSesion({ tipo: 'equipo', id: e.target.value })
-              setAbierto(false)
-            }}
-            className="h-10 w-full rounded-control border border-line bg-white px-2 text-[13px] font-medium"
-          >
-            {usuarios
-              .filter((u) => u.activo)
-              .map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.nombre} · {ETIQUETA_ROL[u.rol]}
-                </option>
-              ))}
-          </select>
-        </label>
-        <Link
+        <button
+          type="button"
           role="menuitem"
-          href="/ingresar"
-          className="mt-2 flex min-h-11 items-center rounded-control px-2 font-semibold text-mut hover:bg-soft hover:text-ink"
-          onClick={() => setAbierto(false)}
+          className="mt-2 flex min-h-11 w-full items-center rounded-control px-2 text-left font-semibold text-mut hover:bg-soft hover:text-ink"
+          onClick={() => {
+            setAbierto(false)
+            void salir()
+          }}
         >
           Cerrar sesión
-        </Link>
+        </button>
       </div>
     </div>
   )

@@ -1,9 +1,10 @@
 import { SERVICIOS_INICIALES, type Proveedor, type UsuarioInterno } from '@fixer/domain'
 import type { EstadoDemo } from './mock-repository'
 
+/** Equipo de prueba. Entra en /equipo/entrar con su teléfono ficticio 5555-02xx y un código. */
 export const USUARIOS_DEMO: UsuarioInterno[] = [
-  { id: 'u-andrea', nombre: 'Andrea Ramírez', rol: 'admin', activo: true },
-  { id: 'u-lucia', nombre: 'Lucía Pérez', rol: 'agente', activo: true },
+  { id: 'u-andrea', nombre: 'Andrea Ramírez', telefono: '55550201', rol: 'admin', activo: true },
+  { id: 'u-lucia', nombre: 'Lucía Pérez', telefono: '55550202', rol: 'agente', activo: true },
 ]
 
 /** Tres proveedores aprobados, municipios distintos, teléfono ficticio 5555-01xx. */
@@ -54,6 +55,8 @@ export function crearSemilla(): EstadoDemo {
     postulaciones: [],
     clientes: [],
     hogares: [],
-    codigosProveedor: {},
+    codigosAcceso: [],
+    sesiones: [],
+    permisosAlta: [],
   }
 }

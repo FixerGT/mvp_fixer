@@ -104,7 +104,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:h-dvh">
             {listo && (
-              <BarraSuperior actor={ctx.actor} usuarios={ctx.usuarios} paleta={paleta} />
+              <BarraSuperior actor={ctx.actor} paleta={paleta} />
             )}
             {!listo && (
               <header className="flex h-14 shrink-0 items-center border-b border-line bg-white px-3 lg:hidden">

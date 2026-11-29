@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import type { Actor, UsuarioInterno } from '@fixer/domain'
+import type { Actor } from '@fixer/domain'
 import type { usePaletaComandos } from '@/features/buscador/components/paleta-comandos'
 import { lanzarRecorrido } from '@/features/recorrido/hooks/use-recorrido'
 import Link from 'next/link'
@@ -14,11 +14,9 @@ import { MenuUsuario } from './menu-usuario'
 
 export function BarraSuperior({
   actor,
-  usuarios,
   paleta,
 }: {
   actor: Actor
-  usuarios: UsuarioInterno[]
   paleta: ReturnType<typeof usePaletaComandos>
 }) {
   const ruta = usePathname()
@@ -88,7 +86,7 @@ export function BarraSuperior({
         >
           <IconoAyuda width={18} height={18} />
         </button>
-        <MenuUsuario actor={actor} usuarios={usuarios} />
+        <MenuUsuario actor={actor} />
       </div>
     </header>
   )

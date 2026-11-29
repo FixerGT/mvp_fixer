@@ -27,7 +27,7 @@ describe('mock verificación', () => {
     const cliente: Actor = { tipo: 'cliente', id: 'c1', nombre: 'Ana' }
     const hogarId = 'h1'
 
-    semilla.clientes = [{ id: 'c1', nombre: 'Ana', telefono: '55551234', correo: null, contrasenaHash: '' }]
+    semilla.clientes = [{ id: 'c1', nombre: 'Ana', telefono: '55551234', correo: null }]
     semilla.hogares = [
       {
         id: hogarId,

@@ -1,12 +1,25 @@
 'use client'
 
+import type { SesionAcceso, TipoCuenta } from '@fixer/domain'
 import { useCallback, useSyncExternalStore } from 'react'
 
-export type TipoSesion = 'cliente' | 'equipo' | 'proveedor'
+export type TipoSesion = TipoCuenta
 
+/**
+ * Lo que la web recuerda de la sesión abierta con teléfono + código.
+ * Fase 3: el token vive en una cookie httpOnly; aquí quedan solo el tipo, el id y el vencimiento.
+ */
 export interface SesionFixer {
   tipo: TipoSesion
   id: string
+  /** ISO. Pasada esta fecha la sesión ya no cuenta y hay que volver a entrar. */
+  expiraEn: string
+  /** Solo mock: con él se cierra la sesión en el repositorio. */
+  token?: string
+}
+
+export function sesionDesdeAcceso(s: SesionAcceso): SesionFixer {
+  return { tipo: s.tipo, id: s.cuentaId, expiraEn: s.expiraEn, ...(s.token ? { token: s.token } : {}) }
 }
 
 const CLAVE = 'fixer-sesion'
@@ -25,22 +38,28 @@ function parsear(crudo: string | null): SesionFixer | null {
     const o = JSON.parse(crudo) as SesionFixer
     if (o.tipo !== 'cliente' && o.tipo !== 'equipo' && o.tipo !== 'proveedor') return null
     if (typeof o.id !== 'string' || !o.id) return null
-    return o
+    // Sesiones viejas (sin vencimiento) o vencidas: hay que volver a entrar con el código.
+    if (typeof o.expiraEn !== 'string') return null
+    return vigente(o)
   } catch {
     return null
   }
 }
 
+function vigente(s: SesionFixer | null): SesionFixer | null {
+  return s && Date.parse(s.expiraEn) > Date.now() ? s : null
+}
+
 function leer(): SesionFixer | null {
-  if (typeof window === 'undefined') return respaldo
+  if (typeof window === 'undefined') return vigente(respaldo)
   try {
     const crudo = window.localStorage.getItem(CLAVE)
-    if (crudo === cacheCrudo) return cacheSesion ?? respaldo
+    if (crudo === cacheCrudo) return cacheSesion ?? vigente(respaldo)
     cacheCrudo = crudo
     cacheSesion = parsear(crudo)
-    return cacheSesion ?? respaldo
+    return cacheSesion ?? vigente(respaldo)
   } catch {
-    return respaldo
+    return vigente(respaldo)
   }
 }
 
@@ -79,7 +98,10 @@ function limpiarAlmacenajes() {
   }
 }
 
-export function claveDeCuenta(base: string, sesion: SesionFixer | null = leer()): string {
+export function claveDeCuenta(
+  base: string,
+  sesion: Pick<SesionFixer, 'tipo' | 'id'> | null = leer(),
+): string {
   if (!sesion) return base
   return `${base}:${sesion.tipo}:${sesion.id}`
 }
@@ -105,10 +127,17 @@ export function guardarSesion(sesion: SesionFixer) {
  * Cambio de sesión con navegación (p. ej. el recorrido pasa del panel a Mi hogar).
  * Mientras la ruta no llega a `ruta`, las protecciones no redirigen a /ingresar.
  */
-let destinoPendiente: string | null = null
+let destinoPendiente: { ruta: string; hasta: number } | null = null
+
+/** Si la navegación no llega (p. ej. a una página sin protección), la espera no se queda pegada. */
+const ESPERA_MAXIMA_MS = 5_000
+
+function esperarDestino(ruta: string) {
+  destinoPendiente = { ruta: ruta.split(/[?#]/)[0] || '/', hasta: Date.now() + ESPERA_MAXIMA_MS }
+}
 
 export function cambiarSesionHacia(sesion: SesionFixer, ruta: string, navegar: (ruta: string) => void) {
-  destinoPendiente = ruta
+  esperarDestino(ruta)
   navegar(ruta)
   guardarSesion(sesion)
 }
@@ -116,11 +145,24 @@ export function cambiarSesionHacia(sesion: SesionFixer, ruta: string, navegar: (
 /** true si hay que esperar: estamos saliendo hacia otra ruta tras un cambio de sesión. */
 export function enTransicionDeSesion(pathname: string): boolean {
   if (!destinoPendiente) return false
-  if (pathname === destinoPendiente || pathname.startsWith(`${destinoPendiente}/`)) {
+  const { ruta, hasta } = destinoPendiente
+  if (Date.now() > hasta || pathname === ruta || pathname.startsWith(`${ruta}/`)) {
     destinoPendiente = null
     return false
   }
   return true
+}
+
+/** Cierra la sesión y navega a `ruta` sin que las protecciones redirijan a otra entrada. */
+export function cerrarSesionHacia(ruta: string, navegar: (ruta: string) => void) {
+  esperarDestino(ruta)
+  navegar(ruta)
+  cerrarSesion()
+}
+
+/** Sesión guardada ahora mismo (fuera de React). */
+export function sesionActual(): SesionFixer | null {
+  return leer()
 }
 
 export function cerrarSesion() {

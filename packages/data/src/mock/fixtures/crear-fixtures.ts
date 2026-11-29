@@ -16,6 +16,8 @@ export function crearMockConFixtures(): EstadoDemo {
     postulaciones: [],
     clientes: [],
     hogares: [],
-    codigosProveedor: {},
+    codigosAcceso: [],
+    sesiones: [],
+    permisosAlta: [],
   }
 }

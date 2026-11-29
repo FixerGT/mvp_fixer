@@ -4,7 +4,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, type ReactNode } from 'react'
 import { useEnCliente } from '@/shared/lib/repositorio'
 import { Boton } from '@/shared/ui/boton'
-import { cerrarSesion, enTransicionDeSesion, useSesion } from '../hooks/use-sesion'
+import { useSalir } from '../hooks/use-salir'
+import { enTransicionDeSesion, useSesion } from '../hooks/use-sesion'
 
 export function ProtegerProveedor({ children }: { children: ReactNode }) {
   const sesion = useSesion()
@@ -13,6 +14,7 @@ export function ProtegerProveedor({ children }: { children: ReactNode }) {
   const enCliente = useEnCliente()
   const autorizado = sesion?.tipo === 'proveedor'
   const otroTipo = sesion && sesion.tipo !== 'proveedor'
+  const salir = useSalir(`/proveedor/entrar?siguiente=${encodeURIComponent(pathname)}`)
 
   useEffect(() => {
     if (!enCliente || autorizado || otroTipo) return
@@ -28,10 +30,7 @@ export function ProtegerProveedor({ children }: { children: ReactNode }) {
         <Boton
           type="button"
           className="mt-8 w-full"
-          onClick={() => {
-            cerrarSesion()
-            router.push(`/proveedor/entrar?siguiente=${encodeURIComponent(pathname)}`)
-          }}
+          onClick={() => void salir()}
         >
           Cerrar sesión
         </Boton>

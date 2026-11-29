@@ -160,6 +160,8 @@ export interface Proveedor {
 export interface UsuarioInterno {
   id: string
   nombre: string
+  /** Entra al panel con este teléfono y un código. */
+  telefono: string
   rol: 'admin' | 'agente'
   activo: boolean
 }

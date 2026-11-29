@@ -39,7 +39,8 @@ export async function fijarCoordenadasCasa(page: Page, lat: number, lng: number)
   )
 }
 
-export type ClienteDemo = { nombre: string; telefono: string; contrasena: string }
+/** `contrasena` ya no se usa: se entra con teléfono + código. */
+export type ClienteDemo = { nombre: string; telefono: string; contrasena?: string }
 
 export async function prepararClienteYSolicitud(
   page: Page,
@@ -124,9 +125,14 @@ export async function equipoCotiza(page: Page, solicitudId?: string) {
   await expect(page.getByText('Vigente')).toBeVisible({ timeout: 20_000 })
 }
 
-export async function clienteAceptaYPaga(page: Page, telefono: string, contrasena: string) {
+export async function clienteAceptaYPaga(
+  page: Page,
+  telefono: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- las pruebas largas aún pasan la contraseña
+  ..._sinUso: unknown[]
+) {
   await cerrarSesion(page)
-  await entrarCliente(page, telefono, contrasena)
+  await entrarCliente(page, telefono)
   await page.goto('/mi-hogar')
   await page.getByRole('link', { name: /Ver y aceptar cotización/i }).click()
   await page.getByRole('button', { name: 'Aceptar cotización' }).click()
@@ -150,9 +156,14 @@ export async function equipoVerificaYAsignaRosa(page: Page, solicitudId?: string
   await expect(page.getByText(/Asignada a/i)).toBeVisible({ timeout: 20_000 })
 }
 
-export async function codigoLlegadaCliente(page: Page, telefono: string, contrasena: string) {
+export async function codigoLlegadaCliente(
+  page: Page,
+  telefono: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- las pruebas largas aún pasan la contraseña
+  ..._sinUso: unknown[]
+) {
   await cerrarSesion(page)
-  await entrarCliente(page, telefono, contrasena)
+  await entrarCliente(page, telefono)
   await page.goto('/mi-hogar')
   const codigo = await page.locator('p.tracking-\\[0\\.2em\\]').textContent()
   if (!codigo || !/^\d{4}$/.test(codigo.trim())) {
@@ -213,11 +224,11 @@ export async function proveedorCompletaServicio(
 export async function clienteConfirmaYCalifica(
   page: Page,
   telefono: string,
-  contrasena: string,
+  _contrasena: string | undefined,
   solicitudId: string,
 ) {
   await cerrarSesion(page)
-  await entrarCliente(page, telefono, contrasena)
+  await entrarCliente(page, telefono)
   await page.goto(`/mi-hogar/servicios/${solicitudId}`)
   await expect(page.getByText(/Rosa|Identidad verificada/i).first()).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: 'Todo bien' }).click()
@@ -239,10 +250,10 @@ export async function flujoHastaFinalizada(
     relojBase: RELOJ_DIA_ANTES,
   })
   await equipoCotiza(page, id)
-  await clienteAceptaYPaga(page, cliente.telefono, cliente.contrasena)
+  await clienteAceptaYPaga(page, cliente.telefono)
   await equipoVerificaYAsignaRosa(page, id)
   await proveedorSinDireccionAntes(page, fecha)
-  const codigo = opts.sinCodigo ? undefined : await codigoLlegadaCliente(page, cliente.telefono, cliente.contrasena)
+  const codigo = opts.sinCodigo ? undefined : await codigoLlegadaCliente(page, cliente.telefono)
   await proveedorCompletaServicio(page, context, fecha, { codigo, geolocalizacion: opts.geolocalizacion })
   return id
 }

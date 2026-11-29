@@ -12,9 +12,10 @@ describe('cambio de sesión con navegación (recorrido panel → Mi hogar)', () 
     }
     try {
       const rutas: string[] = []
-      cambiarSesionHacia({ tipo: 'cliente', id: 'cli-gabriela' }, '/mi-hogar', (r) => rutas.push(r))
+      const sesion = { tipo: 'cliente' as const, id: 'cli-gabriela', expiraEn: '2099-01-01T00:00:00.000Z' }
+      cambiarSesionHacia(sesion, '/mi-hogar', (r) => rutas.push(r))
       expect(rutas).toEqual(['/mi-hogar'])
-      expect(JSON.parse(store.get('fixer-sesion')!)).toEqual({ tipo: 'cliente', id: 'cli-gabriela' })
+      expect(JSON.parse(store.get('fixer-sesion')!)).toEqual(sesion)
       expect(enTransicionDeSesion('/panel/ayuda')).toBe(true)
       expect(enTransicionDeSesion('/mi-hogar')).toBe(false)
       // ya llegó: la protección vuelve a funcionar normal

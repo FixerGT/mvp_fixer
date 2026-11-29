@@ -4,7 +4,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, type ReactNode } from 'react'
 import { useEnCliente } from '@/shared/lib/repositorio'
 import { Boton } from '@/shared/ui/boton'
-import { cerrarSesion, enTransicionDeSesion, useSesion } from '../hooks/use-sesion'
+import { useSalir } from '../hooks/use-salir'
+import { enTransicionDeSesion, useSesion } from '../hooks/use-sesion'
 
 /** /mi-hogar y subrutas exigen sesión de cliente. */
 export function ProtegerCliente({ children }: { children: ReactNode }) {
@@ -15,6 +16,7 @@ export function ProtegerCliente({ children }: { children: ReactNode }) {
   const protegida = pathname.startsWith('/mi-hogar') || pathname.startsWith('/solicitar')
   const autorizado = sesion?.tipo === 'cliente'
   const sesionEquipo = sesion?.tipo === 'equipo'
+  const salir = useSalir(`/ingresar?siguiente=${encodeURIComponent(pathname)}`)
 
   useEffect(() => {
     if (!enCliente || !protegida || autorizado) return
@@ -35,10 +37,7 @@ export function ProtegerCliente({ children }: { children: ReactNode }) {
         <Boton
           type="button"
           className="mt-8 w-full max-w-sm"
-          onClick={() => {
-            cerrarSesion()
-            router.push(`/ingresar?siguiente=${encodeURIComponent(pathname)}`)
-          }}
+          onClick={() => void salir()}
         >
           Cerrar sesión y entrar como cliente
         </Boton>

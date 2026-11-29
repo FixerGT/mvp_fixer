@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { claseBoton } from '@/shared/ui/boton'
 import { useSesion, type TipoSesion } from '@/features/acceso/hooks/use-sesion'
 import { CTA_POR_SESION } from '../content/textos'
-import { useLanding } from '../model/dialogo'
 
 type Estilo = 'principal' | 'secundario' | 'sol' | 'contorno-claro'
 
@@ -34,22 +33,11 @@ export function CrearCuenta({ estilo, className }: { estilo: Estilo; className?:
 
 export function Ingresar({ estilo, className }: { estilo: Estilo; className?: string }) {
   const sesion = useSesion()
-  const { abrirIngresar } = useLanding()
-  const cta = CTA_POR_SESION[claveCta(sesion?.tipo)]
-  const sec = cta.secundario
-
-  if (sec.href) {
-    return (
-      <Link href={sec.href} className={clase(estilo, className)}>
-        {sec.texto}
-      </Link>
-    )
-  }
-
+  const sec = CTA_POR_SESION[claveCta(sesion?.tipo)].secundario
   return (
-    <button type="button" onClick={() => abrirIngresar()} className={clase(estilo, className)}>
+    <Link href={sec.href} className={clase(estilo, className)}>
       {sec.texto}
-    </button>
+    </Link>
   )
 }
 

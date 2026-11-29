@@ -19,4 +19,12 @@ describe('semilla de la demo', () => {
       expect(p.identidadVerificadaEn).toBeTruthy()
     }
   })
+
+  it('el equipo de prueba entra con teléfono ficticio 5555-02xx, sin PIN', () => {
+    expect(USUARIOS_DEMO.map((u) => [u.nombre, u.rol, u.telefono])).toEqual([
+      ['Andrea Ramírez', 'admin', '55550201'],
+      ['Lucía Pérez', 'agente', '55550202'],
+    ])
+    expect(JSON.stringify(crearSemilla())).not.toMatch(/"pin"|contrasena/i)
+  })
 })

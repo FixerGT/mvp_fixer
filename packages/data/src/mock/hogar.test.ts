@@ -1,6 +1,7 @@
 import type { Actor, Hogar } from '@fixer/domain'
 import { describe, expect, it } from 'vitest'
 import { almacenEnMemoria } from './almacen'
+import { crearClientePorCodigo } from './fixtures/cliente-por-codigo'
 import { MockRepository } from './mock-repository'
 import { crearSemilla } from './semilla'
 
@@ -17,11 +18,9 @@ function repo() {
 describe('hogar (mock)', () => {
   it('guardarHogar valida y escribe bitácora', async () => {
     const r = repo()
-    const cuenta = await r.crearCuentaCliente({
+    const cuenta = await crearClientePorCodigo(r, {
       nombre: 'Luis',
       telefono: '55661234',
-      correo: null,
-      contrasena: 'clave-test-1',
       primerHogar: {
         alias: 'Casa',
         tipo: 'casa',

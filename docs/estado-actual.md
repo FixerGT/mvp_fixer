@@ -19,7 +19,7 @@ Fuente: `docs/evaluacion-flujos-opus.md`. Plan: `docs/plan-flujos-reales.md`.
 | Casa | Se registra una vez al crear la cuenta. En cada solicitud solo se elige una casa guardada (o se agrega otra). La solicitud guarda `hogarId` + snapshot de tamaño, no vuelve a pedir dirección. |
 | Privacidad | Sin metros cuadrados. Dirección exacta, referencias y acceso: el equipo los ve (queda en bitácora); el proveedor, solo si ya está asignado y desde el día anterior, y se ocultan 2 h después de terminar. Coordenadas: nadie las ve; solo sirven para medir la llegada. Sin fotos del interior en el alta. Fotos del servicio: cliente y equipo; se borran a los 30 días si no hay reclamo. Texto legal de privacidad lo redacta FIXO (fuera de alcance). |
 | Verificación | No solo PIN. Cinco piezas: quién llega (foto + identidad verificada); llegada con hora, ubicación y foto de fachada; código de 4 dígitos si hay alguien (si no, igual se marca y el cliente recibe «¿No es así?»); ≥3 fotos antes y ≥3 después, tomadas en el momento; 24 h para confirmar o reclamar (si no responde, se confirma solo; al proveedor se le paga al confirmar). Reclamo lo resuelve el equipo con toda la evidencia. Efectivo permitido, con contraste de montos. |
-| Login | `/ingresar` solo clientes (también desde la landing). Equipo: `/equipo/entrar`, sin enlace en la landing. Proveedor: `/proveedor/entrar` (teléfono + código de 6). |
+| Login | Tres entradas separadas, un solo mecanismo: teléfono + código de 6 dígitos (vale 10 min, 5 intentos, 3 códigos por teléfono por hora, de un solo uso; sesión de 30 días). Sin contraseña ni PIN. `/ingresar` solo clientes (también desde la landing; si el teléfono no tiene cuenta, sigue el alta: nombre + primera casa). Equipo: `/equipo/entrar`, sin enlace en la landing; el rol sale de la cuenta. Proveedor: `/proveedor/entrar`, solo aprobados y activos. |
 | Estado pegado | `/` es de cliente; `/trabaja` es de oficio. Nada de pestañas de rol en la landing. El borrador y el estado se limpian al cerrar sesión o cambiar de cuenta. |
 | «Carrito» | No hay carrito de tienda. Hay un resumen fijo **«Tu solicitud»** (columna derecha en escritorio, barra abajo en móvil): casa, servicio, extras, fecha y precio «desde». |
 | Landing | 6 secciones: portada, así funciona, por qué confiar (verificación; absorbe Equipo y Qué es Fixer), historia corta de Don Neto, oficios, preguntas y cierre. Espacio `py-24 md:py-32`. |
@@ -186,12 +186,13 @@ Criterios globales del plan (grep): `metrosCuadrados` = 0; `equipo=1|0`, `CONTRA
 | Ruta | Qué es |
 |---|---|
 | `/` | Landing (cliente) |
-| `/ingresar` · `/ingresar?modo=crear` | Entrar / crear cuenta + primera casa |
+| `/ingresar` · `/ingresar?modo=crear` | Teléfono → código. Cuenta nueva: nombre + primera casa |
 | `/solicitar` | Pedir limpieza (elige casa) |
 | `/mi-hogar` | Casa, próximo servicio, confirmación |
 | `/mi-hogar/casas/nueva` · `/mi-hogar/casas/[id]` | Alta / edición de casa |
 | `/mi-hogar/propiedad/*` | Redirect a `/mi-hogar/casas/*` |
 | `/mi-hogar/servicios/[id]` | Seguimiento con sesión |
+| `/mi-hogar/datos` | Mis datos: qué guardamos, para qué, quién lo ve y cuánto tiempo |
 | `/s/[token]` | Seguimiento por enlace (sin dirección) |
 | `/terminos` · `/privacidad` | Legal |
 
@@ -208,7 +209,7 @@ Criterios globales del plan (grep): `metrosCuadrados` = 0; `equipo=1|0`, `CONTRA
 
 | Ruta | Qué es |
 |---|---|
-| `/equipo/entrar` | PIN. Sin enlace en la landing. `robots: noindex`. |
+| `/equipo/entrar` | Teléfono + código. Sin enlace en la landing. `robots: noindex`. |
 | `/panel` | Bandeja (incluye «Por confirmar» y «Reclamos») |
 | `/panel/resumen` | Destino post-login |
 | `/panel/solicitud/[id]` | Detalle + verificación + resolver reclamo |
@@ -230,16 +231,18 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 pnpm --filter web test:e2e           # levanta Next en 127.0.0.1:3455
 ```
 
-Sin `NEXT_PUBLIC_FIXER_MOCK=1`, el código de 6 dígitos del proveedor no aparece en pantalla (solo se guarda en el mock). El `README.md` de la raíz está desactualizado (no lista las rutas nuevas ni esta variable).
+Sin `NEXT_PUBLIC_FIXER_MOCK=1`, el código de 6 dígitos no aparece en pantalla en ninguna de las tres entradas (solo se guarda en el mock), así que nadie puede entrar. El `README.md` de la raíz está desactualizado (no lista las rutas nuevas ni esta variable).
 
 ### Credenciales de la semilla (fase 1, datos en `localStorage`)
 
-No hay clientes de ejemplo: hay que crear la cuenta en `/ingresar?modo=crear` (contraseña, mínimo 8 caracteres).
+Ya no hay contraseña ni PIN. Todas las cuentas entran con teléfono + código; con `NEXT_PUBLIC_FIXER_MOCK=1` el código sale en pantalla («Modo de prueba»).
 
-**Equipo** — `/equipo/entrar`, PIN de demostración `1234` (`PIN_DEMO_EQUIPO`):
+No hay clientes de ejemplo: en `/ingresar` escribe cualquier teléfono de 8 dígitos y, como no tiene cuenta, sigue el alta (nombre + primera casa).
 
-- Andrea Ramírez (admin)
-- Lucía Pérez (agente)
+**Equipo** — `/equipo/entrar`:
+
+- Andrea Ramírez (admin) · `55550201`
+- Lucía Pérez (agente) · `55550202`
 
 **Proveedores** ya aprobados — `/proveedor/entrar`:
 
@@ -247,7 +250,7 @@ No hay clientes de ejemplo: hay que crear la cuenta en `/ingresar?modo=crear` (c
 - Marta Coyoy · `55550102`
 - Carmen Xicará · `55550103`
 
-El código de 6 dígitos sale en un `AvisoDemo` de esa pantalla cuando el mock está activo.
+Si un teléfono pide más de 3 códigos en una hora, hay que esperar (o borrar los datos de prueba en Ajustes).
 
 ---
 

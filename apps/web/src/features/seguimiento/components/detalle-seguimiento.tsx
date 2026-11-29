@@ -47,6 +47,7 @@ export function DetalleSeguimiento({
   const puedeEvaluar = puede(s, 'evaluar', 'cliente', FIXO_CONFIG).ok
   const puedeCancelar = puede(s, 'cancelar', 'cliente', FIXO_CONFIG).ok
   const puedeConfirmar = puede(s, 'confirmar_servicio', 'cliente', FIXO_CONFIG).ok
+  const puedeReclamar = puede(s, 'abrir_disputa', 'cliente', FIXO_CONFIG).ok
   const desdePanel = vieneDelPanel(useSearchParams().get('desde'))
   const proveedor = s.proveedorId ? proveedores?.find((p) => p.id === s.proveedorId) : undefined
   const muestraProveedor =
@@ -73,7 +74,7 @@ export function DetalleSeguimiento({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
         <div className="grid min-w-0 gap-4">
           <EncabezadoEstado solicitud={s} nombreServicio={nombreServicio} />
-          {puedeConfirmar && (
+          {(puedeConfirmar || puedeReclamar) && (
             <ConfirmacionServicio solicitud={s} proveedor={proveedor} />
           )}
           {muestraProveedor && proveedor && <TarjetaProveedor proveedor={proveedor} />}

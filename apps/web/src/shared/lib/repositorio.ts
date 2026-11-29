@@ -10,10 +10,16 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
  */
 let instancia: MockRepository | null = null
 
+function relojE2E(): string {
+  const f = (globalThis as { __FIXER_RELOJ?: () => string }).__FIXER_RELOJ
+  return typeof f === 'function' ? f() : new Date().toISOString()
+}
+
 export function repositorio(): FixerRepository & { reiniciar(): void } {
   instancia ??= new MockRepository({
     almacen: almacenLocal('fixer-demo-v3'),
     semilla: () => crearSemilla(),
+    reloj: relojE2E,
   })
   return instancia
 }

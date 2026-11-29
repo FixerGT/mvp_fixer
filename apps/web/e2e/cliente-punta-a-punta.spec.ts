@@ -1,46 +1,41 @@
-import { test, expect } from '@playwright/test'
-import { crearCliente, entrarEquipo, entrarProveedor, fotoFalsa, limpiarAlmacen } from './utils'
+import { test } from '@playwright/test'
+import {
+  clienteAceptaYPaga,
+  clienteConfirmaYCalifica,
+  codigoLlegadaCliente,
+  equipoCotiza,
+  equipoVerificaYAsignaRosa,
+  flujoHastaFinalizada,
+  prepararClienteYSolicitud,
+  proveedorCompletaServicio,
+  proveedorSinDireccionAntes,
+  RELOJ_DIA_ANTES,
+} from './flujo-helpers'
 
 test.describe.configure({ mode: 'serial' })
 
-test('flujo cliente → equipo → proveedor → confirmación', async ({ page, context }, testInfo) => {
-  test.fixme(true, 'Completar selectores del flujo completo en iteración siguiente')
-  test.skip(testInfo.project.name !== 'chromium', 'Flujo largo solo en escritorio')
-  await limpiarAlmacen(page)
-  await crearCliente(page, { nombre: 'Cliente E2E', telefono: '58333333', contrasena: 'clave-e2e-99' })
-  await page.getByRole('radio').first().check()
-  await page.getByRole('button', { name: 'Continuar' }).click()
-  await page.getByRole('button', { name: 'Continuar' }).click()
-  await page.getByRole('button', { name: 'Continuar' }).click()
-  await page.getByRole('button', { name: 'Enviar solicitud' }).click()
-  await page.waitForURL('**/mi-hogar/servicios/**')
+const CLIENTE = { nombre: 'Cliente E2E', telefono: '58333333', contrasena: 'clave-e2e-99' }
 
-  await page.evaluate(() => localStorage.removeItem('fixer-sesion'))
-  await entrarEquipo(page)
-  await page.goto('/panel')
-  await page.getByRole('link', { name: /FX-/ }).first().click()
-  await page.getByLabel(/monto/i).fill('350')
-  await page.getByRole('button', { name: 'Enviar cotización' }).click()
-  await page.evaluate(() => localStorage.removeItem('fixer-sesion'))
-  await page.goto('/ingresar')
-  await page.getByLabel('Teléfono').fill('58333333')
-  await page.getByLabel('Contraseña', { exact: true }).fill('clave-e2e-99')
-  await page.getByRole('button', { name: 'Entrar' }).click()
-  await page.waitForURL('**/mi-hogar**')
-  await page.goto('/mi-hogar')
-  await page.getByRole('button', { name: /Aceptar/i }).click().catch(() => {})
-  await page.evaluate(() => localStorage.removeItem('fixer-sesion'))
-  await entrarEquipo(page)
-  await page.goto('/panel')
-  await page.getByRole('link', { name: /FX-/ }).first().click()
-  await page.getByRole('button', { name: 'Verificar' }).click().catch(() => {})
-  await page.getByRole('combobox').selectOption({ index: 1 }).catch(() => {})
-  await page.getByRole('button', { name: /Asignar/i }).click().catch(() => {})
+test('flujo cliente → equipo → proveedor → confirmación y calificación', async ({ page, context }) => {
+  const { id, fecha } = await prepararClienteYSolicitud(page, CLIENTE, { relojBase: RELOJ_DIA_ANTES })
+  await equipoCotiza(page, id)
+  await clienteAceptaYPaga(page, CLIENTE.telefono, CLIENTE.contrasena)
+  await equipoVerificaYAsignaRosa(page, id)
+  await proveedorSinDireccionAntes(page, fecha)
+  const codigo = await codigoLlegadaCliente(page, CLIENTE.telefono, CLIENTE.contrasena)
+  await proveedorCompletaServicio(page, context, fecha, { codigo })
+  await clienteConfirmaYCalifica(page, CLIENTE.telefono, CLIENTE.contrasena, id)
+})
 
-  await context.grantPermissions(['geolocation'])
-  await entrarProveedor(page, '55550101')
-  await page.getByRole('link', { name: /Zona|servicio/i }).first().click().catch(() => {})
-  await page.setInputFiles('input[type="file"]', fotoFalsa())
-  await page.getByRole('button', { name: /Llegué/i }).click().catch(() => {})
-  expect(await page.title()).toBeTruthy()
+test('mismo flujo en viewport móvil', async ({ page, context }, testInfo) => {
+  // El CRM del panel y la bandeja están pensados para escritorio; el flujo completo en 390px
+  // repite el de cliente/proveedor, que es donde más importa el layout móvil.
+  test.skip(testInfo.project.name !== 'mobile-chrome', 'Variante móvil del flujo largo')
+  const id = await flujoHastaFinalizada(
+    page,
+    context,
+    { ...CLIENTE, telefono: '58333334', nombre: 'Cliente Móvil E2E' },
+    {},
+  )
+  await clienteConfirmaYCalifica(page, '58333334', CLIENTE.contrasena, id)
 })

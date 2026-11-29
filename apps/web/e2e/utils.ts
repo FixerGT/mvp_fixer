@@ -7,6 +7,7 @@ const CLAVES_NAVEGADOR = ['fixer-demo-v3', 'fixer-panel-sidebar', 'fx-intro']
 export async function limpiarAlmacen(page: Page) {
   await page.goto('/')
   await page.evaluate((keep) => {
+    delete (globalThis as { __FIXER_RELOJ?: () => string }).__FIXER_RELOJ
     const keys = [...Object.keys(localStorage)]
     for (const k of keys) {
       if (k.startsWith('fixer-') && !keep.includes(k)) localStorage.removeItem(k)
@@ -41,6 +42,7 @@ export async function crearCliente(
   await page.getByLabel('Teléfono', { exact: true }).fill(datos.telefono)
   await page.getByLabel('Contraseña', { exact: true }).fill(datos.contrasena)
   await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByLabel('Nombre corto').waitFor({ state: 'visible', timeout: 15_000 })
   await page.getByLabel('Nombre corto').fill('Casa')
   await page.getByLabel('Dirección').fill('5ta av 12-34, Zona 10')
   await page.getByLabel('Referencias').fill('Casa blanca')
@@ -72,4 +74,26 @@ export async function entrarProveedor(page: Page, telefono: string) {
 export async function cerrarSesionCliente(page: Page) {
   await page.getByRole('button', { name: /Menú/i }).click()
   await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click()
+}
+
+export async function cerrarSesion(page: Page) {
+  await page.evaluate(() => {
+    localStorage.removeItem('fixer-sesion')
+    window.dispatchEvent(new Event('fixer-sesion-cambio'))
+  })
+}
+
+/** Fija el reloj del mock en el navegador (sin congelar timers de Playwright). */
+export async function fijarReloj(page: Page, iso: string) {
+  await page.evaluate((t) => {
+    ;(globalThis as { __FIXER_RELOJ?: () => string }).__FIXER_RELOJ = () => t
+  }, iso)
+}
+
+export async function entrarCliente(page: Page, telefono: string, contrasena: string) {
+  await page.goto('/ingresar')
+  await page.getByLabel('Teléfono', { exact: true }).fill(telefono)
+  await page.getByLabel('Contraseña', { exact: true }).fill(contrasena)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await page.waitForURL('**/mi-hogar**', { timeout: 30_000 })
 }

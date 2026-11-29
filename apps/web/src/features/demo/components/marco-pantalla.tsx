@@ -139,6 +139,8 @@ export function MarcoPantalla({
                 key={recarga}
                 src={url}
                 title={largo}
+                // La pantalla del personal escanea el QR de llegada con la cámara.
+                allow="camera"
                 loading={resaltado || escritorio ? 'eager' : 'lazy'}
                 style={pantalla}
                 className="block border-0 bg-white"

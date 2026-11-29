@@ -26,15 +26,23 @@ export function useCuentaActiva(): CuentaActiva {
   return c
 }
 
-/** /mi necesita sesión: sin ella, manda a entrar y vuelve aquí después. */
+/** Marco de /mi: navegación y contenido. Cada página va envuelta en <ConCuenta>. */
 export function ZonaCliente({ children }: { children: ReactNode }) {
-  const enCliente = useEnCliente()
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pt-5 pb-16 font-ui sm:pt-8">
       <Navegacion />
-      {enCliente ? <ConSesion>{children}</ConSesion> : <CargandoZona />}
+      {children}
     </div>
   )
+}
+
+/**
+ * /mi necesita sesión: sin ella, manda a entrar y vuelve aquí después.
+ * Va dentro de cada página (no en el layout) para que la página siempre se renderice.
+ */
+export function ConCuenta({ children }: { children: ReactNode }) {
+  const enCliente = useEnCliente()
+  return enCliente ? <ConSesion>{children}</ConSesion> : <CargandoZona />
 }
 
 function ConSesion({ children }: { children: ReactNode }) {

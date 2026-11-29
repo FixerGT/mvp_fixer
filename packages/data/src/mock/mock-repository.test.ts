@@ -35,7 +35,7 @@ describe('MockRepository', () => {
   it('la semilla es consistente y ordenada por antigüedad', async () => {
     const r = repo()
     const lista = await r.listarSolicitudes()
-    expect(lista).toHaveLength(18)
+    expect(lista).toHaveLength(20)
     expect(lista[0]!.estado).toBe('cerrada')
     for (let i = 1; i < lista.length; i++) expect(lista[i - 1]!.creadaEn <= lista[i]!.creadaEn).toBe(true)
   })
@@ -46,7 +46,7 @@ describe('MockRepository', () => {
     const b = await r.crearSolicitud(input())
     expect(a.ok && b.ok).toBe(true)
     if (a.ok && b.ok) expect(a.valor.id).toBe(b.valor.id)
-    expect(await r.listarSolicitudes()).toHaveLength(19)
+    expect(await r.listarSolicitudes()).toHaveLength(21)
   })
 
   it('valida datos y devuelve los campos con error', async () => {
@@ -94,7 +94,7 @@ describe('MockRepository', () => {
   it('busca por nombre o código', async () => {
     const r = repo()
     expect(await r.listarSolicitudes({ texto: 'fx-0003' })).toHaveLength(1)
-    expect(await r.listarSolicitudes({ texto: 'castillo' })).toHaveLength(1)
+    expect(await r.listarSolicitudes({ texto: 'gabriela castillo' })).toHaveLength(3)
   })
 
   it('si pasa un día, la demo se renueva para que "hoy" no quede vacío', async () => {
@@ -107,15 +107,15 @@ describe('MockRepository', () => {
     })
     const [primera] = await r.listarSolicitudes()
     await r.crearSolicitud(input())
-    expect(await r.listarSolicitudes()).toHaveLength(19)
+    expect(await r.listarSolicitudes()).toHaveLength(21)
 
     // El mismo día se conserva lo que se hizo.
-    expect(await r.listarSolicitudes()).toHaveLength(19)
+    expect(await r.listarSolicitudes()).toHaveLength(21)
 
     // Al día siguiente vuelve la semilla fresca.
     ahora = new Date('2026-11-29T15:00:00Z')
     const lista = await r.listarSolicitudes()
-    expect(lista).toHaveLength(18)
+    expect(lista).toHaveLength(20)
     expect(lista[0]!.id).toBe(primera!.id)
     expect(lista.some((s) => s.fecha === '2026-11-29' && s.estado === 'en_curso')).toBe(true)
   })

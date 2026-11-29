@@ -16,7 +16,7 @@ describe('semilla de la demo', () => {
     for (const s of solicitudes) conteo[s.estado]++
     expect(ESTADOS).toHaveLength(8)
     for (const e of ESTADOS) expect(conteo[e], e).toBeGreaterThanOrEqual(1)
-    expect(solicitudes).toHaveLength(18)
+    expect(solicitudes).toHaveLength(20)
   })
 
   it('cada solicitud tiene bitácora y su historial termina en el estado actual', () => {

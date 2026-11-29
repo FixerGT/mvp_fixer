@@ -93,8 +93,8 @@ export function semillaHogar(
             metrosCuadrados: 88,
             municipioId: 'guatemala',
             zona: 10,
-            direccion: 'Torre Sol, apto 803',
-            referencias: 'Avisar en garita',
+            direccion: 'Diagonal 6, edificio Acrópolis, apto 502',
+            referencias: 'Entrada por el lobby norte',
           },
         },
       ],
@@ -199,20 +199,21 @@ export function semillaHogar(
     if (!ref) continue
     clientes.push(clienteDesdeSolicitud(ref, d.id, d.correo))
     for (const lugar of d.lugares) {
+      const ex = lugar.extras ?? {}
       const base: Propiedad = {
         id: lugar.id,
         clienteId: d.id,
         alias: lugar.alias,
-        inmueble: ref.inmueble,
-        metrosCuadrados: null,
-        municipioId: ref.municipioId,
-        zona: ref.zona,
-        direccion: ref.direccion,
-        referencias: ref.referencias,
+        inmueble: ex.inmueble ?? ref.inmueble,
+        metrosCuadrados: ex.metrosCuadrados ?? null,
+        municipioId: ex.municipioId ?? ref.municipioId,
+        zona: ex.zona !== undefined ? ex.zona : ref.zona,
+        direccion: ex.direccion ?? ref.direccion,
+        referencias: ex.referencias ?? ref.referencias,
         creadaEn: iso,
         actualizadaEn: iso,
       }
-      propiedades.push({ ...base, ...lugar.extras })
+      propiedades.push(base)
     }
   }
 

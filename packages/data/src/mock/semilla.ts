@@ -73,6 +73,48 @@ const evalua = (estrellas: 1 | 2 | 3 | 4 | 5, comentario: string): [Actor, Accio
 const asigna = (p: string): [Actor, Accion] => [JORGE, { tipo: 'asignar', proveedorId: p }]
 
 const GUIONES: Guion[] = [
+  // ---- Gabriela Castillo (demo Mi hogar): activa + historial ----
+  {
+    creadaHace: 18,
+    datos: {
+      servicioId: 'limpieza-basica',
+      municipioId: 'guatemala',
+      zona: 10,
+      direccion: 'Diagonal 6, edificio Acrópolis, apto 502',
+      referencias: 'Entrada por el lobby norte',
+      inmueble: apto(2, 2),
+      turno: 'manana',
+      cliente: { nombre: 'Gabriela Castillo', telefono: '41230011' },
+      enDias: 2,
+    },
+    pasos: [cot(320, 'Básica, apartamento de 2 habitaciones en zona 10')],
+  },
+  {
+    creadaHace: 24 * 5,
+    datos: {
+      servicioId: 'limpieza-recurrente',
+      municipioId: 'guatemala',
+      zona: 15,
+      direccion: '13 calle 5-40, Vista Hermosa I',
+      referencias: 'Portón negro',
+      inmueble: casa(3, 2, 2, true, 'Un perro tranquilo'),
+      turno: 'tarde',
+      cliente: { nombre: 'Gabriela Castillo', telefono: '41230011' },
+      enDias: -4,
+    },
+    pasos: [
+      cot(275, 'Recurrente, visita quincenal'),
+      acepta(),
+      paga(),
+      verifica(),
+      asigna('p-rosa'),
+      [JORGE, { tipo: 'iniciar' }],
+      [JORGE, { tipo: 'finalizar' }],
+      [LUCIA, { tipo: 'registrar_llamada', resultado: 'conforme', nota: 'Todo en orden.' }],
+      [LUCIA, { tipo: 'cerrar' }],
+      evalua(4, 'Muy buena limpieza en la cocina.'),
+    ],
+  },
   // ---- Cerradas: ciclo completo, hace 1–2 semanas ----
   {
     creadaHace: 24 * 14,

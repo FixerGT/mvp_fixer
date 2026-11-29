@@ -27,6 +27,28 @@ describe('Mi hogar (mock)', () => {
     expect(props[0]!.clienteId).toBe('cli-gabriela')
   })
 
+  it('cada propiedad conserva su dirección, no la de otra solicitud del mismo cliente', async () => {
+    const r = repo()
+    const props = await r.listarPropiedades('cli-gabriela')
+    const terraza = props.find((p) => p.id === 'prop-gabriela-terraza')
+    const casa = props.find((p) => p.id === 'prop-gabriela-casa')
+    expect(terraza?.direccion).toContain('Acrópolis')
+    expect(casa?.direccion).toContain('Vista Hermosa')
+    expect(terraza?.direccion).not.toContain('Torre Sol, apto 803')
+  })
+
+  it('cliente por defecto: 1 activa y al menos 2 en historial', async () => {
+    const r = repo()
+    const lista = await r.listarSolicitudesDeCliente('cli-gabriela')
+    const activas = lista.filter((s) =>
+      ['solicitada', 'cotizada', 'confirmada', 'asignada', 'en_curso', 'finalizada'].includes(s.estado),
+    )
+    const historial = lista.filter((s) => s.estado === 'cerrada' || s.estado === 'cancelada')
+    expect(activas.length).toBeGreaterThanOrEqual(1)
+    expect(historial.length).toBeGreaterThanOrEqual(2)
+    expect(historial.some((s) => s.evaluacion != null)).toBe(true)
+  })
+
   it('listarSolicitudesDeCliente por teléfono, más reciente primero', async () => {
     const r = repo()
     const lista = await r.listarSolicitudesDeCliente('cli-gabriela')

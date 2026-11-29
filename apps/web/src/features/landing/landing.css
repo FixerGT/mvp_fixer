@@ -211,19 +211,3 @@
     transform: none;
   }
 }
-
-/* ——— Diálogo Ingresar ——— */
-.dialogo-ingresar::backdrop {
-  background: rgb(20 18 63 / 0.55);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .dialogo-ingresar[open] {
-    animation: dialogo-entra 0.32s var(--ease-out);
-  }
-}
-@keyframes dialogo-entra {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.98);
-  }
-}

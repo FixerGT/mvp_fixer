@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { CLAVES_DEL_NAVEGADOR, cerrarSesion, claveDeCuenta, guardarSesion } from './use-sesion'
+import {
+  CLAVES_DEL_NAVEGADOR,
+  cerrarSesion,
+  claveDeCuenta,
+  guardarSesion,
+  sesionActual,
+  sesionDesdeAcceso,
+} from './use-sesion'
+
+const VENCE = '2099-01-01T00:00:00.000Z'
 
 function mockAlmacen() {
   const g = globalThis as unknown as { window?: Window & typeof globalThis }
@@ -40,7 +49,7 @@ describe('cerrarSesion limpia claves fixer-', () => {
     const g = globalThis as unknown as { window?: Window & typeof globalThis }
     const previo = g.window
     const { local, session } = mockAlmacen()
-  local.set('fixer-sesion', '{"tipo":"cliente","id":"a"}')
+    local.set('fixer-sesion', JSON.stringify({ tipo: 'cliente', id: 'a', expiraEn: VENCE }))
     local.set('fixer-solicitud-borrador', 'x')
     session.set('fixer-solicitud-borrador:cliente:a', 'y')
     for (const k of CLAVES_DEL_NAVEGADOR) local.set(k, 'ok')
@@ -71,13 +80,39 @@ describe('guardarSesion cambia de cuenta', () => {
     const previo = g.window
     const { session } = mockAlmacen()
     session.set('fixer-solicitud-borrador:cliente:a', '{"version":1}')
-    guardarSesion({ tipo: 'cliente', id: 'a' })
+    guardarSesion({ tipo: 'cliente', id: 'a', expiraEn: VENCE })
 
     try {
-      guardarSesion({ tipo: 'cliente', id: 'b' })
+      guardarSesion({ tipo: 'cliente', id: 'b', expiraEn: VENCE })
       expect(session.has('fixer-solicitud-borrador:cliente:a')).toBe(false)
     } finally {
       g.window = previo
     }
+  })
+})
+
+describe('sesión con vencimiento', () => {
+  it('una sesión vencida o sin vencimiento no cuenta', () => {
+    const g = globalThis as unknown as { window?: Window & typeof globalThis }
+    const previo = g.window
+    const { local } = mockAlmacen()
+    cerrarSesion()
+    try {
+      local.set('fixer-sesion', JSON.stringify({ tipo: 'cliente', id: 'vieja' }))
+      expect(sesionActual()).toBeNull()
+      local.set('fixer-sesion', JSON.stringify({ tipo: 'equipo', id: 'u', expiraEn: '2000-01-01T00:00:00.000Z' }))
+      expect(sesionActual()).toBeNull()
+      local.set('fixer-sesion', JSON.stringify({ tipo: 'equipo', id: 'u-andrea', expiraEn: VENCE }))
+      expect(sesionActual()).toMatchObject({ tipo: 'equipo', id: 'u-andrea' })
+    } finally {
+      cerrarSesion()
+      g.window = previo
+    }
+  })
+
+  it('se arma desde la sesión que abre el repositorio', () => {
+    expect(
+      sesionDesdeAcceso({ tipo: 'proveedor', cuentaId: 'p-rosa', creadaEn: 'a', expiraEn: VENCE, token: 't' }),
+    ).toEqual({ tipo: 'proveedor', id: 'p-rosa', expiraEn: VENCE, token: 't' })
   })
 })

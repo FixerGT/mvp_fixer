@@ -2,15 +2,11 @@ import {
   FIXO_CONFIG,
   accionSchema,
   aplicar,
-  contrasenaCoincide,
-  crearCuentaSchema,
   crearSolicitud,
   diferencias,
-  hashContrasena,
+  esTelefonoGT,
   hoyEnGuatemala,
-  iniciarSesionSchema,
   normalizarTelefono,
-  PIN_DEMO_EQUIPO,
   hogarSchema,
   nuevoHogarSchema,
   nuevaPostulacionSchema,
@@ -22,18 +18,17 @@ import {
   aleatorioReferencia,
   requiereBitacoraDireccion,
   vistaHogar,
-  iniciarSesionProveedorSchema,
   type AccionInput,
   type Actor,
   type Cliente,
+  type CodigoAcceso,
   type CrearCuentaInput,
   type Hogar,
-  type IniciarSesionClienteInput,
-  type IniciarSesionProveedorInput,
   type Lector,
   type EtapaPostulacion,
   type NuevoHogarInput,
   type NuevaPostulacionInput,
+  type PermisoAlta,
   type Postulacion,
   type EventoBitacora,
   type EventoNuevo,
@@ -41,17 +36,22 @@ import {
   type NuevaSolicitudInput,
   type Proveedor,
   type ServicioCatalogo,
+  type SesionAcceso,
+  type SolicitarCodigoInput,
   type Solicitud,
   type UsuarioInterno,
+  type VerificarCodigoInput,
 } from '@fixer/domain'
 import type { ZodError } from 'zod'
 import type {
-  ErrorRepo,
+  AccesoVerificado,
+  CodigoEnviado,
   FiltroPostulaciones,
   FiltroSolicitudes,
   FixerRepository,
   ResultadoRepo,
 } from '../repositorio'
+import * as acceso from './acceso'
 import type { Almacen } from './almacen'
 
 export interface EstadoDemo {
@@ -71,8 +71,12 @@ export interface EstadoDemo {
   postulaciones?: Postulacion[]
   clientes?: Cliente[]
   hogares?: Hogar[]
-  /** teléfono normalizado → código de 6 dígitos (demo proveedor). */
-  codigosProveedor?: Record<string, string>
+  /** Códigos de acceso de la última hora (cliente, proveedor y equipo). */
+  codigosAcceso?: CodigoAcceso[]
+  /** Sesiones abiertas. Fase 3: en el servidor, ligadas a una cookie httpOnly. */
+  sesiones?: SesionAcceso[]
+  /** Permisos de alta de clientes que verificaron su teléfono y aún no tienen cuenta. */
+  permisosAlta?: PermisoAlta[]
 }
 
 export interface OpcionesMock {
@@ -82,6 +86,8 @@ export interface OpcionesMock {
   /** ISO UTC; por defecto reloj real. */
   reloj?: () => string
   generarId?: () => string
+  /** Código de acceso de 6 dígitos; en pruebas se fija para no depender del azar. */
+  generarCodigoAcceso?: () => string
 }
 
 const CLIENTE_WEB: Actor = { tipo: 'cliente', id: 'cliente-web', nombre: 'Cliente' }
@@ -110,11 +116,19 @@ export class MockRepository implements FixerRepository {
   private readonly config: FixoConfig
   private readonly reloj: () => string
   private readonly generarId: () => string
+  private readonly depsAcceso: acceso.DependenciasAcceso
 
   constructor(private readonly op: OpcionesMock) {
     this.config = op.config ?? FIXO_CONFIG
     this.reloj = op.reloj ?? (() => new Date().toISOString())
     this.generarId = op.generarId ?? (() => crypto.randomUUID())
+    this.depsAcceso = {
+      ahora: () => this.ahora(),
+      generarId: () => this.generarId(),
+      generarCodigo: op.generarCodigoAcceso ?? (() => acceso.codigoAleatorio()),
+      generarToken: () => tokenSeguro(24),
+      evento: (ev) => this.evento(ev),
+    }
     op.almacen.escuchar?.(() => this.avisar())
   }
 
@@ -183,7 +197,7 @@ export class MockRepository implements FixerRepository {
     if (crudo) {
       try {
         const e = JSON.parse(crudo) as EstadoDemo
-        if (e.version === 1) return e
+        if (e.version === 1) return acceso.completarTelefonosEquipo(e, this.op.semilla)
       } catch {
         /* estado dañado */
       }
@@ -362,8 +376,18 @@ export class MockRepository implements FixerRepository {
   async listarUsuarios() {
     return this.leer().usuarios
   }
-  async guardarUsuario(u: UsuarioInterno, actor: Actor) {
-    return this.guardarEntidad('usuarios', 'usuario', u, actor)
+  async guardarUsuario(u: UsuarioInterno, actor: Actor): Promise<ResultadoRepo<UsuarioInterno>> {
+    // El equipo entra con su teléfono y un código: tiene que ser válido y de una sola persona.
+    const telefono = normalizarTelefono(u.telefono ?? '')
+    if (!esTelefonoGT(telefono)) {
+      const mensaje = 'Escribe un teléfono de Guatemala de 8 dígitos.'
+      return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje, campos: { telefono: mensaje } } }
+    }
+    if (this.leer().usuarios.some((x) => x.id !== u.id && x.telefono === telefono)) {
+      const mensaje = 'Ese teléfono ya es de otra persona del equipo.'
+      return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje, campos: { telefono: mensaje } } }
+    }
+    return this.guardarEntidad('usuarios', 'usuario', { ...u, telefono }, actor)
   }
   async listarServicios() {
     return this.leer().servicios
@@ -709,149 +733,36 @@ export class MockRepository implements FixerRepository {
       .sort((a, b) => b.creadaEn.localeCompare(a.creadaEn))
   }
 
+  // ---------- acceso: teléfono + código (cliente, proveedor y equipo) ----------
+
+  /** Aplica un paso de acceso: guarda el estado si cambió y devuelve el resultado. */
+  private pasoAcceso<T>(paso: { estado: EstadoDemo | null; resultado: ResultadoRepo<T> }): ResultadoRepo<T> {
+    if (paso.estado) this.guardar(paso.estado)
+    return paso.resultado
+  }
+
+  async solicitarCodigo(input: SolicitarCodigoInput): Promise<ResultadoRepo<CodigoEnviado>> {
+    return this.pasoAcceso(acceso.solicitarCodigo(this.leer(), input, this.depsAcceso))
+  }
+
+  async verificarCodigo(input: VerificarCodigoInput): Promise<ResultadoRepo<AccesoVerificado>> {
+    return this.pasoAcceso(acceso.verificarCodigo(this.leer(), input, this.depsAcceso))
+  }
+
   async crearCuentaCliente(
     input: CrearCuentaInput & { primerHogar: NuevoHogarInput },
-  ): Promise<ResultadoRepo<Cliente>> {
-    const p = crearCuentaSchema.safeParse(input)
-    const hogarP = nuevoHogarSchema.safeParse(input.primerHogar)
-    if (!p.success || !hogarP.success) {
-      return {
-        ok: false,
-        error: {
-          codigo: 'DATOS_INVALIDOS',
-          mensaje: 'Revisa los datos',
-          campos: {
-            ...(!p.success ? camposDeError(p.error) : {}),
-            ...(!hogarP.success ? camposDeError(hogarP.error) : {}),
-          },
-        },
-      }
-    }
-    const e = this.leer()
-    const clientes = e.clientes ?? []
-    if (clientes.some((c) => c.telefono === p.data.telefono)) {
-      return {
-        ok: false,
-        error: {
-          codigo: 'DATOS_INVALIDOS',
-          mensaje: 'Este teléfono ya tiene cuenta.',
-          campos: { telefono: 'Ya existe una cuenta con este teléfono.' },
-        },
-      }
-    }
-    const contrasenaHash = await hashContrasena(p.data.contrasena)
-    const ahora = this.ahora()
-    const clienteId = this.generarId()
-    const nuevo: Cliente = {
-      id: clienteId,
-      nombre: p.data.nombre,
-      telefono: p.data.telefono,
-      correo: p.data.correo,
-      contrasenaHash,
-    }
-    const hogar: Hogar = {
-      ...hogarP.data,
-      id: this.generarId(),
-      clienteId,
-      archivada: false,
-      creadaEn: ahora,
-      actualizadaEn: ahora,
-    }
-    this.guardar({
-      ...e,
-      clientes: [...clientes, nuevo],
-      hogares: [...(e.hogares ?? []), hogar],
-      bitacora: [
-        ...e.bitacora,
-        this.evento({
-          en: ahora,
-          actor: { tipo: 'cliente', id: clienteId, nombre: nuevo.nombre },
-          accion: 'crear',
-          entidad: 'hogar',
-          entidadId: hogar.id,
-          antes: null,
-          despues: { alias: hogar.alias },
-        }),
-      ],
-    })
-    return { ok: true, valor: nuevo }
+  ): Promise<ResultadoRepo<{ cliente: Cliente; sesion: SesionAcceso }>> {
+    return this.pasoAcceso(acceso.crearCuentaCliente(this.leer(), input, this.depsAcceso))
   }
 
-  async iniciarSesionCliente(input: IniciarSesionClienteInput): Promise<ResultadoRepo<Cliente>> {
-    const p = iniciarSesionSchema.safeParse(input)
-    if (!p.success) {
-      return {
-        ok: false,
-        error: { codigo: 'DATOS_INVALIDOS', mensaje: 'Revisa los datos', campos: camposDeError(p.error) },
-      }
-    }
-    const clientes = this.leer().clientes ?? []
-    const cliente =
-      (p.data.telefono && clientes.find((c) => c.telefono === p.data.telefono)) ||
-      (p.data.correo && clientes.find((c) => c.correo?.toLowerCase() === p.data.correo)) ||
-      null
-    if (!cliente) {
-      return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos una cuenta con esos datos.' } }
-    }
-    const ok = await contrasenaCoincide(p.data.contrasena, cliente.contrasenaHash)
-    if (!ok) {
-      return {
-        ok: false,
-        error: {
-          codigo: 'DATOS_INVALIDOS',
-          mensaje: 'Contraseña incorrecta.',
-          campos: { contrasena: 'Contraseña incorrecta.' },
-        },
-      }
-    }
-    return { ok: true, valor: cliente }
+  async cerrarSesion(token?: string): Promise<void> {
+    const e = acceso.cerrarSesion(this.leer(), token)
+    if (e) this.guardar(e)
   }
 
-  async pedirCodigoProveedor(telefono: string): Promise<{ ok: true } | { ok: false; error: ErrorRepo }> {
-    const tel = normalizarTelefono(telefono)
-    const proveedor = this.leer().proveedores.find((p) => p.telefono === tel && p.activo)
-    if (!proveedor) {
-      return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos ese teléfono.' } }
-    }
-    const codigo = String(Math.floor(100_000 + Math.random() * 900_000))
-    const e = this.leer()
-    this.guardar({
-      ...e,
-      codigosProveedor: { ...(e.codigosProveedor ?? {}), [tel]: codigo },
-    })
-    const mockPublico = (globalThis as { process?: { env?: Record<string, string> } }).process?.env
-      ?.NEXT_PUBLIC_FIXER_MOCK
-    if (mockPublico === '1') {
-      ;(globalThis as { __FIXER_CODIGO_PROVEEDOR?: string }).__FIXER_CODIGO_PROVEEDOR = codigo
-    }
-    return { ok: true }
-  }
-
-  async iniciarSesionProveedor(input: IniciarSesionProveedorInput): Promise<ResultadoRepo<Proveedor>> {
-    const p = iniciarSesionProveedorSchema.safeParse(input)
-    if (!p.success) {
-      return {
-        ok: false,
-        error: { codigo: 'DATOS_INVALIDOS', mensaje: 'Revisa los datos', campos: camposDeError(p.error) },
-      }
-    }
-    const e = this.leer()
-    const esperado = (e.codigosProveedor ?? {})[p.data.telefono]
-    if (!esperado || esperado !== p.data.codigo) {
-      return {
-        ok: false,
-        error: {
-          codigo: 'DATOS_INVALIDOS',
-          mensaje: 'Código incorrecto o vencido.',
-          campos: { codigo: 'Código incorrecto.' },
-        },
-      }
-    }
-    const proveedor = e.proveedores.find((x) => x.telefono === p.data.telefono && x.activo)
-    if (!proveedor) {
-      return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos al proveedor.' } }
-    }
-    return { ok: true, valor: proveedor }
+  /** Solo mock: sesión vigente con ese token (la fase 3 la resuelve el servidor con la cookie). */
+  sesionActiva(token: string): SesionAcceso | null {
+    return acceso.sesionPorToken(this.leer(), token, this.ahora())
   }
 
   async listarServiciosDeProveedor(proveedorId: string, rango: { desde: string; hasta: string }): Promise<Solicitud[]> {
@@ -870,23 +781,5 @@ export class MockRepository implements FixerRepository {
     const s = await this.obtenerSolicitud(solicitudId)
     if (!s || s.proveedorId !== proveedorId) return null
     return s
-  }
-
-  async iniciarSesionEquipo(usuarioId: string, pin: string): Promise<ResultadoRepo<UsuarioInterno>> {
-    if (pin.trim() !== PIN_DEMO_EQUIPO) {
-      return {
-        ok: false,
-        error: {
-          codigo: 'DATOS_INVALIDOS',
-          mensaje: 'PIN incorrecto.',
-          campos: { pin: 'PIN incorrecto.' },
-        },
-      }
-    }
-    const usuario = this.leer().usuarios.find((u) => u.id === usuarioId && u.activo)
-    if (!usuario) {
-      return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos a esa persona del equipo.' } }
-    }
-    return { ok: true, valor: usuario }
   }
 }

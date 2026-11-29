@@ -203,14 +203,14 @@ export const CTA_POR_SESION: Record<
   ClaveCta,
   {
     principal: { texto: string; href: string }
-    secundario: { texto: string; href?: string; accion?: 'ingresar_dialogo' }
+    secundario: { texto: string; href: string }
     navPanel?: { texto: string; href: string }
     navProveedor?: { texto: string; href: string }
   }
 > = {
   sin_sesion: {
     principal: { texto: 'Crear cuenta', href: '/ingresar?modo=crear' },
-    secundario: { texto: 'Ingresar', accion: 'ingresar_dialogo' },
+    secundario: { texto: 'Ingresar', href: '/ingresar' },
   },
   cliente: {
     principal: { texto: 'Pide una limpieza', href: '/solicitar' },
@@ -218,12 +218,12 @@ export const CTA_POR_SESION: Record<
   },
   equipo: {
     principal: { texto: 'Crear cuenta', href: '/ingresar?modo=crear' },
-    secundario: { texto: 'Ingresar', accion: 'ingresar_dialogo' },
+    secundario: { texto: 'Ingresar', href: '/ingresar' },
     navPanel: { texto: 'Ir al panel', href: '/panel/resumen' },
   },
   proveedor: {
     principal: { texto: 'Crear cuenta', href: '/ingresar?modo=crear' },
-    secundario: { texto: 'Ingresar', accion: 'ingresar_dialogo' },
+    secundario: { texto: 'Ingresar', href: '/ingresar' },
     navProveedor: { texto: 'Mis servicios', href: '/proveedor' },
   },
 }
@@ -232,21 +232,6 @@ export const BOTONES = {
   ingresar: 'Ingresar',
   crearCuenta: 'Crear cuenta',
   otraPestana: '(se abre en otra pestaña)',
-} as const
-
-export const INGRESAR = {
-  titulo: 'Ingresar',
-  texto: 'Escribe el número de WhatsApp con el que pediste tu servicio.',
-  etiqueta: 'Tu número de WhatsApp',
-  ayuda: '8 dígitos, sin +502.',
-  boton: 'Ver mi servicio',
-  buscando: 'Buscando…',
-  cerrar: 'Cerrar',
-  errorFormato: 'Escribe un número de Guatemala de 8 dígitos.',
-  sinServicios: 'No encontramos servicios con ese número.',
-  invitacion: 'Pide tu primera limpieza',
-  equipo: '¿Eres del equipo Fixer?',
-  equipoEnlace: 'Entra al panel',
 } as const
 
 export const PIE = {

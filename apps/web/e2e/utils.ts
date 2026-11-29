@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { PIN_DEMO_EQUIPO } from '@fixer/domain'
+import { USUARIOS_DEMO } from '@fixer/data'
 
 const CLAVES_NAVEGADOR = ['fixer-demo-v3', 'fixer-panel-sidebar', 'fx-intro']
 
@@ -33,14 +33,30 @@ export function fotoFalsa() {
   }
 }
 
+/** Teléfono de Andrea Ramírez (admin) en la semilla. */
+export const TELEFONO_EQUIPO = USUARIOS_DEMO.find((u) => u.rol === 'admin')!.telefono
+
+/**
+ * Entra con teléfono + código. El código de prueba aparece en pantalla porque el servidor de
+ * las pruebas corre con NEXT_PUBLIC_FIXER_MOCK=1.
+ */
+export async function entrarConCodigo(page: Page, ruta: string, telefono: string) {
+  await page.goto(ruta)
+  await page.getByLabel('Teléfono', { exact: true }).fill(telefono)
+  await page.getByRole('button', { name: 'Recibir código' }).click()
+  const codigo = (await page.getByTestId('codigo-prueba').textContent())?.trim()
+  if (!codigo) throw new Error('Sin código de prueba en pantalla')
+  await page.getByLabel('Código de 6 dígitos').fill(codigo)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+}
+
+/** Crea la cuenta: teléfono → código → nombre → primera casa. `contrasena` ya no se usa. */
 export async function crearCliente(
   page: Page,
-  datos: { nombre: string; telefono: string; contrasena: string },
+  datos: { nombre: string; telefono: string; contrasena?: string },
 ) {
-  await page.goto('/ingresar?modo=crear')
-  await page.getByLabel('Nombre').fill(datos.nombre)
-  await page.getByLabel('Teléfono', { exact: true }).fill(datos.telefono)
-  await page.getByLabel('Contraseña', { exact: true }).fill(datos.contrasena)
+  await entrarConCodigo(page, '/ingresar?modo=crear', datos.telefono)
+  await page.getByLabel('Tu nombre').fill(datos.nombre)
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Nombre corto').waitFor({ state: 'visible', timeout: 15_000 })
   await page.getByLabel('Nombre corto').fill('Casa')
@@ -50,30 +66,18 @@ export async function crearCliente(
   await page.waitForURL('**/solicitar**', { timeout: 30_000 })
 }
 
-export async function entrarEquipo(page: Page, pin = PIN_DEMO_EQUIPO) {
-  await page.goto('/equipo/entrar')
-  await page.locator('#equipo-pin').fill(pin)
-  await page.getByRole('button', { name: 'Entrar al panel' }).click()
+export async function entrarEquipo(page: Page, telefono = TELEFONO_EQUIPO) {
+  await entrarConCodigo(page, '/equipo/entrar', telefono)
   await page.waitForURL('**/panel/**')
 }
 
 export async function entrarProveedor(page: Page, telefono: string) {
-  await page.goto('/proveedor/entrar')
-  await page.getByLabel('Teléfono').fill(telefono)
-  await page.getByRole('button', { name: 'Recibir código' }).click()
-  const codigo = await page
-    .locator('text=Código de prueba:')
-    .locator('span')
-    .textContent()
-  if (!codigo) throw new Error('Sin código mock en pantalla de proveedor')
-  await page.locator('input[inputMode="numeric"][maxlength="6"]').fill(codigo.trim())
-  await page.getByRole('button', { name: 'Entrar' }).click()
+  await entrarConCodigo(page, '/proveedor/entrar', telefono)
   await page.waitForURL('**/proveedor**')
 }
 
 export async function cerrarSesionCliente(page: Page) {
-  await page.getByRole('button', { name: /Menú/i }).click()
-  await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click()
+  await page.getByRole('navigation', { name: 'Tu cuenta' }).getByRole('button', { name: 'Salir' }).click()
 }
 
 export async function cerrarSesion(page: Page) {
@@ -90,10 +94,13 @@ export async function fijarReloj(page: Page, iso: string) {
   }, iso)
 }
 
-export async function entrarCliente(page: Page, telefono: string, contrasena: string) {
-  await page.goto('/ingresar')
-  await page.getByLabel('Teléfono', { exact: true }).fill(telefono)
-  await page.getByLabel('Contraseña', { exact: true }).fill(contrasena)
-  await page.getByRole('button', { name: 'Entrar' }).click()
+/** El tercer argumento (contraseña) ya no se usa; se acepta para no tocar las pruebas largas. */
+export async function entrarCliente(
+  page: Page,
+  telefono: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- las pruebas largas aún pasan la contraseña
+  ..._sinUso: unknown[]
+) {
+  await entrarConCodigo(page, '/ingresar', telefono)
   await page.waitForURL('**/mi-hogar**', { timeout: 30_000 })
 }

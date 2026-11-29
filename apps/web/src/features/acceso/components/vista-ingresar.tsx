@@ -1,15 +1,15 @@
 'use client'
 
-import { AsistenteCrearCuenta } from '@/features/acceso/components/crear-cuenta/asistente-crear-cuenta'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
-import { repositorio } from '@/shared/lib/repositorio'
 import { Alerta } from '@/shared/ui/alerta'
-import { Boton } from '@/shared/ui/boton'
-import { guardarSesion } from '../hooks/use-sesion'
+import { ENTRADAS } from '../content/textos'
 import { rutaSiguientePara } from '../lib/siguiente'
+import { AltaCliente } from './alta-cliente'
+import { EntrarConCodigo } from './entrar-con-codigo'
 
+/** `/ingresar`: teléfono → código. Si el teléfono no tiene cuenta, sigue el alta (nombre + casa). */
 export function VistaIngresar() {
   return (
     <Suspense fallback={<p className="p-8 text-center text-mut">Cargando…</p>}>
@@ -20,27 +20,46 @@ export function VistaIngresar() {
 
 function Contenido() {
   const params = useSearchParams()
-  const router = useRouter()
   const modoCrear = params.get('modo') === 'crear'
   const siguiente = rutaSiguientePara(
     'cliente',
     params.get('siguiente'),
     modoCrear ? '/solicitar' : '/mi-hogar',
   )
-  const pestaña: 'entrar' | 'crear' = modoCrear ? 'crear' : 'entrar'
-
-  function irPestaña(id: 'entrar' | 'crear') {
-    const q = new URLSearchParams(params.toString())
-    if (id === 'crear') q.set('modo', 'crear')
-    else q.delete('modo')
-    router.replace(`/ingresar?${q.toString()}`, { scroll: false })
-  }
+  // Una cuenta nueva va a pedir su primera limpieza, salvo que viniera de otra pantalla.
+  const siguienteAlta = rutaSiguientePara('cliente', params.get('siguiente'), '/solicitar')
+  const [permisoAlta, setPermisoAlta] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  // Al volver a pedir el teléfono, el formulario arranca de cero.
+  const [intento, setIntento] = useState(0)
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-8 md:py-12">
-      <h1 className="font-head text-[28px] font-bold text-ink">Ingresar</h1>
-
-      <FormularioCliente pestaña={pestaña} onPestaña={irPestaña} siguiente={siguiente} />
+    <main className="mx-auto w-full max-w-lg px-4 pt-8 pb-16 font-ui md:pt-12">
+      {permisoAlta ? (
+        <AltaCliente
+          permisoAlta={permisoAlta}
+          siguiente={siguienteAlta}
+          alVencer={(mensaje) => {
+            setPermisoAlta(null)
+            setAviso(mensaje)
+            setIntento((n) => n + 1)
+          }}
+        />
+      ) : (
+        <>
+          <Alerta mensaje={aviso} className={aviso ? 'mb-6' : undefined} />
+          <EntrarConCodigo
+            key={intento}
+            tipo="cliente"
+            textos={ENTRADAS[modoCrear ? 'cliente-nuevo' : 'cliente']}
+            siguiente={siguiente}
+            alAlta={(alta) => {
+              setAviso(null)
+              setPermisoAlta(alta.permisoAlta)
+            }}
+          />
+        </>
+      )}
 
       <p className="mt-10 text-center text-[14px] text-mut">
         ¿Quieres trabajar con Fixer?{' '}
@@ -49,126 +68,5 @@ function Contenido() {
         </Link>
       </p>
     </main>
-  )
-}
-
-function FormularioCliente({
-  pestaña,
-  onPestaña,
-  siguiente,
-}: {
-  pestaña: 'entrar' | 'crear'
-  onPestaña: (p: 'entrar' | 'crear') => void
-  siguiente: string
-}) {
-  const router = useRouter()
-  const [enviando, setEnviando] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [campos, setCampos] = useState<Record<string, string>>({})
-
-  const [identificador, setIdentificador] = useState('')
-  const [contrasena, setContrasena] = useState('')
-
-  async function onEntrar(e: React.FormEvent) {
-    e.preventDefault()
-    setEnviando(true)
-    setError(null)
-    setCampos({})
-    const esCorreo = identificador.includes('@')
-    const r = await repositorio().iniciarSesionCliente({
-      telefono: esCorreo ? undefined : identificador,
-      correo: esCorreo ? identificador : undefined,
-      contrasena,
-    })
-    setEnviando(false)
-    if (!r.ok) {
-      setError(r.error.mensaje)
-      if (r.error.codigo === 'DATOS_INVALIDOS' && 'campos' in r.error) setCampos(r.error.campos)
-      return
-    }
-    guardarSesion({ tipo: 'cliente', id: r.valor.id })
-    router.push(siguiente)
-  }
-
-  return (
-    <div className="mt-6 space-y-4">
-      <div role="tablist" aria-label="Iniciar sesión o crear cuenta" className="flex gap-2">
-        {(
-          [
-            ['entrar', 'Iniciar sesión'],
-            ['crear', 'Crear cuenta'],
-          ] as const
-        ).map(([id, etiqueta]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={pestaña === id}
-            onClick={() => onPestaña(id)}
-            className={`min-h-10 rounded-full px-4 text-[13px] font-semibold ${
-              pestaña === id ? 'bg-anil text-white' : 'bg-soft text-mut'
-            }`}
-          >
-            {etiqueta}
-          </button>
-        ))}
-      </div>
-
-      <Alerta mensaje={error} />
-
-      {pestaña === 'crear' ? (
-        <AsistenteCrearCuenta siguiente={siguiente} />
-      ) : (
-        <form onSubmit={onEntrar} className="space-y-4">
-          <Campo label="Teléfono o correo" id="entrar-id" error={campos.telefono}>
-            <input
-              id="entrar-id"
-              value={identificador}
-              onChange={(e) => setIdentificador(e.target.value)}
-              autoComplete="username"
-              className={claseInput}
-            />
-          </Campo>
-          <Campo label="Contraseña" id="entrar-pass" error={campos.contrasena}>
-            <input
-              id="entrar-pass"
-              type="password"
-              value={contrasena}
-              onChange={(e) => setContrasena(e.target.value)}
-              autoComplete="current-password"
-              className={claseInput}
-            />
-          </Campo>
-          <Boton type="submit" disabled={enviando} className="w-full">
-            {enviando ? 'Entrando…' : 'Iniciar sesión'}
-          </Boton>
-        </form>
-      )}
-    </div>
-  )
-}
-
-const claseInput =
-  'min-h-12 w-full rounded-control border border-line bg-white px-3 text-[15px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-anil'
-
-function Campo({
-  label,
-  id,
-  error,
-  children,
-}: {
-  label: string
-  id: string
-  error?: string
-  children: React.ReactNode
-}) {
-  return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="text-[12.5px] font-semibold text-mut">
-        {label}
-      </label>
-      {children}
-      {error && <p className="text-[13px] text-coral-d">{error}</p>}
-    </div>
   )
 }

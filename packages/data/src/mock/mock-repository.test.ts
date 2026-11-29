@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, NuevaSolicitudInput } from '@fixer/domain'
 import { almacenEnMemoria } from './almacen'
+import { crearClientePorCodigo } from './fixtures/cliente-por-codigo'
 import { MockRepository } from './mock-repository'
 import { crearSemilla } from './semilla'
 
@@ -18,11 +19,9 @@ function repo() {
 }
 
 async function clienteConHogar(r: MockRepository) {
-  const res = await r.crearCuentaCliente({
+  const res = await crearClientePorCodigo(r, {
     nombre: 'Ana Morales',
     telefono: '55551234',
-    correo: null,
-    contrasena: 'clave-segura',
     primerHogar: {
       alias: 'Casa',
       tipo: 'casa',

@@ -1,6 +1,6 @@
 'use client'
 
-import type { UsuarioInterno } from '@fixer/domain'
+import { esTelefonoGT, formatoTelefono, normalizarTelefono, type UsuarioInterno } from '@fixer/domain'
 import { useId, useState } from 'react'
 import { ETIQUETA_ROL } from '@/features/panel-shell/model/actor'
 import {
@@ -40,6 +40,9 @@ export function Usuarios() {
                 Nombre
               </th>
               <th scope="col" className="py-2 pr-3 font-semibold">
+                Teléfono
+              </th>
+              <th scope="col" className="py-2 pr-3 font-semibold">
                 Rol
               </th>
               <th scope="col" className="py-2 pr-3 font-semibold">
@@ -59,6 +62,7 @@ export function Usuarios() {
                     {u.nombre}
                     {yo && <span className="ml-1.5 text-[12px] font-normal text-mut">(tú)</span>}
                   </td>
+                  <td className="py-2 pr-3 tabular-nums">{u.telefono ? formatoTelefono(u.telefono) : '—'}</td>
                   <td className="py-2 pr-3">{ETIQUETA_ROL[u.rol]}</td>
                   <td className="py-2 pr-3">
                     <span
@@ -122,9 +126,11 @@ function FormularioUsuario({
 }) {
   const { guardar, error, setError, ocupado } = useGuardar()
   const [nombre, setNombre] = useState(usuario?.nombre ?? '')
+  const [telefono, setTelefono] = useState(usuario?.telefono ? formatoTelefono(usuario.telefono) : '')
   const [rol, setRol] = useState<UsuarioInterno['rol']>(usuario?.rol ?? 'agente')
   const [activo, setActivo] = useState(usuario?.activo ?? true)
   const idNombre = useId()
+  const idTelefono = useId()
   const idRol = useId()
 
   return (
@@ -140,9 +146,11 @@ function FormularioUsuario({
         onSubmit={async (e) => {
           e.preventDefault()
           if (nombre.trim().length < 2) return setError('Escribe el nombre.')
+          if (!esTelefonoGT(telefono)) return setError('Escribe un teléfono de Guatemala de 8 dígitos.')
           const u: UsuarioInterno = {
             id: usuario?.id ?? nuevoId('u'),
             nombre: nombre.trim(),
+            telefono: normalizarTelefono(telefono),
             rol,
             activo,
           }
@@ -167,6 +175,25 @@ function FormularioUsuario({
             required
             className={claseCampo}
           />
+        </div>
+        <div>
+          <label htmlFor={idTelefono} className={claseEtiqueta}>
+            Teléfono
+          </label>
+          <input
+            id={idTelefono}
+            type="tel"
+            inputMode="numeric"
+            autoComplete="off"
+            value={telefono}
+            onChange={(e) => setTelefono(e.target.value)}
+            aria-describedby={`${idTelefono}-ayuda`}
+            required
+            className={claseCampo}
+          />
+          <p id={`${idTelefono}-ayuda`} className="mt-1 text-[12px] text-mut">
+            Entra al panel con este teléfono y un código.
+          </p>
         </div>
         <div>
           <label htmlFor={idRol} className={claseEtiqueta}>

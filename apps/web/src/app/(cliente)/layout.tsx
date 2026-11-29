@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
 import { ProtegerCliente } from '@/features/acceso/components/proteger-cliente'
+import { MenuCliente } from '@/features/cuenta/components/menu-cliente'
 import { Logo } from '@/shared/ui/logo'
 
 /** Barra simple de las pantallas del cliente. */
@@ -16,6 +17,9 @@ export default function LayoutCliente({ children }: { children: ReactNode }) {
           >
             <Logo />
           </Link>
+          <Suspense fallback={null}>
+            <MenuCliente />
+          </Suspense>
         </div>
       </header>
       <Suspense

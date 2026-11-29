@@ -1,13 +1,11 @@
 import type { MunicipioId } from '../catalogo/municipios'
 
-/** Cliente que recibe el servicio. En la demo se identifica por su teléfono. */
+/** Cliente que recibe el servicio. Entra con su teléfono y un código: sin contraseña. */
 export interface Cliente {
   id: string
   nombre: string
   telefono: string
   correo: string | null
-  /** Demo: hash SHA-256 de la contraseña; no se muestra en pantalla. */
-  contrasenaHash: string
 }
 
 export type TipoInmueble = 'casa' | 'apartamento'

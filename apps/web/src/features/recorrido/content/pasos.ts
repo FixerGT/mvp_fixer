@@ -87,7 +87,7 @@ export const PASOS_RECORRIDO: PasoRecorrido[] = [
     id: 'menu-usuario',
     familia: 'barra',
     titulo: 'Tu cuenta',
-    descripcion: 'Modo demo: cambia de rol con “ver como…”, reinicia la demo o cierra sesión.',
+    descripcion: 'Aquí ves con qué cuenta entraste y su rol, y cierras sesión.',
     ancla: '[data-tour="menu-usuario"]',
     ruta: '/panel',
   },

@@ -3,11 +3,10 @@ import type {
   Actor,
   Cliente,
   CrearCuentaInput,
+  ErrorAcceso,
   EtapaPostulacion,
   Hogar,
   HogarVisible,
-  IniciarSesionClienteInput,
-  IniciarSesionProveedorInput,
   Lector,
   NuevoHogarInput,
   NuevaPostulacionInput,
@@ -18,12 +17,16 @@ import type {
   NuevaSolicitudInput,
   Proveedor,
   ServicioCatalogo,
+  SesionAcceso,
+  SolicitarCodigoInput,
   Solicitud,
   UsuarioInterno,
+  VerificarCodigoInput,
 } from '@fixer/domain'
 
 export type ErrorRepo =
   | ErrorRegla
+  | ErrorAcceso
   | { codigo: 'DATOS_INVALIDOS'; mensaje: string; campos: Record<string, string> }
   | { codigo: 'NO_ENCONTRADA'; mensaje: string }
 
@@ -43,6 +46,33 @@ export interface RangoFechas {
   desde: string
   hasta: string
 }
+
+/** Respuesta al pedir un código. Es la misma exista o no una cuenta con ese teléfono. */
+export interface CodigoEnviado {
+  expiraEn: string
+  /**
+   * Solo el mock lo llena, para probar sin WhatsApp ni SMS. La web lo muestra únicamente
+   * con `NEXT_PUBLIC_FIXER_MOCK=1`. En la fase 3 nunca viaja en la respuesta.
+   */
+  codigoDemo?: string
+}
+
+/** Cuenta con la que se abrió la sesión. El rol del equipo sale de aquí, no de la pantalla. */
+export interface CuentaAcceso {
+  id: string
+  nombre: string
+  rol?: UsuarioInterno['rol']
+}
+
+/**
+ * Resultado de verificar un código:
+ *  - `sesion`: la cuenta existe y está activa; se abre una sesión de 30 días.
+ *  - `alta`: teléfono verificado de un cliente sin cuenta; con `permisoAlta` se crea la cuenta
+ *    (nombre + primera casa) sin volver a pedir el código. Solo ocurre en la entrada de clientes.
+ */
+export type AccesoVerificado =
+  | { resultado: 'sesion'; sesion: SesionAcceso; cuenta: CuentaAcceso }
+  | { resultado: 'alta'; permisoAlta: string; telefono: string; expiraEn: string }
 
 /**
  * Contrato único de acceso a datos. Lo implementan:
@@ -87,12 +117,20 @@ export interface FixerRepository {
     lector: Lector,
   ): Promise<HogarVisible | null>
 
-  crearCuentaCliente(input: CrearCuentaInput & { primerHogar: NuevoHogarInput }): Promise<ResultadoRepo<Cliente>>
-  iniciarSesionCliente(input: IniciarSesionClienteInput): Promise<ResultadoRepo<Cliente>>
-  iniciarSesionEquipo(usuarioId: string, pin: string): Promise<ResultadoRepo<UsuarioInterno>>
+  // ---------- acceso: teléfono + código, igual para cliente, proveedor y equipo ----------
+  // Fase 3: el servidor guarda solo el hash del código, aplica los límites de `REGLAS_ACCESO`
+  // y pone la sesión en una cookie httpOnly. Las firmas no cambian; `sesion.token` llega vacío.
 
-  pedirCodigoProveedor(telefono: string): Promise<{ ok: true } | { ok: false; error: ErrorRepo }>
-  iniciarSesionProveedor(input: IniciarSesionProveedorInput): Promise<ResultadoRepo<Proveedor>>
+  /** Pide un código para entrar. No revela si el teléfono tiene cuenta. */
+  solicitarCodigo(input: SolicitarCodigoInput): Promise<ResultadoRepo<CodigoEnviado>>
+  /** Comprueba el código y abre la sesión (o da el permiso de alta a un cliente nuevo). */
+  verificarCodigo(input: VerificarCodigoInput): Promise<ResultadoRepo<AccesoVerificado>>
+  /** Crea la cuenta del cliente con su primera casa y abre su sesión. */
+  crearCuentaCliente(
+    input: CrearCuentaInput & { primerHogar: NuevoHogarInput },
+  ): Promise<ResultadoRepo<{ cliente: Cliente; sesion: SesionAcceso }>>
+  /** Cierra la sesión. Fase 3: borra la cookie; el token no hace falta. */
+  cerrarSesion(token?: string): Promise<void>
 
   listarServiciosDeProveedor(proveedorId: string, rango: RangoFechas): Promise<Solicitud[]>
   obtenerServicioParaProveedor(solicitudId: string, proveedorId: string): Promise<Solicitud | null>

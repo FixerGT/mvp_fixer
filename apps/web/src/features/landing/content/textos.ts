@@ -5,8 +5,6 @@
  */
 import { FIXO_CONFIG, MUNICIPIOS, OFICIOS, TURNOS } from '@fixer/domain'
 
-export type Rol = 'cliente' | 'oficio'
-
 export const ENLACES = {
   solicitar: '/solicitar',
   ingresar: '/ingresar',
@@ -15,6 +13,7 @@ export const ENLACES = {
   miHogar: '/mi-hogar',
   panel: '/panel',
   panelResumen: '/panel/resumen',
+  proveedor: '/proveedor',
   terminos: '/terminos',
   privacidad: '/privacidad',
   whatsapp: `https://wa.me/502${FIXO_CONFIG.whatsapp.numeroAtencion}`,
@@ -46,46 +45,27 @@ export const QUE_ES_FIXER = {
     'Impulsamos oportunidades para personas mayores de 40 años y migrantes guatemaltecos que retornaron. Si quieres sumarte al equipo, comparte tu perfil.',
 } as const
 
-export const HERO: Record<Rol, { pestana: string; titulo: string; texto: string }> = {
-  cliente: {
-    pestana: 'Necesito un servicio',
-    titulo: 'Tu casa, resuelta.',
-    texto: 'Pides la limpieza, te confirmamos el precio y llega personal verificado el día y el turno que elegiste.',
-  },
-  oficio: {
-    pestana: 'Ofrezco mi oficio',
-    titulo: 'Tu oficio, con más trabajo.',
-    texto: 'Comparte tu perfil. Nuestro equipo lo revisa y te asigna servicios cerca de ti, en tu horario.',
-  },
-}
+export const HERO = {
+  titulo: 'Tu casa, resuelta.',
+  texto: 'Pides la limpieza, te confirmamos el precio y llega personal verificado el día y el turno que elegiste.',
+} as const
 
-export const PASOS: Record<Rol, { titulo: string; texto: string }[]> = {
-  cliente: [
-    { titulo: 'Cuentas qué necesitas', texto: 'El tipo de limpieza, tu zona y el turno.' },
-    { titulo: 'Te confirmamos el precio', texto: 'Antes de agendar. Sin cobros sorpresa.' },
-    {
-      titulo: 'Pagas por transferencia',
-      texto: 'Subes el comprobante. Nada en efectivo.',
-    },
-    {
-      titulo: 'Llega personal verificado',
-      texto: 'Al terminar, calificas el servicio.',
-    },
-  ],
-  oficio: [
-    { titulo: 'Compartes tu perfil', texto: 'Tu experiencia, tu municipio y tu horario.' },
-    { titulo: 'Fixer lo revisa', texto: 'Nuestro equipo valida tus datos y te llama.' },
-    { titulo: 'Recibes servicios cerca de ti', texto: 'Según tu zona y tu disponibilidad.' },
-    { titulo: 'Creces con calificaciones', texto: 'Cada buen trabajo suma a tu perfil.' },
-  ],
-}
+export const PASOS = [
+  { titulo: 'Cuentas qué necesitas', texto: 'El tipo de limpieza, tu zona y el turno.' },
+  { titulo: 'Te confirmamos el precio', texto: 'Antes de agendar. Sin cobros sorpresa.' },
+  {
+    titulo: 'Pagas por transferencia',
+    texto: 'Subes el comprobante. Nada en efectivo.',
+  },
+  {
+    titulo: 'Llega personal verificado',
+    texto: 'Al terminar, calificas el servicio.',
+  },
+] as const
 
 export const ASI_FUNCIONA = {
   titulo: 'Así funciona.',
-  cambiar: {
-    cliente: '¿Ofreces tu oficio? Mira cómo funciona para ti',
-    oficio: '¿Necesitas un servicio? Mira cómo funciona para ti',
-  },
+  enlaceOficio: '¿Ofreces tu oficio? Trabaja con Fixer',
 } as const
 
 /** Seis momentos de la historia de Don Neto. Rótulos de 3 a 7 palabras. */
@@ -213,14 +193,39 @@ export const PREGUNTAS = {
   ],
 } as const
 
-export const CTA_FINAL: Record<Rol, { titulo: string; texto: string }> = {
-  cliente: {
-    titulo: 'Pide tu primera limpieza.',
-    texto: 'Te confirmamos el precio antes de agendar.',
+export const CTA_FINAL = {
+  titulo: 'Pide tu primera limpieza.',
+  texto: 'Te confirmamos el precio antes de agendar.',
+} as const
+
+type ClaveCta = 'sin_sesion' | 'cliente' | 'equipo' | 'proveedor'
+
+export const CTA_POR_SESION: Record<
+  ClaveCta,
+  {
+    principal: { texto: string; href: string }
+    secundario: { texto: string; href?: string; accion?: 'ingresar_dialogo' }
+    navPanel?: { texto: string; href: string }
+    navProveedor?: { texto: string; href: string }
+  }
+> = {
+  sin_sesion: {
+    principal: { texto: 'Crear cuenta', href: '/ingresar?modo=crear' },
+    secundario: { texto: 'Ingresar', accion: 'ingresar_dialogo' },
   },
-  oficio: {
-    titulo: 'Suma tu oficio a Fixer.',
-    texto: 'Comparte tu perfil. Te llamamos si hay servicios cerca.',
+  cliente: {
+    principal: { texto: 'Pide una limpieza', href: '/solicitar' },
+    secundario: { texto: 'Mi hogar', href: '/mi-hogar' },
+  },
+  equipo: {
+    principal: { texto: 'Crear cuenta', href: '/ingresar?modo=crear' },
+    secundario: { texto: 'Ingresar', accion: 'ingresar_dialogo' },
+    navPanel: { texto: 'Ir al panel', href: '/panel/resumen' },
+  },
+  proveedor: {
+    principal: { texto: 'Crear cuenta', href: '/ingresar?modo=crear' },
+    secundario: { texto: 'Ingresar', accion: 'ingresar_dialogo' },
+    navProveedor: { texto: 'Mis servicios', href: '/proveedor' },
   },
 }
 

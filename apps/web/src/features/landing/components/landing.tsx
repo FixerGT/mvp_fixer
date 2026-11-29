@@ -1,5 +1,5 @@
 import '../landing.css'
-import { ProveedorLanding } from '../model/rol'
+import { ProveedorLanding } from '../model/dialogo'
 import { AsiFunciona } from './asi-funciona'
 import { BarraMovil } from './barra-movil'
 import { Confianza } from './confianza'
@@ -13,6 +13,7 @@ import { Oficios } from './oficios'
 import { Pie } from './pie'
 import { Preguntas } from './preguntas'
 import { QueEsFixer } from './que-es-fixer'
+import { DialogoIngresar } from './dialogo-ingresar'
 
 /** Landing de Fixer. Las secciones animadas son componentes cliente; el resto, de servidor. */
 export function Landing() {
@@ -40,6 +41,7 @@ export function Landing() {
         </main>
         <Pie />
         <BarraMovil />
+        <DialogoIngresar />
       </div>
     </ProveedorLanding>
   )

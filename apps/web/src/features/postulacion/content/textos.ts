@@ -1,3 +1,21 @@
+/** Textos de oficio (página /trabaja; antes vivían en el landing con pestaña de rol). */
+export const HERO_OFICIO = {
+  titulo: 'Tu oficio, con más trabajo.',
+  texto: 'Comparte tu perfil. Nuestro equipo lo revisa y te asigna servicios cerca de ti, en tu horario.',
+} as const
+
+export const PASOS_OFICIO = [
+  { titulo: 'Compartes tu perfil', texto: 'Tu experiencia, tu municipio y tu horario.' },
+  { titulo: 'Fixer lo revisa', texto: 'Nuestro equipo valida tus datos y te llama.' },
+  { titulo: 'Recibes servicios cerca de ti', texto: 'Según tu zona y tu disponibilidad.' },
+  { titulo: 'Creces con calificaciones', texto: 'Cada buen trabajo suma a tu perfil.' },
+] as const
+
+export const CTA_OFICIO = {
+  titulo: 'Suma tu oficio a Fixer.',
+  texto: 'Comparte tu perfil. Te llamamos si hay servicios cerca.',
+} as const
+
 export const TRABAJA = {
   titulo: 'Trabaja con Fixer',
   lateral: {

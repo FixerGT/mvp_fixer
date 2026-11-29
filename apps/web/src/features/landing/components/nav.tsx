@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Logo } from '@/shared/ui/logo'
 import { NAV } from '../content/textos'
-import { CrearCuenta, Ingresar } from './botones-cuenta'
+import { CrearCuenta, EnlaceNavSesion, Ingresar } from './botones-cuenta'
 
 /** Barra superior. En móvil los botones viven en la barra fija de abajo. */
 export function Nav() {
@@ -45,6 +45,7 @@ export function Nav() {
           ))}
         </ul>
         <div className="hidden items-center gap-3 md:flex lg:ml-4">
+          <EnlaceNavSesion />
           <CrearCuenta estilo="secundario" className="min-h-[46px] px-5" />
           <Ingresar estilo="principal" className="min-h-[46px] px-6" />
         </div>

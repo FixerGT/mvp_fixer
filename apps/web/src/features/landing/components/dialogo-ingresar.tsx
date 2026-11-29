@@ -7,7 +7,7 @@ import { esTelefonoGT, normalizarTelefono } from '@fixer/domain'
 import { Boton } from '@/shared/ui/boton'
 import { AvisoDemo } from '@/shared/ui/aviso-demo'
 import { ENLACES, INGRESAR } from '../content/textos'
-import { useLanding } from '../model/rol'
+import { useLanding } from '../model/dialogo'
 
 type Estado = { tipo: 'listo' } | { tipo: 'buscando' } | { tipo: 'error'; mensaje: string } | { tipo: 'sin-servicios' }
 

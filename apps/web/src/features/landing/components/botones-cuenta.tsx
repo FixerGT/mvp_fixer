@@ -2,13 +2,12 @@
 
 import Link from 'next/link'
 import { claseBoton } from '@/shared/ui/boton'
-import { BOTONES, ENLACES } from '../content/textos'
-import { useSesion } from '@/features/acceso/hooks/use-sesion'
-import { useLanding } from '../model/rol'
+import { useSesion, type TipoSesion } from '@/features/acceso/hooks/use-sesion'
+import { CTA_POR_SESION } from '../content/textos'
+import { useLanding } from '../model/dialogo'
 
 type Estilo = 'principal' | 'secundario' | 'sol' | 'contorno-claro'
 
-/** Botón secundario sobre fondo añil: borde y texto blancos. */
 const CONTORNO_CLARO =
   'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 font-bold whitespace-nowrap ' +
   'border-2 border-white/80 text-white transition-colors duration-150 hover:bg-white/10'
@@ -17,59 +16,56 @@ function clase(estilo: Estilo, extra = '') {
   return estilo === 'contorno-claro' ? `${CONTORNO_CLARO} ${extra}` : claseBoton(estilo, extra)
 }
 
+function claveCta(tipo: TipoSesion | undefined): keyof typeof CTA_POR_SESION {
+  if (!tipo) return 'sin_sesion'
+  if (tipo === 'cliente' || tipo === 'equipo') return tipo
+  return 'sin_sesion'
+}
+
 export function CrearCuenta({ estilo, className }: { estilo: Estilo; className?: string }) {
-  const { rol } = useLanding()
   const sesion = useSesion()
-  if (sesion?.tipo === 'cliente') {
-    return (
-      <Link href={ENLACES.solicitar} className={clase(estilo, className)}>
-        Pide una limpieza
-      </Link>
-    )
-  }
-  if (sesion?.tipo === 'equipo') {
-    return (
-      <Link href={ENLACES.trabaja} className={clase(estilo, className)}>
-        Trabaja con Fixer
-      </Link>
-    )
-  }
-  if (rol === 'oficio') {
-    return (
-      <Link href={ENLACES.trabaja} className={clase(estilo, className)}>
-        {BOTONES.crearCuenta}
-      </Link>
-    )
-  }
+  const cta = CTA_POR_SESION[claveCta(sesion?.tipo)]
   return (
-    <Link href={ENLACES.ingresarCrear} className={clase(estilo, className)}>
-      {BOTONES.crearCuenta}
+    <Link href={cta.principal.href} className={clase(estilo, className)}>
+      {cta.principal.texto}
     </Link>
   )
 }
 
 export function Ingresar({ estilo, className }: { estilo: Estilo; className?: string }) {
   const sesion = useSesion()
-  const { rol } = useLanding()
-  if (sesion?.tipo === 'cliente') {
+  const { abrirIngresar } = useLanding()
+  const cta = CTA_POR_SESION[claveCta(sesion?.tipo)]
+  const sec = cta.secundario
+
+  if (sec.href) {
     return (
-      <Link href={ENLACES.miHogar} className={clase(estilo, className)}>
-        Mi hogar
+      <Link href={sec.href} className={clase(estilo, className)}>
+        {sec.texto}
       </Link>
     )
   }
-  if (sesion?.tipo === 'equipo') {
-    return (
-      <Link href={ENLACES.panelResumen} className={clase(estilo, className)}>
-        Ir al panel
-      </Link>
-    )
-  }
-  const destino =
-    rol === 'oficio' ? `${ENLACES.ingresar}?equipo=0` : ENLACES.ingresar
+
   return (
-    <Link href={destino} className={clase(estilo, className)}>
-      {BOTONES.ingresar}
+    <button type="button" onClick={() => abrirIngresar()} className={clase(estilo, className)}>
+      {sec.texto}
+    </button>
+  )
+}
+
+/** Enlace discreto en el nav cuando hay sesión de equipo (la landing sigue siendo para clientes). */
+export function EnlaceNavSesion() {
+  const sesion = useSesion()
+  if (!sesion) return null
+  const cta = CTA_POR_SESION[claveCta(sesion.tipo)]
+  const extra = cta.navPanel ?? cta.navProveedor
+  if (!extra) return null
+  return (
+    <Link
+      href={extra.href}
+      className="hidden text-[13px] font-semibold text-mut underline underline-offset-4 hover:text-anil md:inline"
+    >
+      {extra.texto}
     </Link>
   )
 }

@@ -1,13 +1,8 @@
-'use client'
+import Link from 'next/link'
+import { ASI_FUNCIONA, ENLACES, PASOS } from '../content/textos'
 
-import { ASI_FUNCIONA, PASOS } from '../content/textos'
-import { useLanding } from '../model/rol'
-
-/** Cuatro pasos según el rol elegido en el hero. */
+/** Cuatro pasos para quien pide limpieza en casa. */
 export function AsiFunciona() {
-  const { rol, cambiarRol } = useLanding()
-  const pasos = PASOS[rol]
-  const otro = rol === 'cliente' ? 'oficio' : 'cliente'
   return (
     <section id="como-funciona" aria-labelledby="como-titulo" className="py-24 md:py-36">
       <div className="mx-auto max-w-[1200px] px-4 md:px-8">
@@ -15,25 +10,23 @@ export function AsiFunciona() {
           <h2 id="como-titulo" className="text-[clamp(2.25rem,6vw,4.5rem)] text-ink">
             {ASI_FUNCIONA.titulo}
           </h2>
-          <button
-            type="button"
-            onClick={() => cambiarRol(otro)}
+          <Link
+            href={ENLACES.trabaja}
             className="self-start rounded-full py-2 text-left font-bold text-anil underline decoration-anil/30 decoration-2 underline-offset-[6px] hover:decoration-anil md:self-auto"
           >
-            {ASI_FUNCIONA.cambiar[rol]}
-          </button>
+            {ASI_FUNCIONA.enlaceOficio}
+          </Link>
         </div>
 
-        <ol key={rol} className="relative mt-14 grid gap-12 md:mt-20 md:grid-cols-4 md:gap-8" aria-live="polite">
-          {/* Línea que une los pasos, como el trazo del techo */}
+        <ol className="relative mt-14 grid gap-12 md:mt-20 md:grid-cols-4 md:gap-8">
           <span aria-hidden className="absolute top-7 left-7 hidden h-[3px] w-[calc(100%-3.5rem)] rounded-full bg-anil-l md:block" />
           <span aria-hidden className="absolute top-14 bottom-14 left-[27px] w-[3px] rounded-full bg-anil-l md:hidden" />
-          {pasos.map((p, i) => (
+          {PASOS.map((p, i) => (
             <li key={p.titulo} className="relative flex gap-5 md:flex-col md:gap-8">
               <span
                 aria-hidden
                 className={`relative grid h-14 w-14 shrink-0 place-items-center rounded-full font-head text-2xl font-extrabold ${
-                  i === pasos.length - 1 ? 'bg-sol text-ink' : 'bg-anil text-white'
+                  i === PASOS.length - 1 ? 'bg-sol text-ink' : 'bg-anil text-white'
                 }`}
               >
                 {i + 1}

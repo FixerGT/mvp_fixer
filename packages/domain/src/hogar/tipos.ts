@@ -44,21 +44,6 @@ export interface Hogar {
   actualizadaEn: string
 }
 
-/** @deprecated Pantallas Mi hogar pre-D1; distinto de Hogar hasta migrar formularios. */
-export interface Propiedad {
-  id: string
-  clienteId: string
-  alias: string
-  inmueble: import('../solicitud/tipos').InmuebleLegacy
-  metrosCuadrados: number | null
-  municipioId: import('../catalogo/municipios').MunicipioId
-  zona: number | null
-  direccion: string
-  referencias: string
-  creadaEn: string
-  actualizadaEn: string
-}
-
 export type HogarSnapshot = Pick<
   Hogar,
   'tipo' | 'habitaciones' | 'banos' | 'niveles' | 'mascotas'

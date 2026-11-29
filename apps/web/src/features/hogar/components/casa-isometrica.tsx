@@ -15,17 +15,15 @@ import {
 /** Ilustración isométrica parametrizada; SVG plano con colores de marca. */
 export function CasaIsometrica({
   inmueble,
-  metrosCuadrados = null,
   className = '',
   animar = true,
 }: {
   inmueble: Inmueble
-  metrosCuadrados?: number | null
   className?: string
   /** Animación sutil de ventanas; respeta prefers-reduced-motion vía motion-safe. */
   animar?: boolean
 }) {
-  const plan = useMemo(() => planHogar(inmueble, metrosCuadrados), [inmueble, metrosCuadrados])
+  const plan = useMemo(() => planHogar(inmueble), [inmueble])
   const rawId = useId().replace(/[^a-zA-Z0-9-]/g, '')
   const kf = `ventana-${rawId}`
   const hover = animar ? 'motion-safe:transition-transform motion-safe:duration-500 motion-safe:hover:scale-[1.02]' : ''

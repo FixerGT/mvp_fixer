@@ -9,7 +9,8 @@ const securityHeaders = [
   // SAMEORIGIN: el recorrido /demo muestra las pantallas en marcos del mismo sitio.
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+  // camera=(self): el personal escanea con la cámara el QR de llegada que le muestra el cliente.
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
 ]
 

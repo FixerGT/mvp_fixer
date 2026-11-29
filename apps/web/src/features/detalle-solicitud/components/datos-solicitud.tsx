@@ -7,11 +7,13 @@ import {
   nombreMunicipio,
   type Solicitud,
 } from '@fixer/domain'
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { resumenInmueble } from '@/features/equipo/model/presentacion'
 import { IconoEnlaceExterno } from '@/features/panel-shell/components/iconos'
 import { Seccion, claseBotonPanel } from '@/features/panel-shell/components/ui'
 import { nombreServicio, useServicios } from '@/features/panel-shell/hooks/use-panel'
+import { rutaClienteDesdePanel } from '@/features/seguimiento/model/enlaces-demo'
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
@@ -30,16 +32,10 @@ export function DatosSolicitud({ s }: { s: Solicitud }) {
 
   return (
     <div className="space-y-3">
-      <a
-        href={`/s/${s.token}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={claseBotonPanel('fantasma', '-ml-3')}
-      >
+      <Link href={rutaClienteDesdePanel(s.token)} className={claseBotonPanel('fantasma', '-ml-3')}>
         <IconoEnlaceExterno />
         Abrir enlace del cliente
-        <span className="sr-only"> (abre en otra pestaña)</span>
-      </a>
+      </Link>
       <Seccion id="datos" titulo="Datos del servicio">
         <dl className="space-y-1.5">
           <Dato etiqueta="Servicio">{nombreServicio(s.servicioId, servicios)}</Dato>

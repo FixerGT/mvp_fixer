@@ -14,6 +14,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // El botón flotante de Next tapa "Reiniciar demo".
+  devIndicators: false,
   partialPrefetching: true,
   poweredByHeader: false,
   reactStrictMode: true,

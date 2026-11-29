@@ -2,12 +2,13 @@
 
 import { FIXO_CONFIG, enlaceWhatsApp, puede, type Proveedor, type Solicitud } from '@fixer/domain'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { useEnCliente } from '@/shared/lib/repositorio'
 import { claseBoton } from '@/shared/ui/boton'
 import { TarjetaEvaluacion } from '@/features/evaluacion/components/tarjeta-evaluacion'
 import { NO_ENCONTRADA } from '../content/textos'
 import { useAccionCliente, useSeguimiento } from '../hooks/use-seguimiento'
+import { rutaDetallePanel, vieneDelPanel } from '../model/enlaces-demo'
 import { accionPrincipal, mensajeWhatsApp } from '../model/seguimiento'
 import { DialogoCancelar } from './dialogo-cancelar'
 import { EncabezadoEstado } from './encabezado-estado'
@@ -62,9 +63,18 @@ function Detalle({
   const evaluar = useAccionCliente(s)
   const puedeEvaluar = puede(s, 'evaluar', 'cliente', FIXO_CONFIG).ok
   const puedeCancelar = puede(s, 'cancelar', 'cliente', FIXO_CONFIG).ok
+  const desdePanel = vieneDelPanel(useSearchParams().get('desde'))
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pt-6 pb-16 font-ui sm:pt-10">
+      {desdePanel && (
+        <Link
+          href={rutaDetallePanel(s.id)}
+          className="mb-3 inline-flex min-h-11 items-center rounded-control text-[15px] font-semibold text-anil underline underline-offset-4"
+        >
+          ← Volver al panel
+        </Link>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
         <div className="grid min-w-0 gap-4">
           <EncabezadoEstado solicitud={s} nombreServicio={nombreServicio} />

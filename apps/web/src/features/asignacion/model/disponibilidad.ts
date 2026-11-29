@@ -1,4 +1,5 @@
 import { buscarChoque, nombreMunicipio, type Proveedor, type Solicitud } from '@fixer/domain'
+import { municipioSolicitud } from '../../../shared/lib/solicitud-vista'
 
 export type Disponibilidad =
   | { tipo: 'asignado' }
@@ -18,8 +19,8 @@ export function disponibilidad(
 ): Disponibilidad {
   if (s.proveedorId === p.id) return { tipo: 'asignado' }
   if (!p.activo) return { tipo: 'inactivo' }
-  if (!p.municipios.includes(s.municipioId))
-    return { tipo: 'fuera_de_zona', municipio: nombreMunicipio(s.municipioId) }
+  const mun = municipioSolicitud(s)
+  if (!p.municipios.includes(mun)) return { tipo: 'fuera_de_zona', municipio: nombreMunicipio(mun) }
   const choque = buscarChoque(p.id, s.fecha, s.turno, solicitudes, s.id)
   if (choque) return { tipo: 'ocupado', codigo: choque.codigo, solicitudId: choque.id }
   return { tipo: 'disponible' }

@@ -5,9 +5,11 @@ import {
   estimarServicio,
   formatoQ,
   inmuebleHogarSchema,
+  type Hogar,
   type Propiedad,
   type ServicioCatalogo,
 } from '@fixer/domain'
+import { borradorPropiedadAHogar, hogarAPropiedad, type BorradorPropiedad } from '../model/adaptadores'
 import { useRouter } from 'next/navigation'
 import { useId, useMemo, useState } from 'react'
 import { repositorio, useConsulta } from '@/shared/lib/repositorio'
@@ -15,7 +17,7 @@ import { Alerta } from '@/shared/ui/alerta'
 import { Boton } from '@/shared/ui/boton'
 import { CasaIsometrica } from './casa-isometrica'
 
-type Borrador = Omit<Propiedad, 'creadaEn' | 'actualizadaEn'>
+type Borrador = BorradorPropiedad
 
 const vacio = (clienteId: string): Borrador => ({
   id: crypto.randomUUID(),
@@ -35,33 +37,33 @@ export function FormularioPropiedad({
   servicio,
 }: {
   clienteId: string
-  inicial?: Propiedad
+  inicial?: Hogar
   servicio: ServicioCatalogo
 }) {
   const router = useRouter()
   const [datos, setDatos] = useState<Borrador>(() =>
-    inicial
-      ? {
-          id: inicial.id,
-          clienteId: inicial.clienteId,
-          alias: inicial.alias,
-          inmueble: inicial.inmueble,
-          metrosCuadrados: inicial.metrosCuadrados,
-          municipioId: inicial.municipioId,
-          zona: inicial.zona,
-          direccion: inicial.direccion,
-          referencias: inicial.referencias,
-        }
-      : vacio(clienteId),
+    inicial ? hogarAPropiedad(inicial) : vacio(clienteId),
   )
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const idForm = useId()
-  const clientes = useConsulta('clientes-form', (r) => r.listarClientes())
+  const clientes = useConsulta('clientes-form', (r) => r.buscarClientes())
   const nombreCliente = clientes?.find((c) => c.id === clienteId)?.nombre ?? 'Cliente'
 
   const estimacion = useMemo(
-    () => estimarServicio(datos.inmueble, datos.metrosCuadrados, servicio),
+    () =>
+      estimarServicio(
+        {
+          tipo: datos.inmueble.tipo,
+          habitaciones: datos.inmueble.habitaciones,
+          banos: datos.inmueble.banos,
+          niveles: datos.inmueble.niveles,
+          mascotas: datos.inmueble.mascotas,
+          municipioId: datos.municipioId,
+          zona: datos.zona,
+        },
+        servicio,
+      ),
     [datos.inmueble, datos.metrosCuadrados, servicio],
   )
 
@@ -69,15 +71,16 @@ export function FormularioPropiedad({
     e.preventDefault()
     setError(null)
     const ahora = new Date().toISOString()
-    const propiedad: Propiedad = { ...datos, creadaEn: inicial?.creadaEn ?? ahora, actualizadaEn: ahora }
-    const campos = inmuebleHogarSchema.safeParse(propiedad.inmueble)
-    if (!propiedad.alias.trim() || !propiedad.direccion.trim() || !campos.success) {
+    const creadaEn = inicial?.creadaEn ?? ahora
+    const hogar = borradorPropiedadAHogar(datos, { creadaEn, actualizadaEn: ahora })
+    const campos = inmuebleHogarSchema.safeParse(datos.inmueble)
+    if (!hogar.alias.trim() || !hogar.privado.direccion.trim() || !campos.success) {
       setError('Revisa alias, dirección y los datos del inmueble.')
       return
     }
     setEnviando(true)
     const actor = { tipo: 'cliente' as const, id: clienteId, nombre: nombreCliente }
-    const res = await repositorio().guardarPropiedad(propiedad, actor)
+    const res = await repositorio().guardarHogar(hogar, actor)
     setEnviando(false)
     if (!res.ok) {
       setError(res.error.mensaje)

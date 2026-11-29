@@ -60,7 +60,9 @@ export function contarActivas(solicitudes: readonly Solicitud[]): number {
 
 /** "Mixco, zona 4" o "Fraijanes" (sin zona). */
 export function lugarCorto(s: Solicitud): string {
-  return `${nombreMunicipio(s.municipioId)}${s.zona ? `, zona ${s.zona}` : ''}`
+  const mun = s.municipioId !== undefined ? s.municipioId : s.hogarSnapshot.municipioId
+  const zona = s.zona !== undefined ? s.zona : s.hogarSnapshot.zona
+  return `${nombreMunicipio(mun)}${zona ? `, zona ${zona}` : ''}`
 }
 
 /** Primer nombre, para listas donde el espacio es poco: "Rosa Méndez" → "Rosa". */

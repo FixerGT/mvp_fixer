@@ -58,7 +58,7 @@ export function nombreDePila(nombre: string): string {
 }
 
 export function actorCliente(s: Solicitud): Actor {
-  return { tipo: 'cliente', id: 'cliente-web', nombre: s.cliente.nombre }
+  return { tipo: 'cliente', id: 'cliente-web', nombre: s.cliente?.nombre ?? 'Cliente' }
 }
 
 export function mensajeWhatsApp(codigo: string): string {

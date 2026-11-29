@@ -36,13 +36,14 @@ export const ETIQUETA_ENTIDAD: Record<EntidadBitacora, string> = {
   usuario: 'Usuario',
   servicio: 'Servicio',
   postulacion: 'Postulación',
-  propiedad: 'Propiedad',
+  hogar: 'Hogar',
 }
 
 const ETIQUETA_ROL: Record<Actor['tipo'], string> = {
   admin: 'Admin',
   agente: 'Agente',
   cliente: 'Cliente',
+  proveedor: 'Proveedor',
   sistema: 'Sistema',
 }
 
@@ -81,7 +82,7 @@ const ARTICULO: Record<EntidadBitacora, string> = {
   usuario: 'un usuario',
   servicio: 'un servicio del catálogo',
   postulacion: 'una postulación',
-  propiedad: 'una propiedad',
+  hogar: 'un hogar',
 }
 
 /** "Envió una cotización", "Creó la solicitud", "Editó un proveedor". */

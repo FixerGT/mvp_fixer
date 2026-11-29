@@ -21,7 +21,7 @@ export function BotonWhatsApp({
   const mensaje = mensajeWhatsApp(s, { origen, agente: actor.nombre, proveedor })
   return (
     <a
-      href={enlaceWhatsApp(s.cliente.telefono, mensaje)}
+      href={enlaceWhatsApp(s.cliente?.telefono ?? '', mensaje)}
       target="_blank"
       rel="noopener noreferrer"
       title={mensaje}

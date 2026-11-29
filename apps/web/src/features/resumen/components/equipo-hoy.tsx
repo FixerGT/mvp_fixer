@@ -28,7 +28,7 @@ export function EquipoHoy({ grupos, hoy }: { grupos: ServiciosDeProveedora[]; ho
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate">
                           <span className="font-semibold text-anil-d tabular-nums">{s.codigo}</span>
-                          <span> · {primerNombre(s.cliente.nombre)}</span>
+                          <span> · {primerNombre(s.cliente?.nombre ?? 'Cliente')}</span>
                         </span>
                         <EstadoChip estado={s.estado} />
                       </span>

@@ -1,6 +1,5 @@
 import {
   comprobanteActual,
-  llamadaValida,
   puede,
   type FixoConfig,
   type Solicitud,
@@ -12,10 +11,7 @@ export type Paso =
   | 'cotizar'
   | 'verificar_comprobante'
   | 'asignar'
-  | 'iniciar'
-  | 'finalizar'
   | 'registrar_llamada'
-  | 'cerrar'
   /** Lo siguiente depende del cliente: escribirle por WhatsApp. */
   | 'whatsapp'
 
@@ -25,11 +21,7 @@ export function siguientePaso(s: Solicitud, actor: TipoActor, config: FixoConfig
   if (ok('verificar_comprobante')) return 'verificar_comprobante'
   if (s.estado === 'solicitada' && ok('cotizar')) return 'cotizar'
   if (s.estado === 'confirmada' && ok('asignar')) return 'asignar'
-  if (ok('iniciar')) return 'iniciar'
-  if (ok('finalizar')) return 'finalizar'
-  if (s.estado === 'finalizada' && !llamadaValida(s) && ok('registrar_llamada'))
-    return 'registrar_llamada'
-  if (ok('cerrar')) return 'cerrar'
+  if (s.estado === 'finalizada' && ok('registrar_llamada')) return 'registrar_llamada'
   return 'whatsapp'
 }
 
@@ -54,16 +46,10 @@ export function describirPaso(paso: Paso | null, s: Solicitud): string {
       return 'Revisa el comprobante de pago: verifícalo o recházalo con motivo.'
     case 'asignar':
       return 'Asigna a una persona disponible para la fecha y turno.'
-    case 'iniciar':
-      return 'Cuando la persona llegue, marca el servicio como iniciado.'
-    case 'finalizar':
-      return 'Cuando terminen, marca el servicio como finalizado.'
     case 'registrar_llamada':
       return s.llamadaCierre?.resultado === 'no_contesta'
         ? 'El cliente no contestó. Vuelve a llamar y registra el resultado.'
         : 'Llama al cliente y registra cómo le fue.'
-    case 'cerrar':
-      return 'Todo listo: cierra la solicitud.'
     case 'whatsapp': {
       if (s.estado === 'cotizada')
         return 'Esperando que el cliente acepte la cotización. Puedes recordárselo por WhatsApp.'

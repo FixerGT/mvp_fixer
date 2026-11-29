@@ -12,8 +12,8 @@ let instancia: MockRepository | null = null
 
 export function repositorio(): FixerRepository & { reiniciar(): void } {
   instancia ??= new MockRepository({
-    almacen: almacenLocal('fixer-demo-v2'),
-    semilla: () => crearSemilla(new Date()),
+    almacen: almacenLocal('fixer-demo-v3'),
+    semilla: () => crearSemilla(),
   })
   return instancia
 }

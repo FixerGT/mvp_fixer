@@ -165,7 +165,7 @@ export function ListaBandeja({
               key={s.id}
               s={s}
               actual={s.id === seleccionada}
-              servicio={nombreServicio(s.servicioId, servicios)}
+              servicio={nombreServicio(s.servicioId ?? '', servicios)}
               espera={haceCuanto(s.actualizadaEn, ahora)}
               nivel={nivelEspera(s, ahora)}
             />
@@ -195,7 +195,9 @@ function FilaSolicitud({
   espera: string
   nivel: NivelEspera
 }) {
-  const lugar = `${nombreMunicipio(s.municipioId)}${s.zona ? `, zona ${s.zona}` : ''}`
+  const zona = s.zona ?? s.hogarSnapshot.zona
+  const mun = s.municipioId ?? s.hogarSnapshot.municipioId
+  const lugar = `${nombreMunicipio(mun)}${zona ? `, zona ${zona}` : ''}`
   return (
     <li className="border-b border-line">
       <Link
@@ -210,7 +212,7 @@ function FilaSolicitud({
           />
         )}
         <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate font-semibold">{s.cliente.nombre}</span>
+          <span className="truncate font-semibold">{s.cliente?.nombre ?? 'Cliente'}</span>
           <span
             className={`inline-flex shrink-0 items-center gap-1 text-[12px] tabular-nums ${COLOR_ESPERA[nivel]}`}
           >

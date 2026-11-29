@@ -78,6 +78,22 @@ function FormularioCliente({
       telefono,
       correo: correo.trim() ? correo.trim() : null,
       contrasena,
+      primerHogar: {
+        alias: 'Mi hogar',
+        tipo: 'casa',
+        habitaciones: 2,
+        banos: 1,
+        niveles: 1,
+        mascotas: false,
+        ubicacion: { municipioId: 'guatemala', zona: null },
+        privado: {
+          direccion: 'Por completar en Mi hogar',
+          referencias: '',
+          acceso: { tipo: 'directo', instrucciones: '' },
+          coordenadas: null,
+          personasDeConfianza: [],
+        },
+      },
     })
     setEnviando(false)
     if (!r.ok) {

@@ -6,11 +6,12 @@ import {
   type Solicitud,
 } from '@fixer/domain'
 import type { ReactNode } from 'react'
+import { inmuebleVista, municipioSolicitud } from '@/shared/lib/solicitud-vista'
 import { nombreDePila } from '../model/seguimiento'
 import { Tarjeta } from './tarjeta'
 
 function textoInmueble(s: Solicitud): string {
-  const i = s.inmueble
+  const i = inmuebleVista(s)
   const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
   return [
     i.tipo === 'casa' ? 'Casa' : 'Apartamento',
@@ -33,7 +34,8 @@ export function ResumenSolicitud({
   proveedores: Proveedor[] | undefined
 }) {
   const proveedor = s.proveedorId ? proveedores?.find((p) => p.id === s.proveedorId) : undefined
-  const lugar = [nombreMunicipio(s.municipioId), s.zona ? `zona ${s.zona}` : null]
+  const zona = s.zona ?? s.hogarSnapshot.zona
+  const lugar = [nombreMunicipio(municipioSolicitud(s)), zona ? `zona ${zona}` : null]
     .filter(Boolean)
     .join(', ')
 
@@ -49,7 +51,7 @@ export function ResumenSolicitud({
           <span className="block text-sm tabular-nums text-mut">{etiquetaTurno(s.turno)}</span>
         </Fila>
         <Fila termino="Dónde">
-          {s.direccion}
+          {s.direccion ?? ''}
           <span className="block text-sm text-mut">
             {lugar}
             {s.referencias && ` · ${s.referencias}`}

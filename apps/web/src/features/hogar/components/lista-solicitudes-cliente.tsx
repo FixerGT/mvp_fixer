@@ -80,7 +80,7 @@ function FilaSolicitud({ s }: { s: Solicitud }) {
       <p className="text-[13px] text-mut">
         {formatoFechaServicio(s.fecha)} · {turno(s.turno).nombre}
       </p>
-      <p className="text-[13.5px]">{s.direccion}</p>
+      <p className="text-[13.5px]">{s.direccion ?? ''}</p>
       <div className="flex flex-wrap gap-2">
         {puedeAceptar && (
           <Link href={`/s/${s.token}`} className={claseBoton('principal', 'min-h-11 px-4 text-[13px]')}>

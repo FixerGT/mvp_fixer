@@ -36,7 +36,7 @@ export function listarAvisosNotificacion(
       avisos.push({
         id: `sol-cotizar-${s.id}`,
         tipo: 'solicitud',
-        titulo: s.cliente.nombre,
+        titulo: s.cliente?.nombre ?? 'Cliente',
         descripcion: 'Solicitud sin cotizar',
         href: `/panel/solicitud/${s.id}`,
         codigo: s.codigo,
@@ -47,7 +47,7 @@ export function listarAvisosNotificacion(
       avisos.push({
         id: `sol-comp-${s.id}`,
         tipo: 'solicitud',
-        titulo: s.cliente.nombre,
+        titulo: s.cliente?.nombre ?? 'Cliente',
         descripcion: 'Comprobante en revisión',
         href: `/panel/solicitud/${s.id}`,
         codigo: s.codigo,
@@ -57,7 +57,7 @@ export function listarAvisosNotificacion(
       avisos.push({
         id: `sol-hoy-${s.id}`,
         tipo: 'solicitud',
-        titulo: s.cliente.nombre,
+        titulo: s.cliente?.nombre ?? 'Cliente',
         descripcion: 'Servicio hoy',
         href: `/panel/solicitud/${s.id}`,
         codigo: s.codigo,

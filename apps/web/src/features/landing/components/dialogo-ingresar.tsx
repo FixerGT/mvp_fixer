@@ -45,7 +45,7 @@ export function DialogoIngresar() {
     const { repositorio } = await import('@/shared/lib/repositorio')
     const solicitudes = await repositorio().listarSolicitudes({ texto: telefono })
     const reciente = solicitudes
-      .filter((s) => normalizarTelefono(s.cliente.telefono) === telefono)
+      .filter((s) => normalizarTelefono(s.cliente?.telefono ?? '') === telefono)
       .sort((a, b) => b.creadaEn.localeCompare(a.creadaEn))[0]
     if (!reciente) {
       setEstado({ tipo: 'sin-servicios' })

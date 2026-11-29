@@ -8,6 +8,7 @@ export const DETALLE_PASO: Record<Exclude<Estado, 'cancelada'>, string> = {
   asignada: 'Asignamos a tu personal',
   en_curso: 'Están limpiando tu casa',
   finalizada: 'Terminó la limpieza',
+  en_disputa: 'Estamos revisando tu reclamo',
   cerrada: 'Todo en orden',
 }
 
@@ -18,7 +19,8 @@ export const SIGUIENTE_PASO: Record<Estado, string> = {
   confirmada: 'Envía tu comprobante de pago para asignar a tu personal.',
   asignada: 'Tu personal llegará el día y turno que elegiste.',
   en_curso: 'Tu personal está en tu casa.',
-  finalizada: 'Te llamaremos para confirmar que todo quedó bien.',
+  finalizada: 'Confirma que todo quedó bien o cuéntanos si hubo un problema.',
+  en_disputa: 'Nuestro equipo te contactará con una resolución.',
   cerrada: 'Gracias por confiar en Fixer.',
   cancelada: 'Esta solicitud ya no está activa.',
 }

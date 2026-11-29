@@ -13,6 +13,7 @@ import {
 import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
 import { nombreServicio, useServicios } from '@/features/panel-shell/hooks/use-panel'
 import { agendaProveedora } from '@/features/resumen/model/agenda'
+import { inmuebleVista } from '@/shared/lib/solicitud-vista'
 import { lugarCorto, primerNombre } from '@/features/resumen/model/resumen'
 import { useConsulta } from '@/shared/lib/repositorio'
 import { Vacio } from '@/shared/ui/vacio'
@@ -77,7 +78,7 @@ export function AgendaEquipo() {
             proveedor={proveedor}
             solicitudes={solicitudes}
             hoy={hoy}
-            nombreDe={(s) => nombreServicio(s.servicioId, servicios)}
+            nombreDe={(s) => nombreServicio(s.servicioId ?? '', servicios)}
           />
         </>
       )}
@@ -129,12 +130,12 @@ function Dias({
                 </div>
                 <p className="mt-1 font-semibold">{etiquetaTurno(s.turno)}</p>
                 <p className="mt-0.5">
-                  {nombreDe(s)} · {primerNombre(s.cliente.nombre)}
+                  {nombreDe(s)} · {primerNombre(s.cliente?.nombre ?? 'Cliente')}
                 </p>
                 <p className="mt-0.5 text-mut">
-                  {lugarCorto(s)} · {s.direccion}
+                  {lugarCorto(s)} · {s.direccion ?? ''}
                 </p>
-                <p className="mt-0.5 text-mut">{resumenInmueble(s.inmueble)}</p>
+                <p className="mt-0.5 text-mut">{resumenInmueble(inmuebleVista(s))}</p>
                 <div className="mt-3">
                   <BotonWhatsApp s={s} proveedor={proveedor.nombre} principal={false} />
                 </div>

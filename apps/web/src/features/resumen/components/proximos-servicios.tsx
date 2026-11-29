@@ -41,7 +41,7 @@ export function ProximosServicios({
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate">
                       <span className="font-semibold text-anil-d tabular-nums">{s.codigo}</span>
-                      <span> · {s.cliente.nombre}</span>
+                      <span> · {s.cliente?.nombre ?? 'Cliente'}</span>
                     </span>
                     <EstadoChip estado={s.estado} />
                   </span>

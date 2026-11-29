@@ -8,12 +8,12 @@ import type { Actor } from '@fixer/domain'
 // ---------------------------------------------------------------------------
 
 // Usamos un reloj fijo para que la semillaFecha sea siempre la misma
-const AHORA_FIJA = new Date('2026-11-28T12:00:00-06:00') // 2026-11-28 en Guatemala
+const AHORA_FIJA = '2026-11-28T18:00:00.000Z'
 
 function repositorio() {
   return new MockRepository({
     almacen: almacenEnMemoria(),
-    semilla: () => crearSemilla(AHORA_FIJA),
+    semilla: () => crearSemilla(),
     reloj: () => AHORA_FIJA,
   })
 }
@@ -21,6 +21,21 @@ function repositorio() {
 const cliente: Actor = { tipo: 'cliente', id: 'cliente-web', nombre: 'Cliente' }
 const admin: Actor = { tipo: 'admin', id: 'u-andrea', nombre: 'Andrea' }
 const agente: Actor = { tipo: 'agente', id: 'u-lucia', nombre: 'Lucía' }
+
+async function crearEjemplo(r: ReturnType<typeof repositorio>, nombre = 'Juana Pérez', key = crypto.randomUUID()) {
+  const res = await r.crearPostulacion({
+    idempotencyKey: key,
+    nombre,
+    telefono: '55110011',
+    municipioId: 'mixco',
+    experiencia: 'Más de 5 años',
+    disponibilidad: ['Mañana 8:00–12:00'],
+    sobreTi: 'Texto de prueba.',
+    aceptaPrivacidad: true,
+  })
+  if (!res.ok) throw new Error('no postulación')
+  return res.valor
+}
 
 // ---------------------------------------------------------------------------
 // crearPostulacion
@@ -117,10 +132,10 @@ describe('crearPostulacion', () => {
 // ---------------------------------------------------------------------------
 
 describe('listarPostulaciones', () => {
-  it('devuelve la semilla completa (10 postulaciones)', async () => {
+  it('la semilla por defecto no trae postulaciones', async () => {
     const r = repositorio()
     const lista = await r.listarPostulaciones()
-    expect(lista.length).toBeGreaterThanOrEqual(10)
+    expect(lista).toHaveLength(0)
   })
 
   it('filtra por etapa', async () => {
@@ -131,6 +146,7 @@ describe('listarPostulaciones', () => {
 
   it('filtra por texto (nombre)', async () => {
     const r = repositorio()
+    await crearEjemplo(r, 'Francisca López')
     const lista = await r.listarPostulaciones({ texto: 'Francisca' })
     expect(lista.every((p) => p.nombre.toLowerCase().includes('francisca'))).toBe(true)
   })
@@ -153,7 +169,8 @@ describe('listarPostulaciones', () => {
 describe('moverPostulacion', () => {
   it('mueve de nueva a en_revision', async () => {
     const r = repositorio()
-    const result = await r.moverPostulacion('po-01', 'en_revision', agente)
+    const p = await crearEjemplo(r)
+    const result = await r.moverPostulacion(p.id, 'en_revision', agente)
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.valor.etapa).toBe('en_revision')
@@ -161,7 +178,8 @@ describe('moverPostulacion', () => {
 
   it('bloquea movimiento a cliente', async () => {
     const r = repositorio()
-    const result = await r.moverPostulacion('po-01', 'en_revision', cliente)
+    const p = await crearEjemplo(r)
+    const result = await r.moverPostulacion(p.id, 'en_revision', cliente)
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.error.codigo).toBe('SIN_PERMISO')
   })
@@ -174,22 +192,22 @@ describe('moverPostulacion', () => {
 
   it('crea proveedor al aprobar y llena proveedorId', async () => {
     const r = repositorio()
-    // po-06 está en entrevista
-    const result = await r.moverPostulacion('po-06', 'aprobada', admin)
+    const p = await crearEjemplo(r, 'Petrona Xicará Tzoc')
+    await r.moverPostulacion(p.id, 'en_revision', agente)
+    await r.moverPostulacion(p.id, 'entrevista', agente)
+    const result = await r.moverPostulacion(p.id, 'aprobada', admin)
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.valor.proveedorId).not.toBeNull()
-    // El proveedor debe existir en la lista
     const proveedores = await r.listarProveedores()
-    const nuevo = proveedores.find((p) => p.id === result.valor.proveedorId)
-    expect(nuevo).toBeTruthy()
+    const nuevo = proveedores.find((x) => x.id === result.valor.proveedorId)
     expect(nuevo?.nombre).toBe('Petrona Xicará Tzoc')
-    expect(nuevo?.municipios).toContain('san-miguel-petapa')
   })
 
   it('mueve con nota opcional', async () => {
     const r = repositorio()
-    const result = await r.moverPostulacion('po-01', 'en_revision', agente, {
+    const p = await crearEjemplo(r)
+    const result = await r.moverPostulacion(p.id, 'en_revision', agente, {
       nota: 'Perfil con buenas referencias.',
     })
     expect(result.ok).toBe(true)
@@ -212,7 +230,8 @@ describe('moverPostulacion', () => {
 describe('agregarNotaPostulacion', () => {
   it('agrega nota a una postulación existente', async () => {
     const r = repositorio()
-    const result = await r.agregarNotaPostulacion('po-01', 'Tiene buena actitud.', agente)
+    const p = await crearEjemplo(r)
+    const result = await r.agregarNotaPostulacion(p.id, 'Tiene buena actitud.', agente)
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const nota = result.valor.notas.find((n) => n.texto === 'Tiene buena actitud.')

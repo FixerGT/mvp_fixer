@@ -7,18 +7,10 @@ import { useEjecutar } from '@/features/panel-shell/hooks/use-ejecutar'
 import { usePanel } from '@/features/panel-shell/hooks/use-panel'
 import { SECCION_DEL_PASO, describirPaso, type Paso } from '../model/siguiente-paso'
 
-const ACCIONES_ESTADO: Array<{
-  tipo: Extract<TipoAccion, 'iniciar' | 'finalizar' | 'cerrar'>
-  texto: string
-  exito: string
-}> = [
-  { tipo: 'iniciar', texto: 'Iniciar servicio', exito: 'Servicio iniciado.' },
-  {
-    tipo: 'finalizar',
-    texto: 'Marcar finalizado',
-    exito: 'Servicio finalizado. Ahora llama al cliente para cerrar.',
-  },
-  { tipo: 'cerrar', texto: 'Cerrar solicitud', exito: 'Solicitud cerrada.' },
+/** Acciones de operación que el panel puede disparar sin formulario extra (bloque D refina el flujo). */
+const ACCIONES_ESTADO: ReadonlyArray<{ tipo: TipoAccion; texto: string; exito: string }> = [
+  { tipo: 'registrar_llamada', texto: 'Registrar llamada de cierre', exito: 'Llamada registrada.' },
+  { tipo: 'vencer_ventana', texto: 'Cerrar ventana de confirmación', exito: 'Ventana cerrada.' },
 ]
 
 /**
@@ -79,7 +71,14 @@ export function SiguientePaso({ s, paso }: { s: Solicitud; paso: Paso | null }) 
                   aria-describedby={a.permiso.ok ? undefined : ayuda}
                   disabled={ocupado}
                   // Si no se puede, igual se intenta: la regla del negocio responde con el motivo.
-                  onClick={() => ejecutar({ tipo: a.tipo }, a.exito)}
+                  onClick={() =>
+                    ejecutar(
+                      a.tipo === 'registrar_llamada'
+                        ? { tipo: 'registrar_llamada', resultado: 'conforme', nota: '' }
+                        : { tipo: 'vencer_ventana' },
+                      a.exito,
+                    )
+                  }
                 >
                   {a.texto}
                 </BotonPanel>

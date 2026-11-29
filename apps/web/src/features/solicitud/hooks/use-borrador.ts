@@ -57,6 +57,8 @@ export function useBorrador() {
 
   useEffect(() => {
     const guardado = leer(clave)
+    // Al cambiar de cuenta recargamos el borrador guardado.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sincroniza con la clave de storage al cambiar sesión
     setEstado(guardado ?? nuevo())
   }, [clave])
 

@@ -63,18 +63,15 @@ export function fechaMinima(hoy: string): string {
 }
 
 /** Lo que se manda al repositorio. La zona solo aplica si el municipio tiene zonas. */
-export function aEntrada(b: Borrador, idempotencyKey: string): NuevaSolicitudInput {
+/** Transición hasta D3: convierte el borrador viejo al contrato nuevo. */
+export function aEntrada(b: Borrador, idempotencyKey: string, hogarId = ''): NuevaSolicitudInput {
   return {
     idempotencyKey,
-    servicioId: b.servicioId,
-    municipioId: b.municipioId as NuevaSolicitudInput['municipioId'],
-    zona: municipioTieneZonas(b.municipioId) ? b.zona : null,
-    direccion: b.direccion,
-    referencias: b.referencias,
-    inmueble: b.inmueble,
+    hogarId,
+    items: b.servicioId ? [{ servicioId: b.servicioId, cantidad: 1 }] : [],
     fecha: b.fecha,
     turno: b.turno as NuevaSolicitudInput['turno'],
-    cliente: { nombre: b.nombre, telefono: b.telefono },
+    metodoPago: 'transferencia',
     aceptaPrivacidad: b.aceptaPrivacidad as true,
   }
 }

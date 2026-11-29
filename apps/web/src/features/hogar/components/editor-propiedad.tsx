@@ -36,7 +36,7 @@ export function EditorPropiedadExistente() {
   const sesion = useSesion()
   const clienteId = sesion?.tipo === 'cliente' ? sesion.id : null
   const propiedad = useConsulta(`propiedad:${id}`, (r) =>
-    (clienteId ? r.listarPropiedades(clienteId) : Promise.resolve([])).then((lista) =>
+    (clienteId ? r.listarHogares(clienteId) : Promise.resolve([])).then((lista) =>
       lista.find((p) => p.id === id) ?? null,
     ),
   )

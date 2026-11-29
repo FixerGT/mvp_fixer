@@ -8,18 +8,32 @@ const prov = (id: string, municipios: Proveedor['municipios'], activo = true): P
   telefono: '55550000',
   municipios,
   activo,
+  foto: null,
+  identidadVerificadaEn: null,
+  reclamosPerdidos: 0,
 })
-const sol = (id: string, extra: Partial<Solicitud> = {}) =>
-  ({
+const sol = (id: string, extra: Partial<Solicitud> & { municipioId?: Solicitud['municipioId'] } = {}) => {
+  const municipioId = extra.municipioId ?? 'mixco'
+  return {
     id,
     codigo: `FX-${id}`,
     estado: 'confirmada',
-    municipioId: 'mixco',
+    municipioId,
+    hogarSnapshot: {
+      tipo: 'casa',
+      habitaciones: 2,
+      banos: 1,
+      niveles: 1,
+      mascotas: false,
+      municipioId,
+      zona: null,
+    },
     fecha: '2026-11-29',
     turno: 'manana',
     proveedorId: null,
     ...extra,
-  }) as Solicitud
+  } as Solicitud
+}
 
 const s = sol('6')
 const otra = sol('4', { estado: 'asignada', proveedorId: 'rosa', municipioId: 'villa-nueva' })

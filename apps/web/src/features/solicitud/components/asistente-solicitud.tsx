@@ -149,7 +149,8 @@ function Asistente() {
     setEnviando(true)
     setErrorEnvio(null)
     // Misma clave en cada intento: si se repite el envío, el repositorio devuelve la misma solicitud.
-    const r = await repositorio().crearSolicitud(aEntrada(f.borrador, f.idempotencyKey))
+    const actor = { tipo: 'cliente' as const, id: sesion?.id ?? 'cliente-web', nombre: 'Cliente' }
+    const r = await repositorio().crearSolicitud(aEntrada(f.borrador, f.idempotencyKey), actor)
     setEnviando(false)
     if (r.ok) {
       f.marcarEnviada({ codigo: r.valor.codigo, token: r.valor.token })

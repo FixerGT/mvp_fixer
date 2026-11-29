@@ -6,6 +6,7 @@ import { IconoAtras } from '@/features/panel-shell/components/iconos'
 import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
 import { EstadoChip } from '@/features/panel-shell/components/ui'
 import { BotonWhatsApp } from '@/features/whatsapp/components/boton-whatsapp'
+import { clienteVista } from '@/shared/lib/solicitud-vista'
 
 export function Encabezado({
   s,
@@ -16,6 +17,7 @@ export function Encabezado({
   proveedor: string | null
   whatsappPrincipal: boolean
 }) {
+  const cliente = clienteVista(s)
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-white px-4 py-3 lg:px-5">
       <Link
@@ -29,15 +31,15 @@ export function Encabezado({
         <div className="min-w-0">
           <TipoRegistro tipo="solicitud" codigo={s.codigo} className="mb-1" />
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-ui text-[18px] font-semibold tracking-normal">{s.cliente.nombre}</h1>
+            <h1 className="font-ui text-[18px] font-semibold tracking-normal">{cliente.nombre}</h1>
             <EstadoChip estado={s.estado} />
           </div>
           <p className="truncate text-mut">
             <a
-              href={`tel:+502${normalizarTelefono(s.cliente.telefono)}`}
+              href={`tel:+502${normalizarTelefono(cliente.telefono)}`}
               className="text-mut tabular-nums underline-offset-2 hover:text-anil hover:underline"
             >
-              {formatoTelefono(s.cliente.telefono)}
+              {formatoTelefono(cliente.telefono)}
             </a>
           </p>
         </div>

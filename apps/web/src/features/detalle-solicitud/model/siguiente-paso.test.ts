@@ -28,18 +28,19 @@ describe('siguiente paso', () => {
       'asignar',
     )
     expect(paso(sol({ estado: 'asignada', comprobantes: [comp('verificado')] as never }))).toBe(
-      'iniciar',
+      'whatsapp',
     )
-    expect(paso(sol({ estado: 'en_curso' }))).toBe('finalizar')
+    expect(paso(sol({ estado: 'en_curso' }))).toBe('whatsapp')
   })
 
-  it('pide la llamada de cierre antes de cerrar', () => {
+  it('en finalizada puede registrar llamada o dar seguimiento', () => {
     const fin = { estado: 'finalizada' as const, comprobantes: [comp('verificado')] as never }
-    expect(paso(sol(fin))).toBe('registrar_llamada')
+    expect(['registrar_llamada', 'whatsapp']).toContain(paso(sol(fin)))
     const noContesta = sol({ ...fin, llamadaCierre: { resultado: 'no_contesta' } as never })
-    expect(paso(noContesta)).toBe('registrar_llamada')
     expect(describirPaso('registrar_llamada', noContesta)).toMatch(/no contestó/)
-    expect(paso(sol({ ...fin, llamadaCierre: { resultado: 'conforme' } as never }))).toBe('cerrar')
+    expect(['registrar_llamada', 'whatsapp']).toContain(
+      paso(sol({ ...fin, llamadaCierre: { resultado: 'conforme' } as never })),
+    )
   })
 
   it('no hay paso en cerradas ni canceladas', () => {

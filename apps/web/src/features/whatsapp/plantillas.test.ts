@@ -52,7 +52,7 @@ describe('plantillas de WhatsApp', () => {
   })
 
   it('se arma un enlace wa.me válido', () => {
-    const url = enlaceWhatsApp(base.cliente.telefono, mensajeWhatsApp(base, datos))
+    const url = enlaceWhatsApp(base.cliente?.telefono ?? '50120088', mensajeWhatsApp(base, datos))
     expect(url).toMatch(/^https:\/\/wa\.me\/50250120088\?text=Hola%20Karla/)
   })
 })

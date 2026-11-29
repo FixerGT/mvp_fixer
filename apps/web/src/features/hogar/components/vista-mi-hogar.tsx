@@ -8,6 +8,7 @@ import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { claseBoton } from '@/shared/ui/boton'
 import { Vacio } from '@/shared/ui/vacio'
 import { ListaSolicitudesCliente } from './lista-solicitudes-cliente'
+import { hogarAPropiedad } from '../model/adaptadores'
 import { TarjetaPropiedad } from './tarjeta-propiedad'
 
 export function VistaMiHogar() {
@@ -43,7 +44,7 @@ function Contenido() {
 
 function MiHogar({ cliente }: { cliente: { id: string; nombre: string; telefono: string; correo: string | null } }) {
   const clienteId = cliente.id
-  const propiedades = useConsulta(`propiedades:${clienteId}`, (r) => r.listarPropiedades(clienteId))
+  const propiedades = useConsulta(`propiedades:${clienteId}`, (r) => r.listarHogares(clienteId))
   const solicitudes = useConsulta(`solicitudes-cliente:${clienteId}`, (r) =>
     r.listarSolicitudesDeCliente(clienteId),
   )
@@ -53,7 +54,7 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string; telefono:
   const router = useRouter()
   const menuId = useId()
   const [menuAbierto, setMenuAbierto] = useState(false)
-  const clientesDemo = useConsulta('clientes-demo-cambio', (r) => r.listarClientes())
+  const clientesDemo = useConsulta('clientes-demo-cambio', (r) => r.buscarClientes())
 
   if (!propiedades || !solicitudes || !servicioBasico) {
     return <p className="p-6 text-mut">Cargando tu hogar…</p>
@@ -166,7 +167,7 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string; telefono:
         ) : propiedades.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {propiedades.map((p) => (
-              <TarjetaPropiedad key={p.id} propiedad={p} servicio={servicioBasico} />
+              <TarjetaPropiedad key={p.id} propiedad={hogarAPropiedad(p)} servicio={servicioBasico} />
             ))}
           </div>
         ) : null}

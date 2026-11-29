@@ -14,6 +14,7 @@ import { IconoEnlaceExterno } from '@/features/panel-shell/components/iconos'
 import { Seccion, claseBotonPanel } from '@/features/panel-shell/components/ui'
 import { nombreServicio, useServicios } from '@/features/panel-shell/hooks/use-panel'
 import { rutaClienteDesdePanel } from '@/features/seguimiento/model/enlaces-demo'
+import { inmuebleVista, municipioSolicitud } from '@/shared/lib/solicitud-vista'
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
@@ -28,7 +29,8 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode })
 
 export function DatosSolicitud({ s }: { s: Solicitud }) {
   const servicios = useServicios()
-  const i = s.inmueble
+  const i = inmuebleVista(s)
+  const zona = s.zona ?? s.hogarSnapshot.zona
 
   return (
     <div className="space-y-3">
@@ -38,18 +40,18 @@ export function DatosSolicitud({ s }: { s: Solicitud }) {
       </Link>
       <Seccion id="datos" titulo="Datos del servicio">
         <dl className="space-y-1.5">
-          <Dato etiqueta="Servicio">{nombreServicio(s.servicioId, servicios)}</Dato>
+          <Dato etiqueta="Servicio">{nombreServicio(s.servicioId ?? '', servicios)}</Dato>
           <Dato etiqueta="Cuándo">
             {mayuscula(formatoFechaServicio(s.fecha))}
             <br />
             <span className="text-mut">{etiquetaTurno(s.turno)}</span>
           </Dato>
           <Dato etiqueta="Dónde">
-            {s.direccion}
+            {s.direccion ?? ''}
             <br />
             <span className="text-mut">
-              {nombreMunicipio(s.municipioId)}
-              {s.zona ? `, zona ${s.zona}` : ''}
+              {nombreMunicipio(municipioSolicitud(s))}
+              {zona ? `, zona ${zona}` : ''}
             </span>
           </Dato>
           {s.referencias && <Dato etiqueta="Referencias">{s.referencias}</Dato>}

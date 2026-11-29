@@ -14,10 +14,21 @@ export function direccionCorta(p: Propiedad): string {
 
 export function textoEstimacion(
   inmueble: Inmueble,
-  metros: number | null,
+  _metros: number | null,
   servicio: ServicioCatalogo,
 ): { lineaHoras: string; lineaPrecio: string } {
-  const e = estimarServicio(inmueble, metros, servicio)
+  const e = estimarServicio(
+    {
+      tipo: inmueble.tipo,
+      habitaciones: inmueble.habitaciones,
+      banos: inmueble.banos,
+      niveles: inmueble.niveles,
+      mascotas: inmueble.mascotas,
+      municipioId: 'guatemala',
+      zona: null,
+    },
+    servicio,
+  )
   const lineaHoras = `${e.horas.min}–${e.horas.max} h · ${e.personas} ${e.personas === 1 ? 'persona' : 'personas'}`
   const lineaPrecio = e.montoDesdeCentavos != null ? `Desde ${formatoQ(e.montoDesdeCentavos)}` : 'Precio por confirmar con FIXER'
   return { lineaHoras, lineaPrecio }

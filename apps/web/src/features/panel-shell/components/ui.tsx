@@ -108,6 +108,7 @@ export const COLOR_ESTADO: Record<Estado, string> = {
   asignada: 'bg-white text-anil ring-1 ring-anil ring-inset',
   en_curso: 'bg-anil text-white',
   finalizada: 'bg-coral-l text-coral-d',
+  en_disputa: 'bg-coral text-white',
   cerrada: 'bg-ok-l text-ok',
   cancelada: 'bg-soft text-mut',
 }

@@ -272,6 +272,9 @@ function FormularioProveedor({
       telefono: normalizarTelefono(telefono),
       municipios,
       activo,
+      foto: proveedor?.foto ?? null,
+      identidadVerificadaEn: proveedor?.identidadVerificadaEn ?? null,
+      reclamosPerdidos: proveedor?.reclamosPerdidos ?? 0,
     }
     const ok = await guardar(
       (r, a) => r.guardarProveedor(p, a),

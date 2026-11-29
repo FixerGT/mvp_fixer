@@ -1,5 +1,5 @@
 import type { ServicioCatalogo } from '../catalogo/servicios'
-import type { Inmueble } from '../solicitud/tipos'
+import type { HogarSnapshot } from './tipos'
 
 export type TamanoEstimado = 'pequeno' | 'mediano' | 'grande'
 
@@ -29,18 +29,13 @@ const FACTOR_TAMANO_PRECIO: Record<TamanoEstimado, number> = {
   grande: 1.75,
 }
 
-function puntajeInmueble(inmueble: Inmueble, metrosCuadrados: number | null): number {
+function puntajeHogar(h: HogarSnapshot): number {
   let p =
-    inmueble.habitaciones * 2 +
-    inmueble.banos * 1.5 +
-    Math.max(0, inmueble.niveles - 1) * 2 +
-    (inmueble.tipo === 'apartamento' ? 0 : 1)
-  if (metrosCuadrados) {
-    if (metrosCuadrados >= 180) p += 4
-    else if (metrosCuadrados >= 120) p += 2.5
-    else if (metrosCuadrados >= 80) p += 1
-  }
-  if (inmueble.mascotas) p += 0.75
+    h.habitaciones * 2 +
+    h.banos * 1.5 +
+    Math.max(0, h.niveles - 1) * 2 +
+    (h.tipo === 'apartamento' ? 0 : 1)
+  if (h.mascotas) p += 0.75
   return p
 }
 
@@ -61,25 +56,21 @@ function horasBase(tamano: TamanoEstimado): { min: number; max: number } {
   }
 }
 
-function factores(
-  inmueble: Inmueble,
-  metrosCuadrados: number | null,
-  servicio: ServicioCatalogo,
-): FactorEstimacion[] {
+function factores(h: HogarSnapshot, servicio: ServicioCatalogo): FactorEstimacion[] {
   const f: FactorEstimacion[] = []
-  if (inmueble.habitaciones >= 4) {
-    f.push({ concepto: `${inmueble.habitaciones} habitaciones`, efecto: 'Más tiempo en cuartos y closets' })
+  if (h.habitaciones >= 4) {
+    f.push({
+      concepto: `${h.habitaciones} habitaciones`,
+      efecto: 'Más tiempo en cuartos y closets',
+    })
   }
-  if (inmueble.banos >= 2) {
-    f.push({ concepto: `${inmueble.banos} baños`, efecto: 'Baños adicionales' })
+  if (h.banos >= 2) {
+    f.push({ concepto: `${h.banos} baños`, efecto: 'Baños adicionales' })
   }
-  if (inmueble.niveles >= 2) {
-    f.push({ concepto: `${inmueble.niveles} niveles`, efecto: 'Escaleras y otra planta' })
+  if (h.niveles >= 2) {
+    f.push({ concepto: `${h.niveles} niveles`, efecto: 'Escaleras y otra planta' })
   }
-  if (metrosCuadrados && metrosCuadrados >= 120) {
-    f.push({ concepto: `${metrosCuadrados} m²`, efecto: 'Superficie amplia' })
-  }
-  if (inmueble.mascotas) {
+  if (h.mascotas) {
     f.push({ concepto: 'Mascotas', efecto: 'Pelos y áreas extra' })
   }
   const mult = MULT_SERVICIO[servicio.id] ?? 1.1
@@ -90,15 +81,11 @@ function factores(
 }
 
 /**
- * Estima tamaño, horas, personas y un monto "desde" a partir de la propiedad.
+ * Estima tamaño, horas, personas y un monto "desde" a partir del hogar.
  * Si el servicio no tiene precio confirmado, `montoDesdeCentavos` es null.
  */
-export function estimarServicio(
-  inmueble: Inmueble,
-  metrosCuadrados: number | null,
-  servicio: ServicioCatalogo,
-): ResultadoEstimacion {
-  const puntaje = puntajeInmueble(inmueble, metrosCuadrados)
+export function estimarServicio(hogar: HogarSnapshot, servicio: ServicioCatalogo): ResultadoEstimacion {
+  const puntaje = puntajeHogar(hogar)
   const tamano = tamanoDesdePuntaje(puntaje)
   const mult = MULT_SERVICIO[servicio.id] ?? 1.1
   const base = horasBase(tamano)
@@ -108,9 +95,7 @@ export function estimarServicio(
 
   let montoDesdeCentavos: number | null = null
   if (servicio.precioDesdeCentavos != null) {
-    montoDesdeCentavos = Math.round(
-      servicio.precioDesdeCentavos * FACTOR_TAMANO_PRECIO[tamano] * mult,
-    )
+    montoDesdeCentavos = Math.round(servicio.precioDesdeCentavos * FACTOR_TAMANO_PRECIO[tamano] * mult)
   }
 
   return {
@@ -118,6 +103,6 @@ export function estimarServicio(
     horas: { min: minH, max: maxH },
     personas,
     montoDesdeCentavos,
-    factores: factores(inmueble, metrosCuadrados, servicio),
+    factores: factores(hogar, servicio),
   }
 }

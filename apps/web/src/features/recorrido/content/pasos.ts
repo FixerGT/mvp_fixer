@@ -1,101 +1,207 @@
-export interface PasoRecorrido {
-  elemento: string
-  titulo: string
-  descripcion: string
-  /** Si el ancla está en otra ruta del panel, navega antes de resaltar. */
-  ruta?: string
-}
+import { ETIQUETA_ETAPA, ETIQUETA_ESTADO } from '@fixer/domain'
+import type { PasoRecorrido } from '../model/tipos'
 
+export type { PasoRecorrido } from '../model/tipos'
+
+const FLUJO_SOLICITUD = [
+  ETIQUETA_ESTADO.solicitada,
+  ETIQUETA_ESTADO.asignada,
+  ETIQUETA_ESTADO.en_curso,
+  ETIQUETA_ESTADO.finalizada,
+].join(' → ')
+
+const FLUJO_POSTULACION = [
+  ETIQUETA_ETAPA.nueva,
+  ETIQUETA_ETAPA.en_revision,
+  ETIQUETA_ETAPA.entrevista,
+  ETIQUETA_ETAPA.aprobada,
+].join(' → ')
+
+/** Recorrido completo del panel en L (orden fijo). */
 export const PASOS_RECORRIDO: PasoRecorrido[] = [
   {
-    elemento: '[data-tour="navegacion"]',
-    titulo: 'Navegación',
-    descripcion: 'Aquí cambias de sección: resumen, bandeja, proveedoras y más.',
-  },
-  {
-    elemento: '[data-tour="resumen"]',
-    titulo: 'Resumen',
-    descripcion: 'Vistazo del día: cuántas solicitudes hay y qué sigue.',
-    ruta: '/panel/resumen',
-  },
-  {
-    elemento: '[data-tour="bandeja"]',
-    titulo: 'Bandeja y filtros',
-    descripcion: 'Lista por antigüedad, con búsqueda y filtros de estado o fecha.',
+    id: 'bienvenida',
+    familia: 'bienvenida',
+    titulo: 'Te damos la bienvenida',
+    descripcion:
+      'Este recorrido te muestra dónde está cada cosa en Fixer. Puedes saltarlo cuando quieras y volverlo a ver desde el signo ? o desde Ayuda.',
+    sinAncla: true,
     ruta: '/panel',
   },
   {
-    // En la bandeja sin selección se resalta la primera fila; en el detalle, la solicitud abierta.
-    elemento: '[data-tour="solicitud"], [data-tour="bandeja"] li',
-    titulo: 'Una solicitud',
-    descripcion: 'Cotiza, confirma pago, asigna y cierra desde el detalle.',
+    id: 'grupo-clientes',
+    familia: 'nav',
+    titulo: 'Solicitudes de clientes',
+    descripcion:
+      'Aquí entras a la bandeja de solicitudes: código FX-, casita en añil y el trabajo del día con tus clientes.',
+    ancla: '[data-tour="grupo-clientes"]',
+    anclaMovil: '[data-tour="nav-solicitudes-movil"]',
+    omitirEnMovil: false,
     ruta: '/panel',
   },
   {
-    elemento: '[data-tour="postulaciones"]',
-    titulo: 'Postulaciones',
-    descripcion: 'Revisa quién quiere trabajar contigo y muévelas por etapa.',
+    id: 'grupo-proveedores',
+    familia: 'nav',
+    titulo: 'Postulaciones y equipo',
+    descripcion:
+      'Personas que quieren unirse a Fixer: referencia PO- y acento sol. También llegas a la lista de proveedoras activas.',
+    ancla: '[data-tour="grupo-proveedores"]',
+    anclaMovil: '[data-tour="nav-postulaciones-movil"]',
+    ruta: '/panel',
+  },
+  {
+    id: 'grupo-general',
+    familia: 'nav',
+    titulo: 'Resumen, bitácora y más',
+    descripcion: 'Resumen del día, bitácora, ajustes (si eres admin) y ayuda del equipo.',
+    ancla: '[data-tour="grupo-general"]',
+    anclaMovil: '[data-tour="nav-mas-movil"]',
+    omitirEnMovil: false,
+    ruta: '/panel',
+  },
+  {
+    id: 'barra-superior',
+    familia: 'barra',
+    titulo: 'Barra superior',
+    descripcion: 'Título de la sección, migas en escritorio y accesos rápidos a la derecha.',
+    ancla: '[data-tour="barra-superior"]',
+    ruta: '/panel',
+  },
+  {
+    id: 'buscador',
+    familia: 'barra',
+    titulo: 'Buscador',
+    descripcion: 'Ctrl o ⌘ K abre la paleta: solicitudes, personas y enlaces de ayuda.',
+    ancla: '[data-tour="buscador"]',
+    ruta: '/panel',
+  },
+  {
+    id: 'notificaciones',
+    familia: 'barra',
+    titulo: 'Notificaciones',
+    descripcion: 'Avisos de cotizaciones, pagos y cambios que te conviene revisar.',
+    ancla: '[data-tour="notificaciones"]',
+    ruta: '/panel',
+  },
+  {
+    id: 'menu-usuario',
+    familia: 'barra',
+    titulo: 'Tu cuenta',
+    descripcion: 'Modo demo: cambia de rol con “ver como…”, reinicia la demo o cierra sesión.',
+    ancla: '[data-tour="menu-usuario"]',
+    ruta: '/panel',
+  },
+  {
+    id: 'boton-recorrido',
+    familia: 'barra',
+    titulo: 'Volver a este recorrido',
+    descripcion: 'El signo ? siempre está aquí para repetir la guía.',
+    ancla: '[data-tour="boton-recorrido"]',
+    ruta: '/panel',
+  },
+  {
+    id: 'lista-solicitudes',
+    familia: 'solicitud',
+    titulo: 'Lista de solicitudes',
+    descripcion: 'Filtra y abre una fila. Cada código FX- identifica el servicio.',
+    ancla: '[data-tour="lista-solicitudes"]',
+    anclaMovil: '[data-tour="lista-solicitudes"]',
+    ruta: '/panel',
+  },
+  {
+    id: 'detalle-solicitud',
+    familia: 'solicitud',
+    titulo: 'Detalle y estados',
+    descripcion: `Desde aquí cotizas, confirmas y cierras. El flujo va: ${FLUJO_SOLICITUD}.`,
+    ancla: '[data-tour="detalle-solicitud"]',
+    ruta: '/panel',
+  },
+  {
+    id: 'etapas-postulacion',
+    familia: 'postulacion',
+    titulo: 'Etapas de postulación',
+    descripcion: `Cada persona avanza: ${FLUJO_POSTULACION}. Las rechazadas quedan aparte.`,
+    ancla: '[data-tour="etapas-postulacion"]',
+    acento: 'sol',
     ruta: '/panel/postulaciones',
   },
   {
-    elemento: '[data-tour="proveedores"]',
-    titulo: 'Proveedores',
-    descripcion: 'Tu equipo activo y los municipios que cubre cada una.',
+    id: 'lista-postulaciones',
+    familia: 'postulacion',
+    titulo: 'Lista por etapa',
+    descripcion: 'Filtra por nombre o municipio y abre una referencia PO-.',
+    ancla: '[data-tour="lista-postulaciones"]',
+    acento: 'sol',
+    ruta: '/panel/postulaciones',
+  },
+  {
+    id: 'detalle-postulacion',
+    familia: 'postulacion',
+    titulo: 'Detalle de la postulación',
+    descripcion: 'Notas, CV simulado y acciones para mover de etapa o aprobar.',
+    ancla: '[data-tour="detalle-postulacion"]',
+    acento: 'sol',
+    ruta: '/panel/postulaciones',
+  },
+  {
+    id: 'proveedores',
+    familia: 'seccion',
+    titulo: 'Proveedores activos',
+    descripcion: 'Quién está en campo, municipios y contacto.',
+    ancla: '[data-tour="proveedores"]',
+    anclaMovil: '[data-tour="nav-proveedores-movil"]',
     ruta: '/panel/proveedores',
   },
   {
-    elemento: '[data-tour="agenda"]',
+    id: 'agenda',
+    familia: 'seccion',
     titulo: 'Agenda',
-    descripcion: 'Quién tiene servicio hoy y en los próximos días.',
+    descripcion: 'Servicios de hoy y los próximos días, por proveedora.',
+    ancla: '[data-tour="agenda"]',
+    anclaMovil: '[data-tour="nav-agenda-movil"]',
     ruta: '/panel/equipo',
   },
   {
-    elemento: '[data-tour="buscador"]',
-    titulo: 'Buscador',
-    descripcion: 'Ctrl o ⌘ K abre la búsqueda rápida en solicitudes, personas y ayuda.',
+    id: 'resumen',
+    familia: 'seccion',
+    titulo: 'Resumen',
+    descripcion: 'Conteos por estado, equipo hoy y lo que necesita tu atención.',
+    ancla: '[data-tour="resumen"]',
+    ruta: '/panel/resumen',
   },
   {
-    elemento: '[data-tour="ayuda"]',
+    id: 'ayuda',
+    familia: 'seccion',
     titulo: 'Ayuda',
-    descripcion: 'Preguntas frecuentes y volver a ver este recorrido cuando quieras.',
+    descripcion: 'Preguntas frecuentes y el botón para ver este recorrido otra vez.',
+    ancla: '[data-tour="ayuda-contenido"]',
+    ruta: '/panel/ayuda',
+  },
+  {
+    id: 'mi-hogar-propiedades',
+    familia: 'hogar',
+    titulo: 'Propiedades del cliente',
+    descripcion: 'Así ve Gabriela (demo) sus casas y apartamentos guardados.',
+    ancla: '[data-tour="mi-hogar-propiedades"]',
+    ruta: '/mi-hogar',
+    requiereSesionCliente: true,
+  },
+  {
+    id: 'mi-hogar-solicitudes',
+    familia: 'hogar',
+    titulo: 'Solicitudes en Mi hogar',
+    descripcion: 'Historial y estado de cada pedido desde el teléfono del cliente.',
+    ancla: '[data-tour="mi-hogar-solicitudes"]',
+    ruta: '/mi-hogar',
+    requiereSesionCliente: true,
+  },
+  {
+    id: 'mi-hogar-nueva',
+    familia: 'hogar',
+    titulo: 'Pedir una limpieza',
+    descripcion: 'El botón principal para nueva solicitud, con precios “desde” de ejemplo.',
+    ancla: '[data-tour="mi-hogar-nueva"]',
+    ruta: '/mi-hogar',
+    requiereSesionCliente: true,
   },
 ]
-
-/** Pasos que aplican solo en una ruta concreta (tour por página). */
-export const PASOS_POR_RUTA: Partial<Record<string, PasoRecorrido[]>> = {
-  '/panel/resumen': PASOS_RECORRIDO.filter((p) => p.elemento.includes('resumen')),
-  '/panel': PASOS_RECORRIDO.filter((p) => p.elemento.includes('bandeja') || p.elemento.includes('solicitud')),
-  '/panel/proveedores': PASOS_RECORRIDO.filter((p) => p.elemento.includes('proveedores')),
-  '/panel/equipo': PASOS_RECORRIDO.filter((p) => p.elemento.includes('agenda')),
-  '/panel/postulaciones': PASOS_RECORRIDO.filter((p) => p.elemento.includes('postulaciones')),
-}
-
-const CLAVES_PANEL = [
-  '/panel/postulaciones',
-  '/panel/proveedores',
-  '/panel/equipo',
-  '/panel/resumen',
-  '/panel/ayuda',
-] as const
-
-/** Resuelve la clave de pasos según la ruta actual del panel. */
-export function claveRutaPanel(pathname: string): keyof typeof PASOS_POR_RUTA {
-  for (const clave of CLAVES_PANEL) {
-    if (pathname === clave || pathname.startsWith(`${clave}/`)) return clave
-  }
-  return '/panel'
-}
-
-/** Primera visita: navegación lateral + pasos de la página actual, sin cambiar de ruta. */
-export function pasosRecorridoInicial(pathname: string): PasoRecorrido[] {
-  const nav = PASOS_RECORRIDO[0]!
-  const porRuta = PASOS_POR_RUTA[claveRutaPanel(pathname)] ?? []
-  const vistos = new Set<string>()
-  const resultado: PasoRecorrido[] = []
-  for (const paso of [nav, ...porRuta]) {
-    if (vistos.has(paso.elemento)) continue
-    vistos.add(paso.elemento)
-    resultado.push({ elemento: paso.elemento, titulo: paso.titulo, descripcion: paso.descripcion })
-  }
-  return resultado
-}

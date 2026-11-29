@@ -42,6 +42,11 @@ export function Pie() {
               {PIE.privacidad}
             </Link>
           </li>
+          <li>
+            <Link href="/demo" className="rounded text-ink hover:text-anil">
+              Así funciona Fixer
+            </Link>
+          </li>
         </ul>
       </div>
     </footer>

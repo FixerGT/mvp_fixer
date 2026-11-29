@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react'
 
-export type TipoSesion = 'cliente' | 'equipo'
+export type TipoSesion = 'cliente' | 'equipo' | 'proveedor'
 
 export interface SesionFixer {
   tipo: TipoSesion
@@ -23,7 +23,7 @@ function parsear(crudo: string | null): SesionFixer | null {
   if (!crudo) return null
   try {
     const o = JSON.parse(crudo) as SesionFixer
-    if (o.tipo !== 'cliente' && o.tipo !== 'equipo') return null
+    if (o.tipo !== 'cliente' && o.tipo !== 'equipo' && o.tipo !== 'proveedor') return null
     if (typeof o.id !== 'string' || !o.id) return null
     return o
   } catch {

@@ -44,10 +44,9 @@ export function TuSolicitud({
     zona: hogar.ubicacion.zona,
   }
   const r = resumen(borrador.items, servicios, snap)
-  const lineas = r.lineas.length + (hogar ? 1 : 0)
 
   const contenido = (
-    <Seccion className="p-6" titulo="Tu solicitud">
+    <Seccion className="p-6" titulo="Tu solicitud" id={`tu-solicitud-paso-${paso}`}>
       <ul className="space-y-3 text-[15px]">
         {hogar && (
           <li className="flex items-start justify-between gap-2">

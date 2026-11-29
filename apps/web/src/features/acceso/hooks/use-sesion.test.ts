@@ -60,6 +60,7 @@ describe('cerrarSesion limpia claves fixer-', () => {
 describe('claveDeCuenta', () => {
   it('incluye tipo e id de sesión', () => {
     expect(claveDeCuenta('fixer-x', { tipo: 'cliente', id: 'c1' })).toBe('fixer-x:cliente:c1')
+    expect(claveDeCuenta('fixer-x', { tipo: 'proveedor', id: 'p-rosa' })).toBe('fixer-x:proveedor:p-rosa')
     expect(claveDeCuenta('fixer-x', null)).toBe('fixer-x')
   })
 })

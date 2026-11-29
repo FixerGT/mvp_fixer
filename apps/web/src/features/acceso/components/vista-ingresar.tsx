@@ -1,6 +1,5 @@
 'use client'
 
-import { formatoTelefono } from '@fixer/domain'
 import { AsistenteCrearCuenta } from '@/features/acceso/components/crear-cuenta/asistente-crear-cuenta'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'

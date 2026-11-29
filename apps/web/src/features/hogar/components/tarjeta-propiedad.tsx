@@ -4,6 +4,7 @@ import type { Propiedad, ServicioCatalogo } from '@fixer/domain'
 import Link from 'next/link'
 import { claseBoton } from '@/shared/ui/boton'
 import { CasaIsometrica } from './casa-isometrica'
+import { paramsDesdePropiedad } from '@/features/solicitud/model/prefill-propiedad'
 import { direccionCorta, resumenInmueble, textoEstimacion } from '../model/texto'
 
 export function TarjetaPropiedad({
@@ -30,7 +31,10 @@ export function TarjetaPropiedad({
         <Link href={`/mi-hogar/propiedad/${propiedad.id}`} className={claseBoton('secundario', 'min-h-11 px-4 text-[13px]')}>
           Editar
         </Link>
-        <Link href="/solicitar" className={claseBoton('fantasma', 'min-h-11 px-4 text-[13px]')}>
+        <Link
+          href={`/solicitar?${paramsDesdePropiedad(propiedad).toString()}`}
+          className={claseBoton('fantasma', 'min-h-11 px-4 text-[13px]')}
+        >
           Nueva limpieza
         </Link>
       </div>

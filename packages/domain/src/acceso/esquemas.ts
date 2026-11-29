@@ -55,3 +55,13 @@ export type IniciarSesionClienteInput = {
   correo?: string | null
   contrasena: string
 }
+
+export const iniciarSesionProveedorSchema = z.object({
+  telefono: z
+    .string()
+    .transform(normalizarTelefono)
+    .refine(esTelefonoGT, 'Escribe un teléfono de Guatemala de 8 dígitos.'),
+  codigo: z.string().regex(/^\d{6}$/, 'El código tiene 6 dígitos.'),
+})
+
+export type IniciarSesionProveedorInput = z.infer<typeof iniciarSesionProveedorSchema>

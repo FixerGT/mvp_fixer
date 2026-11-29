@@ -198,13 +198,16 @@ export function moverPostulacion(
 // Crear proveedor desde postulación aprobada
 // ---------------------------------------------------------------------------
 
-export function proveedorDesdePostulacion(p: Postulacion, id: string): Proveedor {
+export function proveedorDesdePostulacion(p: Postulacion, id: string, ahora: string): Proveedor {
   return {
     id,
     nombre: p.nombre,
     telefono: p.telefono,
     municipios: [p.municipioId],
     activo: true,
+    foto: null,
+    identidadVerificadaEn: ahora,
+    reclamosPerdidos: 0,
   }
 }
 

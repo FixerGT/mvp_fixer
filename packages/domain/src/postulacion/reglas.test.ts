@@ -257,11 +257,12 @@ describe('moverPostulacion', () => {
 describe('proveedorDesdePostulacion', () => {
   it('crea proveedor con datos de la postulación', () => {
     const p = postulacionBase({ municipioId: 'mixco' })
-    const prov = proveedorDesdePostulacion(p, 'prov-nuevo-1')
+    const prov = proveedorDesdePostulacion(p, 'prov-nuevo-1', '2026-01-01T00:00:00.000Z')
     expect(prov.id).toBe('prov-nuevo-1')
     expect(prov.nombre).toBe('María García')
     expect(prov.telefono).toBe('55010001')
     expect(prov.municipios).toEqual(['mixco'])
     expect(prov.activo).toBe(true)
+    expect(prov.identidadVerificadaEn).toBe('2026-01-01T00:00:00.000Z')
   })
 })

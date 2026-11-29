@@ -21,12 +21,16 @@ export function serviciosConPreciosEjemplo(): ServicioCatalogo[] {
 
 const TELEFONOS_DEMO = ['41230011', '52340022', '30220033', '33450066'] as const
 
+/** Hash SHA-256 de la contraseña demo `fixer2026` (ver `CONTRASENA_DEMO_CLIENTES`). */
+export const HASH_DEMO_CLIENTES = '6d1aba4e833557fe0071ee449d512dea36d3ec5369cb1bad9d78a37ce723217e'
+
 function clienteDesdeSolicitud(s: Solicitud, id: string, correo: string | null): Cliente {
   return {
     id,
     nombre: s.cliente.nombre,
     telefono: s.cliente.telefono,
     correo,
+    contrasenaHash: HASH_DEMO_CLIENTES,
   }
 }
 

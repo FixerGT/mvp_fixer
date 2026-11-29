@@ -84,7 +84,7 @@ export function Navegacion({
               <Link
                 href={href}
                 aria-current={a ? 'page' : undefined}
-                className={`flex flex-col items-center gap-0.5 py-2 text-[11.5px] font-semibold ${a ? 'text-anil' : 'text-mut'}`}
+                className={`flex min-w-0 flex-col items-center gap-0.5 px-0.5 py-2 text-[11px] font-semibold ${a ? 'text-anil' : 'text-mut'}`}
               >
                 <Icono width={20} height={20} />
                 {texto}

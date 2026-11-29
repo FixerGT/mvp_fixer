@@ -32,10 +32,13 @@ export function AgendaEquipo() {
 
   if (!proveedores || !solicitudes) return <Cargando />
 
-  // Si nadie eligió, arranca con la primera persona activa que tenga servicios.
+  // Si nadie eligió, arranca con la primera persona activa que tenga servicios hoy
+  // (o, si nadie, con quien tenga algo más adelante).
+  const activas = proveedores.filter((p) => p.activo)
   const porDefecto =
-    proveedores.find((p) => p.activo && agendaProveedora(solicitudes, p.id, hoy).length > 0) ??
-    proveedores.find((p) => p.activo) ??
+    activas.find((p) => agendaProveedora(solicitudes, p.id, hoy)[0]?.fecha === hoy) ??
+    activas.find((p) => agendaProveedora(solicitudes, p.id, hoy).length > 0) ??
+    activas[0] ??
     proveedores[0]
   const proveedor = proveedores.find((p) => p.id === elegida) ?? porDefecto
 

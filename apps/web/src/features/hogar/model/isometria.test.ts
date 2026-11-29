@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createElement } from 'react'
 import {
+  H,
   VIEW_H,
   VIEW_W,
   caja,
   anchoPorM2,
+  contarCarasPared,
   contarVentanasPlan,
   distribuir,
   iso,
@@ -59,6 +61,16 @@ describe('caja y prismaTecho', () => {
     expect(techo.faldonClaro).toContain(',')
     expect(techo.hastialIzq.split(' ')).toHaveLength(3)
   })
+
+  it('la cara derecha visible ancla en y = fondo', () => {
+    const fondo = 3
+    const caras = caja(0, 0, 0, 4, fondo, 2, 5)
+    const [x0, y0] = caras.derecha.split(' ')[0].split(',').map(Number)
+    const esquina = iso(0, fondo, 0, 5)
+    expect(x0).toBeCloseTo(esquina[0], 0)
+    expect(y0).toBeCloseTo(esquina[1], 0)
+    expect(iso(0, fondo, 0, 5)[1]).not.toBeCloseTo(iso(0, 0, 0, 5)[1], 0)
+  })
 })
 
 describe('planHogar', () => {
@@ -78,10 +90,49 @@ describe('planHogar', () => {
     expect(contarVentanasPlan(plan6).bano).toBe(6)
   })
 
-  it('apila cajas por nivel de casa', () => {
+  it('apila cajas por nivel de casa con paredes luz y sombra', () => {
     const plan = planHogar(inmueble({ tipo: 'casa', niveles: 3 }))
-    const caras = plan.poligonos.filter((p) => p.fill.includes('F3F2') || p.fill.includes('DCDB'))
-    expect(caras.length).toBeGreaterThanOrEqual(6)
+    const { luz, sombra } = contarCarasPared(plan)
+    expect(luz).toBe(3)
+    expect(sombra).toBe(3)
+    expect(plan.poligonos.some((p) => p.fill === H.paredLuz && p.trazo)).toBe(true)
+    expect(plan.poligonos.some((p) => p.fill === H.paredSombra && p.trazo)).toBe(true)
+  })
+
+  it('césped apenas más grande que la planta', () => {
+    const plan = planHogar(inmueble({ tipo: 'casa', niveles: 1 }))
+    const base = plan.extras.find((e) => e.tipo === 'base')
+    expect(base?.datos.fill).toBe(H.cesped)
+    const ancho = (points: string) => {
+      let minX = Infinity
+      let maxX = -Infinity
+      for (const par of points.split(' ')) {
+        const x = Number(par.split(',')[0])
+        minX = Math.min(minX, x)
+        maxX = Math.max(maxX, x)
+      }
+      return maxX - minX
+    }
+    const anchoCesped = ancho(base!.datos.points as string)
+    const ptsEstructura = plan.poligonos.map((p) => p.points).join(' ')
+    const anchoEstructura = ancho(ptsEstructura)
+    expect(anchoCesped).toBeGreaterThan(anchoEstructura * 1.01)
+    expect(anchoCesped).toBeLessThan(anchoEstructura * 1.18)
+  })
+
+  it('techo de casa toca el remate de los muros', () => {
+    const plan = planHogar(inmueble({ tipo: 'casa', niveles: 1, habitaciones: 3 }))
+    const techo = plan.poligonos.filter((p) => p.fill === H.techoLuz || p.fill === H.techoSombra)
+    const paredSombra = plan.poligonos.find((p) => p.fill === H.paredSombra)
+    expect(techo.length).toBeGreaterThanOrEqual(3)
+    expect(paredSombra).toBeDefined()
+    const maxYPared = Math.max(...paredSombra!.points.split(' ').map((par) => Number(par.split(',')[1])))
+    const minYTecho = Math.min(
+      ...techo
+        .flatMap((p) => p.points.split(' '))
+        .map((par) => Number(par.split(',')[1])),
+    )
+    expect(minYTecho).toBeLessThanOrEqual(maxYPared + 2)
   })
 
   it('mascotas añade casita', () => {

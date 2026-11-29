@@ -69,7 +69,8 @@ export function caja(
   const v = (dx: number, dy: number, dz: number) => iso(x + dx, y + dy, z + dz, escala)
   const arriba = pts(v(0, 0, alto), v(ancho, 0, alto), v(ancho, fondo, alto), v(0, fondo, alto))
   const izquierda = pts(v(0, 0, 0), v(0, fondo, 0), v(0, fondo, alto), v(0, 0, alto))
-  const derecha = pts(v(0, 0, 0), v(ancho, 0, 0), v(ancho, 0, alto), v(0, 0, alto))
+  /** Cara derecha en pantalla: plano y = fondo (isométrico). */
+  const derecha = pts(v(0, fondo, 0), v(ancho, fondo, 0), v(ancho, fondo, alto), v(0, fondo, alto))
   return { arriba, izquierda, derecha }
 }
 
@@ -298,22 +299,20 @@ export function planHogar(inmueble: Inmueble, m2?: number | null): PlanHogar {
   const extras: ExtraPlan[] = []
   let anim = 0
 
-  const baseY = -1.2
-  const anchoBase = bloques[0].ancho + (esApto ? 4 : 3)
-  const fondoBase = fondo + (esApto ? 3.5 : 2.8)
+  const pasto = esApto ? 0.45 : 0.38
   const basePts = pts(
-    iso(-1.5, baseY, 0, escala),
-    iso(anchoBase, baseY, 0, escala),
-    iso(anchoBase, baseY + fondoBase, 0, escala),
-    iso(-1.5, baseY + fondoBase, 0, escala),
+    iso(-pasto, -pasto, -0.06, escala),
+    iso(bloques[0].ancho + pasto, -pasto, -0.06, escala),
+    iso(bloques[0].ancho + pasto, fondo + pasto, -0.06, escala),
+    iso(-pasto, fondo + pasto, -0.06, escala),
   )
-  extras.push({ tipo: 'base', datos: { points: basePts, fill: H.cielo } })
+  extras.push({ tipo: 'base', datos: { points: basePts, fill: H.cesped } })
 
   bloques.forEach((bloque, idx) => {
     const caras = caja(bloque.x, bloque.y, bloque.z, bloque.ancho, bloque.fondo, bloque.alto, escala)
     const capaBase = idx * 10
-    poligonos.push({ points: caras.derecha, fill: H.paredMedio, trazo: true, capa: capaBase + 1 })
-    poligonos.push({ points: caras.izquierda, fill: H.paredSombra, trazo: true, capa: capaBase + 2 })
+    poligonos.push({ points: caras.izquierda, fill: H.paredLuz, trazo: true, capa: capaBase + 1 })
+    poligonos.push({ points: caras.derecha, fill: H.paredSombra, trazo: true, capa: capaBase + 2 })
 
     if (bloque.conTecho && !esApto) {
       const techo = prismaTecho(
@@ -544,4 +543,27 @@ export function contarVentanasPlan(plan: PlanHogar): {
 
 export function destello4p(cx: number, cy: number, r: number): string {
   return `M${cx} ${cy - r}Q${cx} ${cy} ${cx + r} ${cy}Q${cx} ${cy} ${cx} ${cy + r}Q${cx} ${cy} ${cx - r} ${cy}Q${cx} ${cy} ${cx} ${cy - r}Z`
+}
+
+/** Área en unidades de pantalla (shoelace) para pruebas geométricas. */
+export function areaPoligono2d(points: string): number {
+  const coords = points
+    .split(' ')
+    .filter(Boolean)
+    .map((par) => par.split(',').map(Number) as Punto2D)
+  if (coords.length < 3) return 0
+  let sum = 0
+  for (let i = 0; i < coords.length; i++) {
+    const [x1, y1] = coords[i]
+    const [x2, y2] = coords[(i + 1) % coords.length]
+    sum += x1 * y2 - x2 * y1
+  }
+  return Math.abs(sum) / 2
+}
+
+export function contarCarasPared(plan: PlanHogar): { luz: number; sombra: number } {
+  return {
+    luz: plan.poligonos.filter((p) => p.fill === H.paredLuz).length,
+    sombra: plan.poligonos.filter((p) => p.fill === H.paredSombra).length,
+  }
 }

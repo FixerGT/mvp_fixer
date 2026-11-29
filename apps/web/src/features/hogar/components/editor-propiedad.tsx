@@ -2,13 +2,14 @@
 
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useClienteDemoGuardado } from '@/features/hogar/hooks/use-cliente-demo'
+import { useSesion } from '@/features/acceso/hooks/use-sesion'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { FormularioPropiedad } from './formulario-propiedad'
 
 export function EditorPropiedadNueva() {
   const enCliente = useEnCliente()
-  const clienteId = useClienteDemoGuardado()
+  const sesion = useSesion()
+  const clienteId = sesion?.tipo === 'cliente' ? sesion.id : null
   const servicios = useConsulta('servicios-hogar', (r) => r.listarServicios())
   const servicio = servicios?.find((s) => s.id === 'limpieza-basica')
 
@@ -32,7 +33,8 @@ export function EditorPropiedadNueva() {
 export function EditorPropiedadExistente() {
   const { id } = useParams<{ id: string }>()
   const enCliente = useEnCliente()
-  const clienteId = useClienteDemoGuardado()
+  const sesion = useSesion()
+  const clienteId = sesion?.tipo === 'cliente' ? sesion.id : null
   const propiedad = useConsulta(`propiedad:${id}`, (r) =>
     (clienteId ? r.listarPropiedades(clienteId) : Promise.resolve([])).then((lista) =>
       lista.find((p) => p.id === id) ?? null,

@@ -9,7 +9,13 @@ import { Vacio } from '@/shared/ui/vacio'
 
 const ACTIVAS = new Set(['solicitada', 'cotizada', 'confirmada', 'asignada', 'en_curso', 'finalizada'])
 
-export function ListaSolicitudesCliente({ solicitudes }: { solicitudes: Solicitud[] }) {
+export function ListaSolicitudesCliente({
+  solicitudes,
+  ocultarNueva,
+}: {
+  solicitudes: Solicitud[]
+  ocultarNueva?: boolean
+}) {
   const [pestaña, setPestaña] = useState<'activas' | 'historial'>('activas')
   const lista = solicitudes.filter((s) =>
     pestaña === 'activas' ? ACTIVAS.has(s.estado) : !ACTIVAS.has(s.estado),
@@ -19,9 +25,11 @@ export function ListaSolicitudesCliente({ solicitudes }: { solicitudes: Solicitu
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-ui text-[18px] font-semibold">Tus solicitudes</h2>
-        <Link href="/solicitar" className={claseBoton('principal', 'min-h-11 px-4 text-[13px]')}>
-          Nueva limpieza
-        </Link>
+        {!ocultarNueva && (
+          <Link href="/solicitar" className={claseBoton('principal', 'min-h-11 px-4 text-[13px]')}>
+            Nueva limpieza
+          </Link>
+        )}
       </div>
       <div role="tablist" aria-label="Activas o historial" className="flex gap-2">
         {(['activas', 'historial'] as const).map((t) => (

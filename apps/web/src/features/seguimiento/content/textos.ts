@@ -23,6 +23,23 @@ export const SIGUIENTE_PASO: Record<Estado, string> = {
   cancelada: 'Esta solicitud ya no está activa.',
 }
 
+/** Persona asignada y confirmación de llegada con QR o PIN. */
+export const LLEGADA = {
+  titulo: 'Tu personal',
+  cuandoLlegue: (nombre: string) => `Cuando llegue ${nombre}`,
+  hoy: 'Llega hoy en tu turno. Te avisamos cuando vaya en camino.',
+  enCamino: 'Te avisamos cuando vaya en camino.',
+  instrucciones:
+    'Muéstrale este código cuando llegue. Así confirmas que es la persona que enviamos y que estabas en casa. No lo compartas por teléfono.',
+  qrEtiqueta: (nombre: string) => `Código QR para mostrarle a ${nombre} cuando llegue`,
+  brillo: 'Si cuesta leerlo, sube el brillo de tu pantalla.',
+  pinTitulo: 'PIN de respaldo',
+  pinAyuda: 'Si el QR no se puede leer, díselo en persona.',
+  bloqueada: 'Hubo varios intentos con un código incorrecto. Nuestro equipo te va a llamar.',
+  otroDia: 'El código aparece aquí el día del servicio.',
+  cargando: 'Buscando tu código…',
+} as const
+
 export const NO_ENCONTRADA = {
   titulo: 'No encontramos esta solicitud',
   texto: 'Revisa que el enlace esté completo. Si lo copiaste de WhatsApp, ábrelo desde ahí.',

@@ -16,6 +16,17 @@ export function useSeguimiento(token: string) {
   return { solicitud, servicios, proveedores }
 }
 
+/**
+ * QR y PIN de llegada. Solo los devuelve el repositorio al cliente, el día del servicio
+ * y mientras está asignada; si no, null. undefined mientras se consultan.
+ * Se vuelven a pedir cuando cambian los datos (p. ej. si se reasigna y se generan otros).
+ */
+export function useCodigosLlegada(token: string, activa: boolean) {
+  return useConsulta(`llegada:${token}:${activa}`, (r) =>
+    activa ? r.codigosDeLlegada(token) : Promise.resolve(null),
+  )
+}
+
 /** Ejecuta una acción del cliente sobre la solicitud y guarda el error del repositorio, si lo hay. */
 export function useAccionCliente(s: Solicitud) {
   const [enviando, setEnviando] = useState(false)

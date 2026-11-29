@@ -25,7 +25,7 @@ Para Angel. Una decisión por punto, en corto. El plan técnico para Cursor est�
 | Dirección exacta, referencias y cómo entrar (garita, quién abre) | Llegar | Equipo (cada vez que la abre queda registrado). Proveedor **solo cuando ya está asignado y desde el día anterior al servicio**; se le oculta 2 horas después de terminar |
 | Ubicación en el mapa (opcional) | Confirmar que llegó | Nadie la ve; solo se usa para medir la distancia al marcar llegada |
 
-**Por qué:** los metros cuadrados casi nadie los sabe, no mejoran el precio más que cuartos y baños, y suenan a "cuánto vale tu casa". Nunca pedimos fotos del interior, horarios en que la casa está sola ni qué cosas de valor hay. Las fotos del servicio las ven solo tú y nuestro equipo, y se borran a los 30 días si no hay reclamo. El aviso de privacidad debe actualizarlo FIXO con su asesor legal; nosotros no redactamos texto legal.
+**Por qué:** los metros cuadrados casi nadie los sabe, no mejoran el precio más que cuartos y baños, y suenan a "cuánto vale tu casa". Nunca pedimos fotos del interior, horarios en que la casa está sola ni qué cosas de valor hay. Las fotos del servicio las ven solo tú y nuestro equipo, y se borran a los 30 días si no hay reclamo. El aviso de privacidad debe actualizarlo Fixer con su asesor legal; nosotros no redactamos texto legal.
 
 ## 4. Verificación del servicio
 

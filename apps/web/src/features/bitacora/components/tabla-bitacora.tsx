@@ -146,9 +146,13 @@ export function TablaBitacora() {
                   </td>
                   <td className="px-4 py-2.5 whitespace-nowrap max-md:block max-md:p-0 max-md:pt-1">
                     <span className="text-mut">{ETIQUETA_ENTIDAD[ev.entidad]} </span>
-                    {ev.entidad === 'solicitud' ? (
+                    {ev.entidad === 'solicitud' || ev.entidad === 'cliente' ? (
                       <Link
-                        href={`/panel/solicitud/${ev.entidadId}`}
+                        href={
+                          ev.entidad === 'solicitud'
+                            ? `/panel/solicitud/${ev.entidadId}`
+                            : `/panel/clientes/${ev.entidadId}`
+                        }
                         className="font-semibold text-anil underline-offset-2 hover:underline"
                       >
                         {nombreEntidad(ev)}

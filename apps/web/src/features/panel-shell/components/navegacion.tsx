@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ComponentType, SVGProps } from 'react'
-import { IconoAjustes, IconoBandeja, IconoBitacora, IconoPersonas } from './iconos'
+import { IconoAjustes, IconoBandeja, IconoBitacora, IconoClientes, IconoPersonas } from './iconos'
 
 interface Item {
   href: string
@@ -19,6 +19,12 @@ const ITEMS: Item[] = [
     texto: 'Bandeja',
     Icono: IconoBandeja,
     activo: (r) => r === '/panel' || r.startsWith('/panel/solicitud'),
+  },
+  {
+    href: '/panel/clientes',
+    texto: 'Clientes',
+    Icono: IconoClientes,
+    activo: (r) => r.startsWith('/panel/clientes'),
   },
   {
     href: '/panel/proveedores',

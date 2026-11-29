@@ -4,6 +4,7 @@ import { FIXO_CONFIG, formatoTelefono, puede, type Solicitud } from '@fixer/doma
 import { useState } from 'react'
 import { BotonPanel, ErrorEnLinea, Pendiente, Seccion } from '@/features/panel-shell/components/ui'
 import { useEjecutar } from '@/features/panel-shell/hooks/use-ejecutar'
+import { useVerificacionHogar } from '@/features/direccion/hooks/use-verificacion-hogar'
 import { usePanel } from '@/features/panel-shell/hooks/use-panel'
 import { useConsulta } from '@/shared/lib/repositorio'
 import {
@@ -29,7 +30,15 @@ export function Asignacion({ s, principal }: { s: Solicitud; principal: boolean 
   const [elegido, setElegido] = useState<string | null>(null)
   const [cambiando, setCambiando] = useState(false)
 
-  const permiso = puede(s, 'asignar', actor.tipo, FIXO_CONFIG)
+  const verificacionCasa = useVerificacionHogar(s.hogarId)
+  // La regla de la casa verificada la decide el dominio; aquí solo se le pasa el dato.
+  const permiso = puede(
+    s,
+    'asignar',
+    actor.tipo,
+    FIXO_CONFIG,
+    verificacionCasa === undefined ? {} : { hogarVerificado: verificacionCasa !== null },
+  )
   const asignado = proveedores?.find((p) => p.id === s.proveedorId) ?? null
   const enAsignacion = s.estado === 'confirmada' || s.estado === 'asignada'
 

@@ -52,6 +52,7 @@ function Contenido({ id }: { id: string }) {
       ocultarDireccion={false}
       volverHref="/mi-hogar"
       volverEtiqueta="Volver a Mi hogar"
+      conCodigosLlegada
     />
   )
 }

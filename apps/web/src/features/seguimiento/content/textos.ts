@@ -55,3 +55,21 @@ export const CANCELAR = {
   confirmar: 'Sí, cancelar',
   volver: 'No, volver',
 } as const
+
+/** Llegada de tu personal: QR y código de respaldo. */
+export const LLEGADA = {
+  titulo: 'Llegada',
+  cuandoLlegue: (nombre: string) => `Cuando llegue ${nombre}`,
+  instrucciones: 'Muéstrale este QR. Si no puede leerlo, díctale el código.',
+  qrEtiqueta: (nombre: string) => `QR para confirmar que ${nombre} llegó a tu casa`,
+  brillo: 'Si no lo lee, sube el brillo de tu pantalla.',
+  codigoTitulo: 'Código de llegada',
+  codigoAyuda: 'Dáselo solo a quien llegue a tu casa. Nuestro equipo nunca te lo pedirá.',
+  otroDia: (nombre: string) =>
+    `El día del servicio verás aquí un QR y un código para recibir a ${nombre}.`,
+  sinNadie:
+    'Si no habrá nadie en casa, no pasa nada: marcará su llegada con ubicación y foto, y te avisamos.',
+  cargando: 'Cargando tu código…',
+  bloqueada:
+    'Por seguridad bloqueamos el código después de varios intentos. Te llamaremos para confirmar la llegada.',
+} as const

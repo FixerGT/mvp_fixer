@@ -8,7 +8,10 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+  // camera=(self): quien llega a la casa escanea con la cámara trasera el QR de llegada que le
+  // muestra el cliente (`/proveedor/servicio/[id]`). Solo este sitio la usa; ningún iframe ni
+  // sitio de terceros. Si se bloquea, la pantalla pasa al código de 4 dígitos.
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
 ]
 

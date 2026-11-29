@@ -7,6 +7,9 @@ import { Asignacion } from '@/features/asignacion/components/asignacion'
 import { LineaTiempo } from '@/features/bitacora/components/linea-tiempo'
 import { EvaluacionCliente, LlamadaCierre } from '@/features/cierre/components/llamada-cierre'
 import { Cotizacion } from '@/features/cotizacion/components/cotizacion'
+import { VerificacionCasa } from '@/features/direccion/components/verificacion-casa'
+import { useVerificacionHogar } from '@/features/direccion/hooks/use-verificacion-hogar'
+import { LlegadaSolicitud } from '@/features/llegada/components/llegada-solicitud'
 import { Pago } from '@/features/pagos/components/pago'
 import { Cargando, Seccion } from '@/features/panel-shell/components/ui'
 import { usePanel } from '@/features/panel-shell/hooks/use-panel'
@@ -44,8 +47,11 @@ function VistaDetalle({ s }: { s: Solicitud }) {
   const { actor } = usePanel()
   const proveedores = useConsulta('proveedores', (r) => r.listarProveedores())
   const proveedor = proveedores?.find((p) => p.id === s.proveedorId)?.nombre ?? null
+  const verificacionCasa = useVerificacionHogar(s.hogarId)
   // Un solo botón principal por vista: el de la siguiente acción lógica.
-  const paso = siguientePaso(s, actor.tipo, FIXO_CONFIG)
+  const paso = siguientePaso(s, actor.tipo, FIXO_CONFIG, {
+    verificada: verificacionCasa === undefined ? undefined : verificacionCasa !== null,
+  })
 
   return (
     <article className="min-h-full bg-bg lg:h-full lg:overflow-y-auto" data-tour="solicitud">
@@ -55,6 +61,9 @@ function VistaDetalle({ s }: { s: Solicitud }) {
         <div className="contents lg:block lg:space-y-4">
           <div className="order-1 lg:order-none">
             <SiguientePaso key={s.actualizadaEn} s={s} paso={paso} />
+          </div>
+          <div className="order-4 empty:hidden lg:order-none">
+            <LlegadaSolicitud s={s} principal={paso === 'llegada_manual'} />
           </div>
           <div className="order-4 lg:order-none">
             <VerificacionSolicitud s={s} />
@@ -80,6 +89,9 @@ function VistaDetalle({ s }: { s: Solicitud }) {
         <aside className="contents lg:block lg:space-y-4">
           <div className="order-2 lg:order-none">
             <DatosSolicitud s={s} />
+          </div>
+          <div className="order-3 lg:order-none">
+            <VerificacionCasa s={s} principal={paso === 'verificar_hogar'} />
           </div>
           <div className="order-3 lg:order-none">
             <Asignacion s={s} principal={paso === 'asignar'} />

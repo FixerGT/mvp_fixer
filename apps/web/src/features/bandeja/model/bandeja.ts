@@ -26,8 +26,12 @@ const ESPERAN_AL_EQUIPO: readonly Estado[] = [
   'en_disputa',
 ]
 
-/** Llegada marcada con poca confianza: conviene revisar antes de que cierre. */
+/**
+ * Llegada marcada con poca confianza, o confirmación en persona bloqueada por intentos
+ * fallidos: conviene revisar antes de que cierre.
+ */
 export function requiereAtencionVerificacion(s: Solicitud): boolean {
+  if (s.estado === 'asignada' && s.verificacion?.bloqueada) return true
   const l = s.verificacion?.llegada
   if (!l || l.confianza !== 'baja') return false
   return s.estado !== 'cerrada' && s.estado !== 'cancelada'

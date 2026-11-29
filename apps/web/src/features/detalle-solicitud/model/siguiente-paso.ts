@@ -11,18 +11,42 @@ export type Paso =
   | 'cotizar'
   | 'verificar_comprobante'
   | 'asignar'
+  /** La casa no está verificada y sin eso no se asigna (configurable). */
+  | 'verificar_hogar'
+  /** La confirmación en persona se bloqueó: llamar al cliente y registrar la llegada a mano. */
+  | 'llegada_manual'
   | 'resolver_disputa'
   | 'registrar_llamada'
   /** Lo siguiente depende del cliente: escribirle por WhatsApp. */
   | 'whatsapp'
 
-export function siguientePaso(s: Solicitud, actor: TipoActor, config: FixoConfig): Paso | null {
+/**
+ * `casa.verificada`: si la casa de la solicitud ya está verificada (undefined mientras carga).
+ */
+export function siguientePaso(
+  s: Solicitud,
+  actor: TipoActor,
+  config: FixoConfig,
+  casa: { verificada?: boolean } = {},
+): Paso | null {
   if (s.estado === 'cerrada' || s.estado === 'cancelada') return null
-  const ok = (t: Parameters<typeof puede>[1]) => puede(s, t, actor, config).ok
+  const extra = casa.verificada === undefined ? {} : { hogarVerificado: casa.verificada }
+  const ok = (t: Parameters<typeof puede>[1]) => puede(s, t, actor, config, extra).ok
+  const esEquipo = actor === 'agente' || actor === 'admin'
   if (s.estado === 'en_disputa' && ok('resolver_disputa')) return 'resolver_disputa'
   if (ok('verificar_comprobante')) return 'verificar_comprobante'
   if (s.estado === 'solicitada' && ok('cotizar')) return 'cotizar'
+  // Mientras el cliente acepta y paga, conviene verificar la casa: sin eso no se asigna.
+  if (
+    esEquipo &&
+    config.exigirHogarVerificado &&
+    casa.verificada === false &&
+    (s.estado === 'cotizada' || s.estado === 'confirmada')
+  )
+    return 'verificar_hogar'
   if (s.estado === 'confirmada' && ok('asignar')) return 'asignar'
+  if (s.estado === 'asignada' && s.verificacion?.bloqueada && ok('registrar_llegada_manual'))
+    return 'llegada_manual'
   return 'whatsapp'
 }
 
@@ -31,6 +55,8 @@ export const SECCION_DEL_PASO: Partial<Record<Paso, string>> = {
   cotizar: 'cotizacion',
   verificar_comprobante: 'pago',
   asignar: 'asignacion',
+  verificar_hogar: 'casa',
+  llegada_manual: 'llegada',
   resolver_disputa: 'reclamo',
   registrar_llamada: 'cierre',
 }
@@ -48,6 +74,10 @@ export function describirPaso(paso: Paso | null, s: Solicitud): string {
       return 'Revisa el comprobante de pago: verifícalo o recházalo con motivo.'
     case 'asignar':
       return 'Asigna a una persona disponible para la fecha y turno.'
+    case 'verificar_hogar':
+      return 'Verifica la casa del cliente (llamada, foto por WhatsApp o servicio anterior). Sin eso no se asigna.'
+    case 'llegada_manual':
+      return 'Se bloqueó el código de llegada. Llama al cliente y, si confirma, registra la llegada a mano.'
     case 'resolver_disputa':
       return 'Revisa la verificación y decide el reclamo.'
     case 'registrar_llamada':

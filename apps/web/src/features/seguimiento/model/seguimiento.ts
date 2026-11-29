@@ -7,6 +7,7 @@ import {
   type Solicitud,
   type TipoAccion,
 } from '@fixer/domain'
+import { comoLlego } from './llegada'
 
 /** Los 7 pasos del flujo normal, en orden (sin "cancelada"). */
 export const FLUJO = ESTADOS.filter((e) => e !== 'cancelada') as Exclude<Estado, 'cancelada'>[]
@@ -31,6 +32,8 @@ export function detallePasoVerificacion(
 ): string | null {
   const v = s.verificacion
   if (estado === 'en_curso' && v.llegada) {
+    const m = v.llegada.metodo
+    if (m === 'qr' || m === 'codigo' || m === 'manual') return comoLlego(m, v.llegada.codigo)
     if (v.llegada.codigo === 'correcto') return 'Confirmado en persona con el código'
     if (v.llegada.ubicacion) return 'Confirmado por ubicación'
     return 'Llegó con foto de fachada'

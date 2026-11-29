@@ -145,16 +145,24 @@ export async function equipoVerificaYAsignaRosa(page: Page, solicitudId?: string
     await page.getByRole('link', { name: /FX-/ }).first().click()
   }
   await page.getByRole('button', { name: 'Verificar pago' }).click()
+  // Sin la casa verificada no se asigna (exigirHogarVerificado).
+  await page.getByRole('radio', { name: /Por llamada/i }).check({ force: true })
+  await page.getByRole('button', { name: 'Verificar casa' }).click()
+  await expect(page.getByText('Verificada', { exact: true })).toBeVisible({ timeout: 20_000 })
   await page.getByRole('radio', { name: /Rosa Méndez/i }).click({ force: true })
   await page.getByRole('button', { name: /Asignar a Rosa/i }).click()
   await expect(page.getByText(/Asignada a/i)).toBeVisible({ timeout: 20_000 })
 }
 
+/** El QR y el código solo aparecen el día del servicio, en el seguimiento con sesión. */
 export async function codigoLlegadaCliente(page: Page, telefono: string, contrasena: string) {
   await cerrarSesion(page)
   await entrarCliente(page, telefono, contrasena)
   await page.goto('/mi-hogar')
-  const codigo = await page.locator('p.tracking-\\[0\\.2em\\]').textContent()
+  await fijarReloj(page, RELOJ_DIA_SERVICIO)
+  // Navegación dentro de la página para conservar el reloj fijado.
+  await page.getByRole('link', { name: 'Ver detalle' }).first().click()
+  const codigo = await page.getByTestId('codigo-llegada').first().textContent({ timeout: 20_000 })
   if (!codigo || !/^\d{4}$/.test(codigo.trim())) {
     throw new Error(`Código de llegada no visible: ${codigo}`)
   }
@@ -193,7 +201,10 @@ export async function proveedorCompletaServicio(
 
   await page.locator('#foto-fachada').setInputFiles(fotoFalsa())
   if (opts.codigo) {
-    await page.locator('input[inputMode="numeric"][maxlength="4"]').fill(opts.codigo)
+    await page.getByRole('radio', { name: /Escribir el código/i }).check({ force: true })
+    await page.getByLabel('Código de 4 números', { exact: true }).fill(opts.codigo)
+  } else {
+    await page.getByRole('radio', { name: /No hay nadie en casa/i }).check({ force: true })
   }
   await page.getByRole('button', { name: 'Confirmar llegada' }).click()
   await expect(page.getByText(/Mínimo 3/i)).toBeVisible({ timeout: 20_000 })

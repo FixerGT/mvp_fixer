@@ -17,6 +17,7 @@ import { repositorio, useConsulta, useEnCliente } from '@/shared/lib/repositorio
 import { Alerta } from '@/shared/ui/alerta'
 import { Boton } from '@/shared/ui/boton'
 import { drenarCola, encolar, type AccionEnCola } from '../model/cola'
+import { ConfirmarLlegada, type ResultadoEnvio } from './confirmar-llegada'
 
 export function VistaServicioProveedor() {
   const { id } = useParams<{ id: string }>()
@@ -57,7 +58,6 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
   const claveCola = claveDeCuenta('fixer-proveedor-cola', sesion)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [codigoIngresado, setCodigoIngresado] = useState('')
   const [cobro, setCobro] = useState('')
   const [guardadoOffline, setGuardadoOffline] = useState(false)
   const [online, setOnline] = useState(
@@ -91,7 +91,15 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
     }
   }, [claveCola, ejecutarRemoto])
 
-  async function enviar(accion: AccionInput, idempotencyKey: string) {
+  /**
+   * Envía la acción (o la guarda en el teléfono si no hay señal).
+   * Con `silencioso`, el error no se muestra arriba: lo muestra la sección que lo pidió.
+   */
+  async function enviar(
+    accion: AccionInput,
+    idempotencyKey: string,
+    silencioso = false,
+  ): Promise<ResultadoEnvio> {
     setEnviando(true)
     setError(null)
     setGuardadoOffline(false)
@@ -105,7 +113,7 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
       encolar(claveCola, item)
       setGuardadoOffline(true)
       setEnviando(false)
-      return
+      return { ok: 'en_cola' }
     }
     const r = await repositorio().ejecutar(s.id, accion, {
       tipo: 'proveedor',
@@ -114,13 +122,10 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
     })
     setEnviando(false)
     if (!r.ok) {
-      if (r.error.codigo === 'CODIGO_INCORRECTO') {
-        setError('El código no coincide.')
-        return
-      }
-      setError(r.error.mensaje)
-      return
+      if (!silencioso) setError(r.error.mensaje)
+      return { ok: false, error: r.error }
     }
+    return { ok: true }
   }
 
   const fotosAntes = s.verificacion.fotos.filter((f) => f.momento === 'antes').length
@@ -128,36 +133,6 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
   const puedeLlegada = puede(s, 'registrar_llegada', 'proveedor', FIXO_CONFIG).ok
   const puedeSalida = puede(s, 'registrar_salida', 'proveedor', FIXO_CONFIG).ok
   const enCurso = s.estado === 'en_curso'
-
-  async function onLlegada() {
-    const ahora = new Date().toISOString()
-    const input = document.getElementById('foto-fachada') as HTMLInputElement | null
-    const file = input?.files?.[0]
-    if (!file) {
-      setError('Toma la foto de la fachada.')
-      return
-    }
-    try {
-      const foto = await procesarFotoServicio(file, ahora)
-      const ubicacion = await crearObtenerUbicacion()()
-      const accion: AccionInput = {
-        tipo: 'registrar_llegada',
-        en: ahora,
-        foto: {
-          id: crypto.randomUUID(),
-          momento: 'fachada',
-          tomadaEn: foto.tomadaEn,
-          tipoMime: foto.tipoMime,
-          miniatura: foto.miniatura,
-        },
-        ubicacion: ubicacion ?? undefined,
-        codigoIngresado: codigoIngresado.length === 4 ? codigoIngresado : undefined,
-      }
-      await enviar(accion, `llegada:${s.id}:${ahora}`)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No pudimos procesar la foto.')
-    }
-  }
 
   async function onFotos(momento: 'antes' | 'despues') {
     const input = document.getElementById(`fotos-${momento}`) as HTMLInputElement | null
@@ -232,32 +207,7 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
       )}
 
       {puedeLlegada && (
-        <section className="space-y-4 rounded-card border border-line bg-white p-4">
-          <h2 className="font-semibold text-ink">Llegué</h2>
-          <label className="block space-y-1">
-            <span className="text-[14px] text-mut">Foto de la fachada</span>
-            <input
-              id="foto-fachada"
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="w-full text-[15px]"
-            />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-[14px] text-mut">Código (si hay alguien en casa)</span>
-            <input
-              value={codigoIngresado}
-              onChange={(e) => setCodigoIngresado(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              inputMode="numeric"
-              maxLength={4}
-              className="min-h-12 w-full rounded-control border border-line px-3 tracking-[0.3em]"
-            />
-          </label>
-          <Boton type="button" disabled={enviando} onClick={() => void onLlegada()} className="w-full">
-            Confirmar llegada
-          </Boton>
-        </section>
+        <ConfirmarLlegada solicitud={s} enviar={(accion, clave) => enviar(accion, clave, true)} />
       )}
 
       {enCurso && fotosAntes < 3 && (

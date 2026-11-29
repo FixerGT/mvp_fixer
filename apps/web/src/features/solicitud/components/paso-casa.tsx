@@ -1,0 +1,138 @@
+'use client'
+
+import { nombreMunicipio, type Hogar } from '@fixer/domain'
+import { useState } from 'react'
+import {
+  FormularioHogar,
+  borradorAHogar,
+  hogarVacio,
+  validarBorradorHogar,
+  type BorradorHogar,
+} from '@/features/hogar/components/formulario-hogar'
+import { CasaIsometrica } from '@/features/hogar/components/casa-isometrica'
+import { repositorio } from '@/shared/lib/repositorio'
+import { Boton } from '@/shared/ui/boton'
+import { Dialogo } from '@/shared/ui/dialogo'
+import { idCampo, type Borrador, type Errores } from '../model/borrador'
+import { MensajeError, TarjetaRadio } from './controles'
+
+export function PasoCasa({
+  borrador,
+  errores,
+  hogares,
+  clienteId,
+  clienteNombre,
+  onElegir,
+  onNueva,
+}: {
+  borrador: Borrador
+  errores: Errores
+  hogares: Hogar[] | undefined
+  clienteId: string
+  clienteNombre: string
+  onElegir: (hogarId: string) => void
+  onNueva: (hogar: Hogar) => void
+}) {
+  const [dialogo, setDialogo] = useState(false)
+  const [borradorHogar, setBorradorHogar] = useState<BorradorHogar>(hogarVacio())
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const id = idCampo('hogarId')
+
+  async function guardarCasa() {
+    const err = validarBorradorHogar(borradorHogar)
+    if (err) {
+      setError(err)
+      return
+    }
+    setGuardando(true)
+    const hogar = borradorAHogar(borradorHogar, clienteId)
+    const r = await repositorio().guardarHogar(hogar, {
+      tipo: 'cliente',
+      id: clienteId,
+      nombre: clienteNombre,
+    })
+    setGuardando(false)
+    if (!r.ok) {
+      setError(r.error.mensaje)
+      return
+    }
+    onNueva(r.valor)
+    setDialogo(false)
+    setBorradorHogar(hogarVacio())
+  }
+
+  if (!hogares) {
+    return <div className="h-40 animate-pulse rounded-card bg-soft" aria-busy="true" />
+  }
+
+  return (
+  <>
+    <fieldset>
+      <legend className="sr-only">Casa del servicio</legend>
+      <MensajeError id={id} error={errores.hogarId} />
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {hogares.map((h, i) => (
+          <TarjetaRadio
+            key={h.id}
+            id={i === 0 ? id : undefined}
+            nombre="hogar"
+            valor={h.id}
+            marcada={borrador.hogarId === h.id}
+            onElegir={onElegir}
+            error={errores.hogarId}
+            errorId={`${id}-error`}
+          >
+            <div className="flex gap-3">
+              <CasaIsometrica
+                inmueble={{
+                  tipo: h.tipo,
+                  habitaciones: h.habitaciones,
+                  banos: h.banos,
+                  niveles: h.niveles,
+                  mascotas: h.mascotas,
+                  notas: '',
+                }}
+                className="w-[72px] shrink-0"
+              />
+              <div>
+                <span className="block text-[17px] font-bold text-ink">{h.alias}</span>
+                <span className="mt-0.5 block text-[14px] text-mut">
+                  {h.habitaciones} cuartos · {h.banos} baños
+                  {h.ubicacion.zona ? ` · Zona ${h.ubicacion.zona}` : ''}
+                </span>
+                <span className="mt-0.5 block text-[13px] text-mut">
+                  {nombreMunicipio(h.ubicacion.municipioId)}
+                </span>
+              </div>
+            </div>
+          </TarjetaRadio>
+        ))}
+        <button
+          type="button"
+          onClick={() => setDialogo(true)}
+          className="flex min-h-[7rem] items-center justify-center rounded-card border border-dashed border-line bg-soft/50 text-[15px] font-semibold text-anil"
+        >
+          Otra casa
+        </button>
+      </div>
+    </fieldset>
+    <Dialogo
+      abierto={dialogo}
+      alCerrar={() => setDialogo(false)}
+      titulo="Agregar casa"
+      descripcion="La guardamos en tu perfil para la próxima vez."
+    >
+      <FormularioHogar valor={borradorHogar} onChange={setBorradorHogar} error={error} mostrarVistaPrevia={false} />
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
+        <Boton type="button" disabled={guardando} onClick={() => void guardarCasa()}>
+          {guardando ? 'Guardando…' : 'Guardar casa'}
+        </Boton>
+        <Boton type="button" variante="secundario" onClick={() => setDialogo(false)}>
+          Cancelar
+        </Boton>
+      </div>
+    </Dialogo>
+  </>
+  )
+}

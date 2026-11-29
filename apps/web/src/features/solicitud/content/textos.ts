@@ -1,27 +1,24 @@
 /** Textos del asistente para pedir una limpieza. Tú, frases cortas, sin tecnicismos. */
 
 export const TITULOS_PASO = {
-  1: '¿Qué limpieza necesitas?',
-  2: '¿Dónde?',
-  3: '¿Cuándo y quién?',
+  1: '¿En qué casa?',
+  2: '¿Qué limpieza necesitas?',
+  3: '¿Cuándo y cómo pagas?',
+  4: 'Revisa y envía',
 } as const
 
 export const AYUDA_PASO = {
-  1: 'Elige una. Te confirmamos el precio antes de agendar.',
-  2: 'Con esto calculamos el precio de tu limpieza.',
-  3: 'Te escribimos a este número por WhatsApp.',
+  1: 'Elige una de tus casas guardadas o agrega otra.',
+  2: 'Elige el servicio base y los extras que quieras.',
+  3: 'Fecha, turno, quién abre y forma de pago.',
+  4: 'Confirma que todo está bien antes de enviar.',
 } as const
 
 /** Mensajes para campos que el esquema del dominio no explica por sí solo. */
 export const MENSAJES_CAMPO: Record<string, string> = {
-  servicioId: 'Elige un tipo de limpieza',
-  municipioId: 'Elige tu municipio',
-  zona: 'Elige tu zona',
+  hogarId: 'Elige una casa',
+  items: 'Elige un servicio de limpieza',
   turno: 'Elige un turno',
-  'inmueble.tipo': 'Elige casa o apartamento',
-  'inmueble.habitaciones': 'Revisa el número de habitaciones',
-  'inmueble.banos': 'Revisa el número de baños',
-  'inmueble.niveles': 'Revisa el número de niveles',
   fechaVacia: 'Elige una fecha',
   fechaPasada: 'Elige una fecha desde mañana',
 }

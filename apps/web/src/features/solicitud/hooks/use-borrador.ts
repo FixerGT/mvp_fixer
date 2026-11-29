@@ -37,8 +37,8 @@ function leer(clave: string): EstadoFormulario | null {
     const base = borradorVacio()
     return {
       version: 1,
-      borrador: { ...base, ...e.borrador, inmueble: { ...base.inmueble, ...e.borrador.inmueble } },
-      paso: e.paso === 2 || e.paso === 3 ? e.paso : 1,
+      borrador: { ...base, ...e.borrador, items: e.borrador.items ?? base.items },
+      paso: [1, 2, 3, 4].includes(e.paso as number) ? (e.paso as Paso) : 1,
       idempotencyKey: e.idempotencyKey,
     }
   } catch {
@@ -76,7 +76,7 @@ export function useBorrador() {
     actualizar: (cambio: (b: Borrador) => Borrador) =>
       setEstado((e) => ({ ...e, borrador: cambio(e.borrador) })),
     irAPaso: (paso: Paso) => setEstado((e) => ({ ...e, paso })),
-    marcarEnviada: (_enviada: SolicitudEnviada) => {
+    marcarEnviada: () => {
       try {
         window.sessionStorage.removeItem(clave)
       } catch {

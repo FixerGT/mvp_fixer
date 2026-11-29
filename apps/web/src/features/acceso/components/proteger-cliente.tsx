@@ -12,7 +12,7 @@ export function ProtegerCliente({ children }: { children: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const enCliente = useEnCliente()
-  const protegida = pathname.startsWith('/mi-hogar')
+  const protegida = pathname.startsWith('/mi-hogar') || pathname.startsWith('/solicitar')
   const autorizado = sesion?.tipo === 'cliente'
   const sesionEquipo = sesion?.tipo === 'equipo'
 
@@ -20,7 +20,7 @@ export function ProtegerCliente({ children }: { children: ReactNode }) {
     if (!enCliente || !protegida || autorizado) return
     if (enTransicionDeSesion(pathname)) return
     if (sesionEquipo) return
-    router.replace(`/ingresar?siguiente=${encodeURIComponent(pathname)}`)
+    router.replace(`/ingresar?modo=crear&siguiente=${encodeURIComponent(pathname)}`)
   }, [enCliente, protegida, autorizado, sesionEquipo, router, pathname])
 
   if (!protegida) return children

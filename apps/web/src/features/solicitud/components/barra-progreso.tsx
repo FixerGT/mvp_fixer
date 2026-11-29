@@ -7,7 +7,7 @@ export function BarraProgreso({ paso }: { paso: Paso }) {
       <p className="text-sm font-semibold text-mut">
         Paso {paso} de {PASOS.length}
       </p>
-      <ol className="mt-2 grid grid-cols-3 gap-1.5">
+      <ol className="mt-2 grid grid-cols-4 gap-1.5">
         {PASOS.map((p) => (
           <li key={p} aria-current={p === paso ? 'step' : undefined}>
             <span className="sr-only">

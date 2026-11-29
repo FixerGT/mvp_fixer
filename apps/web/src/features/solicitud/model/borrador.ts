@@ -1,86 +1,71 @@
 import {
   FECHA_RE,
-  MUNICIPIOS,
-  normalizarTelefono,
+  agregarExtra,
+  cambiarBase,
+  quitarExtra,
   nuevaSolicitudSchema,
   sumarDias,
+  validarItems,
+  type ItemSolicitud,
   type NuevaSolicitudInput,
+  type ServicioCatalogo,
   type TurnoId,
 } from '@fixer/domain'
 import { MENSAJES_CAMPO } from '../content/textos'
 
-/** Lo que el cliente va llenando. Puede estar incompleto: se valida al avanzar y al enviar. */
+export type QuienAbre = 'yo' | 'confianza' | 'nadie'
+
+/** Lo que el cliente va llenando en el asistente de solicitud. */
 export interface Borrador {
-  servicioId: string
-  municipioId: string
-  zona: number | null
-  direccion: string
-  referencias: string
-  inmueble: {
-    tipo: 'casa' | 'apartamento'
-    habitaciones: number
-    banos: number
-    niveles: number
-    mascotas: boolean
-    notas: string
-  }
+  hogarId: string
+  items: ItemSolicitud[]
   fecha: string
   turno: TurnoId | ''
-  nombre: string
-  telefono: string
+  metodoPago: 'transferencia' | 'tarjeta' | 'efectivo'
+  quienAbre: QuienAbre
+  personaConfianzaId: string
   aceptaPrivacidad: boolean
 }
 
-export type Paso = 1 | 2 | 3
-export const PASOS: readonly Paso[] = [1, 2, 3]
+export type Paso = 1 | 2 | 3 | 4
+export const PASOS: readonly Paso[] = [1, 2, 3, 4]
 
-/** Clave de error (ruta de Zod unida con puntos) → mensaje. */
 export type Errores = Record<string, string>
 
 export function borradorVacio(): Borrador {
   return {
-    servicioId: '',
-    municipioId: '',
-    zona: null,
-    direccion: '',
-    referencias: '',
-    inmueble: { tipo: 'casa', habitaciones: 2, banos: 1, niveles: 1, mascotas: false, notas: '' },
+    hogarId: '',
+    items: [],
     fecha: '',
     turno: '',
-    nombre: '',
-    telefono: '',
+    metodoPago: 'transferencia',
+    quienAbre: 'yo',
+    personaConfianzaId: '',
     aceptaPrivacidad: false,
   }
 }
 
-export function municipioTieneZonas(municipioId: string): boolean {
-  return MUNICIPIOS.find((m) => m.id === municipioId)?.tieneZonas ?? false
-}
-
-/** Primera fecha que se puede elegir: mañana, en hora de Guatemala. */
 export function fechaMinima(hoy: string): string {
   return sumarDias(hoy, 1)
 }
 
-/** Lo que se manda al repositorio. La zona solo aplica si el municipio tiene zonas. */
-/** Transición hasta D3: convierte el borrador viejo al contrato nuevo. */
-export function aEntrada(b: Borrador, idempotencyKey: string, hogarId = ''): NuevaSolicitudInput {
+export function servicioBaseId(items: ItemSolicitud[], catalogo: readonly ServicioCatalogo[]) {
+  const mapa = new Map(catalogo.map((s) => [s.id, s]))
+  return items.find((i) => mapa.get(i.servicioId)?.tipo === 'base')?.servicioId ?? ''
+}
+
+export function aEntrada(b: Borrador, idempotencyKey: string): NuevaSolicitudInput {
   return {
     idempotencyKey,
-    hogarId,
-    items: b.servicioId ? [{ servicioId: b.servicioId, cantidad: 1 }] : [],
+    hogarId: b.hogarId,
+    items: b.items,
     fecha: b.fecha,
     turno: b.turno as NuevaSolicitudInput['turno'],
-    metodoPago: 'transferencia',
+    metodoPago: b.metodoPago,
     aceptaPrivacidad: b.aceptaPrivacidad as true,
   }
 }
 
-/**
- * Traduce las rutas de error a mensajes para el cliente.
- * Usa el mensaje de `nuevaSolicitudSchema`; solo los campos que el esquema no explica
- * (selecciones como servicio, municipio o turno) llevan un texto propio.
- */
 export function mensajesDeError(
   issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>,
 ): Errores {
@@ -92,21 +77,23 @@ export function mensajesDeError(
   return errores
 }
 
-/** Valida todo el borrador con las reglas del dominio. La fecha además debe ser desde mañana. */
-export function validar(b: Borrador, idempotencyKey: string, hoy: string): Errores {
+export function validar(b: Borrador, idempotencyKey: string, hoy: string, catalogo: readonly ServicioCatalogo[]): Errores {
+  const errores: Errores = {}
+  if (!b.hogarId) errores.hogarId = MENSAJES_CAMPO.hogarId ?? 'Elige una casa.'
+  const itemsVal = validarItems(b.items, catalogo)
+  if (!itemsVal.ok) errores.items = itemsVal.mensaje
   const r = nuevaSolicitudSchema.safeParse(aEntrada(b, idempotencyKey))
-  const errores = r.success ? {} : mensajesDeError(r.error.issues)
+  Object.assign(errores, r.success ? {} : mensajesDeError(r.error.issues))
   if (!b.fecha) errores.fecha = MENSAJES_CAMPO.fechaVacia
-  else if (FECHA_RE.test(b.fecha) && b.fecha < fechaMinima(hoy))
-    errores.fecha = MENSAJES_CAMPO.fechaPasada
+  else if (FECHA_RE.test(b.fecha) && b.fecha < fechaMinima(hoy)) errores.fecha = MENSAJES_CAMPO.fechaPasada
   return errores
 }
 
-/** Campos (o prefijos de campo) que se piden en cada paso. */
 export const CAMPOS_POR_PASO: Record<Paso, readonly string[]> = {
-  1: ['servicioId'],
-  2: ['municipioId', 'zona', 'direccion', 'referencias', 'inmueble'],
-  3: ['fecha', 'turno', 'cliente', 'aceptaPrivacidad'],
+  1: ['hogarId'],
+  2: ['items'],
+  3: ['fecha', 'turno', 'metodoPago'],
+  4: ['aceptaPrivacidad'],
 }
 
 export function erroresDelPaso(errores: Errores, paso: Paso): Errores {
@@ -116,18 +103,12 @@ export function erroresDelPaso(errores: Errores, paso: Paso): Errores {
   )
 }
 
-/** Primer paso que tiene errores, para llevar al cliente ahí al enviar. */
 export function primerPasoConError(errores: Errores): Paso | null {
   return PASOS.find((p) => Object.keys(erroresDelPaso(errores, p)).length > 0) ?? null
 }
 
-/** "55551234" o "+502 5555-1234" → "5555 1234" mientras se escribe. */
-export function formatearTelefonoEntrada(valor: string): string {
-  const d = normalizarTelefono(valor).slice(0, 8)
-  return d.length > 4 ? `${d.slice(0, 4)} ${d.slice(4)}` : d
-}
-
-/** Id del control en la página para cada clave de error. */
 export function idCampo(clave: string): string {
   return `campo-${clave.replace(/\./g, '-')}`
 }
+
+export { agregarExtra, cambiarBase, quitarExtra }

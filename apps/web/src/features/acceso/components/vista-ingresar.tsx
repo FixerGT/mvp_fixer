@@ -1,6 +1,7 @@
 'use client'
 
 import { formatoTelefono } from '@fixer/domain'
+import { AsistenteCrearCuenta } from '@/features/acceso/components/crear-cuenta/asistente-crear-cuenta'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
@@ -21,8 +22,12 @@ export function VistaIngresar() {
 function Contenido() {
   const params = useSearchParams()
   const router = useRouter()
-  const siguiente = rutaSiguientePara('cliente', params.get('siguiente'), '/mi-hogar')
   const modoCrear = params.get('modo') === 'crear'
+  const siguiente = rutaSiguientePara(
+    'cliente',
+    params.get('siguiente'),
+    modoCrear ? '/solicitar' : '/mi-hogar',
+  )
   const pestaña: 'entrar' | 'crear' = modoCrear ? 'crear' : 'entrar'
 
   function irPestaña(id: 'entrar' | 'crear') {
@@ -62,48 +67,8 @@ function FormularioCliente({
   const [error, setError] = useState<string | null>(null)
   const [campos, setCampos] = useState<Record<string, string>>({})
 
-  const [nombre, setNombre] = useState('')
-  const [telefono, setTelefono] = useState('')
-  const [correo, setCorreo] = useState('')
-  const [contrasena, setContrasena] = useState('')
   const [identificador, setIdentificador] = useState('')
-
-  async function onCrear(e: React.FormEvent) {
-    e.preventDefault()
-    setEnviando(true)
-    setError(null)
-    setCampos({})
-    const r = await repositorio().crearCuentaCliente({
-      nombre,
-      telefono,
-      correo: correo.trim() ? correo.trim() : null,
-      contrasena,
-      primerHogar: {
-        alias: 'Mi hogar',
-        tipo: 'casa',
-        habitaciones: 2,
-        banos: 1,
-        niveles: 1,
-        mascotas: false,
-        ubicacion: { municipioId: 'guatemala', zona: null },
-        privado: {
-          direccion: 'Por completar en Mi hogar',
-          referencias: '',
-          acceso: { tipo: 'directo', instrucciones: '' },
-          coordenadas: null,
-          personasDeConfianza: [],
-        },
-      },
-    })
-    setEnviando(false)
-    if (!r.ok) {
-      setError(r.error.mensaje)
-      if (r.error.codigo === 'DATOS_INVALIDOS' && 'campos' in r.error) setCampos(r.error.campos)
-      return
-    }
-    guardarSesion({ tipo: 'cliente', id: r.valor.id })
-    router.push(siguiente)
-  }
+  const [contrasena, setContrasena] = useState('')
 
   async function onEntrar(e: React.FormEvent) {
     e.preventDefault()
@@ -153,51 +118,7 @@ function FormularioCliente({
       <Alerta mensaje={error} />
 
       {pestaña === 'crear' ? (
-        <form onSubmit={onCrear} className="space-y-4">
-          <Campo label="Nombre" id="crear-nombre" error={campos.nombre}>
-            <input
-              id="crear-nombre"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              autoComplete="name"
-              className={claseInput}
-            />
-          </Campo>
-          <Campo label="Teléfono" id="crear-tel" error={campos.telefono}>
-            <input
-              id="crear-tel"
-              inputMode="numeric"
-              value={telefono}
-              onChange={(e) => setTelefono(e.target.value)}
-              autoComplete="tel"
-              placeholder={formatoTelefono('55555555')}
-              className={claseInput}
-            />
-          </Campo>
-          <Campo label="Correo (opcional)" id="crear-correo" error={campos.correo}>
-            <input
-              id="crear-correo"
-              type="email"
-              value={correo}
-              onChange={(e) => setCorreo(e.target.value)}
-              autoComplete="email"
-              className={claseInput}
-            />
-          </Campo>
-          <Campo label="Contraseña" id="crear-pass" error={campos.contrasena}>
-            <input
-              id="crear-pass"
-              type="password"
-              value={contrasena}
-              onChange={(e) => setContrasena(e.target.value)}
-              autoComplete="new-password"
-              className={claseInput}
-            />
-          </Campo>
-          <Boton type="submit" disabled={enviando} className="w-full">
-            {enviando ? 'Creando…' : 'Crear cuenta'}
-          </Boton>
-        </form>
+        <AsistenteCrearCuenta siguiente={siguiente} />
       ) : (
         <form onSubmit={onEntrar} className="space-y-4">
           <Campo label="Teléfono o correo" id="entrar-id" error={campos.telefono}>

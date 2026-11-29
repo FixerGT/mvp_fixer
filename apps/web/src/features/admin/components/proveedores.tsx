@@ -12,7 +12,8 @@ import {
   type Solicitud,
 } from '@fixer/domain'
 import Link from 'next/link'
-import { useId, useState } from 'react'
+import { useId, useState, useMemo } from 'react'
+import { IconoAtras } from '@/features/panel-shell/components/iconos'
 import { fechaCorta } from '@/features/bandeja/model/bandeja'
 import {
   BotonPanel,
@@ -40,23 +41,32 @@ export function Proveedores() {
   const solicitudes = useConsulta('solicitudes', (r) => r.listarSolicitudes())
   const { guardar, ocupado } = useGuardar()
   const [editando, setEditando] = useState<Proveedor | 'nuevo' | null>(null)
+  const [seleccionada, setSeleccionada] = useState<string | null>(null)
+
+  const activa = useMemo(
+    () => proveedores?.find((p) => p.id === seleccionada) ?? null,
+    [proveedores, seleccionada],
+  )
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5 lg:px-6" data-tour="proveedores">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div
+      className="group/prov flex h-full min-h-0 flex-col overflow-hidden"
+      data-tour="proveedores"
+    >
+      <div className="h-1 shrink-0 bg-sol" aria-hidden />
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-white px-4 py-3 lg:px-5">
         <div>
-          <h1 className="font-ui text-[20px] font-semibold tracking-normal">Proveedores</h1>
-          <p className="mt-0.5 text-mut">
-            Personas del equipo que hacen los servicios, dónde atienden y qué tienen por delante.
-          </p>
+          <p className="text-[12px] font-semibold text-sol-d">Proveedores</p>
+          <h1 className="font-ui text-[18px] font-semibold text-ink">Directorio</h1>
         </div>
         {esAdmin && (
           <BotonPanel variante="principal" onClick={() => setEditando('nuevo')}>
             Nuevo proveedor
           </BotonPanel>
         )}
-      </div>
-      <p className="mt-3 rounded-control bg-sol-l px-3 py-2 text-sol-d">
+      </header>
+
+      <p className="shrink-0 border-b border-line bg-sol-l px-4 py-2 text-[12.5px] text-sol-d lg:px-5">
         <strong className="font-semibold">
           Qué datos del personal se guardan: pendiente de confirmar con FIXO.
         </strong>{' '}
@@ -65,120 +75,81 @@ export function Proveedores() {
       </p>
 
       {!proveedores || !solicitudes ? (
-        <p className="mt-4 text-mut">Cargando…</p>
+        <p className="p-4 text-mut">Cargando…</p>
       ) : proveedores.length === 0 ? (
-        <div className="mt-4 rounded-card border border-line bg-white">
-          <Vacio
-            titulo="Aún no hay proveedores"
-            texto={
-              esAdmin ? 'Agrega a la primera persona del equipo.' : 'Un admin puede agregarlos.'
-            }
-          />
-        </div>
+        <Vacio
+          titulo="Aún no hay proveedores"
+          texto={esAdmin ? 'Agrega a la primera persona del equipo.' : 'Un admin puede agregarlos.'}
+        />
       ) : (
-        <div className="mt-4 rounded-card border border-line bg-white max-md:border-0 max-md:bg-transparent">
-          <table className="w-full border-collapse text-left max-md:block">
-            <caption className="sr-only">Proveedores</caption>
-            <thead className="border-b border-line text-[12px] text-mut max-md:sr-only">
-              <tr>
-                <th scope="col" className="px-4 py-2 font-semibold">
-                  Nombre
-                </th>
-                <th scope="col" className="px-4 py-2 font-semibold">
-                  Atiende
-                </th>
-                <th scope="col" className="px-4 py-2 font-semibold">
-                  Próximos servicios
-                </th>
-                <th scope="col" className="px-4 py-2 font-semibold">
-                  Situación
-                </th>
-                {esAdmin && (
-                  <th scope="col" className="px-4 py-2 font-semibold">
-                    <span className="sr-only">Acciones</span>
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody className="max-md:block max-md:space-y-3 max-md:px-1 max-md:py-1">
-              {proveedores.map((p) => {
-                const prox = proximos(p, solicitudes)
-                return (
-                  <tr
-                    key={p.id}
-                    className="border-b border-line align-top last:border-0 max-md:block max-md:rounded-card max-md:border max-md:border-line max-md:bg-white max-md:p-4 max-md:shadow-sm"
+        <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
+          <ul
+            className="min-h-0 flex-col overflow-y-auto border-line bg-white lg:flex lg:border-r max-lg:group-has-[[data-detalle-prov]]/prov:hidden"
+            aria-label="Proveedores"
+          >
+            {proveedores.map((p) => {
+              const prox = proximos(p, solicitudes)
+              const actual = p.id === seleccionada
+              return (
+                <li key={p.id} className="border-b border-line">
+                  <button
+                    type="button"
+                    onClick={() => setSeleccionada(p.id)}
+                    aria-current={actual ? 'true' : undefined}
+                    className={`block w-full px-4 py-3 text-left hover:bg-soft ${actual ? 'bg-sol-l' : ''}`}
                   >
-                    <td className="px-4 py-2.5 max-md:block max-md:p-0">
-                      <span className={`block font-semibold ${p.activo ? '' : 'text-mut'}`}>
-                        {p.nombre}
-                      </span>
-                      <span className="text-[12.5px] text-mut tabular-nums">
-                        {formatoTelefono(p.telefono)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 max-md:block max-md:p-0 max-md:pt-1">
-                      <span className="md:hidden text-mut">Atiende: </span>
+                    <span className={`block font-semibold ${p.activo ? 'text-ink' : 'text-mut'}`}>
+                      {p.nombre}
+                    </span>
+                    <span className="text-[12.5px] text-mut tabular-nums">
+                      {formatoTelefono(p.telefono)}
+                    </span>
+                    <p className="mt-0.5 truncate text-[12px] text-mut">
                       {p.municipios.map(nombreMunicipio).join(', ')}
-                    </td>
-                    <td className="px-4 py-2.5 max-md:block max-md:p-0 max-md:pt-1">
-                      {prox.length === 0 ? (
-                        <span className="text-mut">Sin servicios asignados</span>
-                      ) : (
-                        <ul className="space-y-0.5">
-                          {prox.map((s) => (
-                            <li key={s.id}>
-                              <Link
-                                href={`/panel/solicitud/${s.id}`}
-                                className="font-semibold text-anil underline-offset-2 hover:underline"
-                              >
-                                {s.codigo}
-                              </Link>{' '}
-                              <span className="text-mut">
-                                · {fechaCorta(s.fecha)} · {turno(s.turno).nombre}
-                                {s.estado === 'en_curso' ? ' · en curso' : ''}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 max-md:inline-block max-md:p-0 max-md:pt-2">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${p.activo ? 'bg-ok-l text-ok' : 'bg-soft text-mut'}`}
-                      >
-                        {p.activo ? 'Activo' : 'Inactivo'}
-                      </span>
-                    </td>
-                    {esAdmin && (
-                      <td className="px-4 py-2 whitespace-nowrap max-md:block max-md:p-0 max-md:pt-2">
-                        <div className="flex gap-1.5 md:justify-end">
-                          <BotonPanel
-                            variante="fantasma"
-                            onClick={() => setEditando(p)}
-                            aria-label={`Editar a ${p.nombre}`}
-                          >
-                            Editar
-                          </BotonPanel>
-                          <BotonPanel
-                            disabled={ocupado}
-                            aria-label={`${p.activo ? 'Desactivar' : 'Activar'} a ${p.nombre}`}
-                            onClick={() =>
-                              guardar(
-                                (r, a) => r.guardarProveedor({ ...p, activo: !p.activo }, a),
-                                `${p.nombre} quedó ${p.activo ? 'inactivo' : 'activo'}.`,
-                              )
-                            }
-                          >
-                            {p.activo ? 'Desactivar' : 'Activar'}
-                          </BotonPanel>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+                    </p>
+                    <p className="mt-1 text-[12px] text-mut">
+                      {prox.length === 0
+                        ? 'Sin servicios asignados'
+                        : `${prox.length} ${prox.length === 1 ? 'servicio' : 'servicios'} por delante`}
+                    </p>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+
+          <section className="min-h-0 min-w-0 lg:h-full lg:overflow-y-auto">
+            {activa ? (
+              <div data-detalle-prov className="flex h-full min-h-0 flex-col bg-bg">
+                <div className="flex shrink-0 items-center gap-2 border-b border-line bg-white px-3 py-2 lg:hidden">
+                  <button
+                    type="button"
+                    onClick={() => setSeleccionada(null)}
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-soft"
+                    aria-label="Volver a la lista"
+                  >
+                    <IconoAtras />
+                  </button>
+                  <span className="truncate font-semibold">{activa.nombre}</span>
+                </div>
+                <DetalleProveedor
+                  p={activa}
+                  solicitudes={solicitudes}
+                  esAdmin={esAdmin}
+                  ocupado={ocupado}
+                  guardar={guardar}
+                  onEditar={() => setEditando(activa)}
+                />
+              </div>
+            ) : (
+              <div className="grid h-full place-items-center max-lg:hidden">
+                <Vacio
+                  titulo="Elige una proveedora"
+                  texto="Aquí ves municipios, situación y los servicios que tiene por delante."
+                />
+              </div>
+            )}
+          </section>
         </div>
       )}
 
@@ -189,6 +160,85 @@ export function Proveedores() {
           abierto={editando !== null}
           alCerrar={() => setEditando(null)}
         />
+      )}
+    </div>
+  )
+}
+
+function DetalleProveedor({
+  p,
+  solicitudes,
+  esAdmin,
+  ocupado,
+  guardar,
+  onEditar,
+}: {
+  p: Proveedor
+  solicitudes: readonly Solicitud[]
+  esAdmin: boolean
+  ocupado: boolean
+  guardar: ReturnType<typeof useGuardar>['guardar']
+  onEditar: () => void
+}) {
+  const prox = proximos(p, solicitudes)
+  return (
+    <div className="flex-1 space-y-4 overflow-y-auto p-4 lg:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="font-ui text-[18px] font-semibold text-ink">{p.nombre}</h2>
+          <p className="mt-0.5 text-[13px] text-mut tabular-nums">{formatoTelefono(p.telefono)}</p>
+        </div>
+        <span
+          className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${p.activo ? 'bg-ok-l text-ok' : 'bg-soft text-mut'}`}
+        >
+          {p.activo ? 'Activo' : 'Inactivo'}
+        </span>
+      </div>
+
+      <section className="rounded-card border border-line bg-white p-4">
+        <h3 className="font-semibold text-ink">Municipios que atiende</h3>
+        <p className="mt-1 text-[13.5px] text-mut">{p.municipios.map(nombreMunicipio).join(', ')}</p>
+      </section>
+
+      <section className="rounded-card border border-line bg-white p-4">
+        <h3 className="font-semibold text-ink">Próximos servicios</h3>
+        {prox.length === 0 ? (
+          <p className="mt-1 text-mut">Sin servicios asignados.</p>
+        ) : (
+          <ul className="mt-2 space-y-2">
+            {prox.map((s) => (
+              <li key={s.id} className="text-[13.5px]">
+                <Link href={`/panel/solicitud/${s.id}`} className="font-semibold text-anil underline-offset-2 hover:underline">
+                  {s.codigo}
+                </Link>
+                <span className="text-mut">
+                  {' '}
+                  · {fechaCorta(s.fecha)} · {turno(s.turno).nombre}
+                  {s.estado === 'en_curso' ? ' · en curso' : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {esAdmin && (
+        <div className="flex flex-wrap gap-2">
+          <BotonPanel variante="secundario" onClick={onEditar}>
+            Editar
+          </BotonPanel>
+          <BotonPanel
+            disabled={ocupado}
+            onClick={() =>
+              guardar(
+                (r, a) => r.guardarProveedor({ ...p, activo: !p.activo }, a),
+                `${p.nombre} quedó ${p.activo ? 'inactivo' : 'activo'}.`,
+              )
+            }
+          >
+            {p.activo ? 'Desactivar' : 'Activar'}
+          </BotonPanel>
+        </div>
       )}
     </div>
   )

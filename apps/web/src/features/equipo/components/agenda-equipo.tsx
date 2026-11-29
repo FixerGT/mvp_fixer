@@ -43,7 +43,7 @@ export function AgendaEquipo() {
   const proveedor = proveedores.find((p) => p.id === elegida) ?? porDefecto
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-5 lg:px-6" data-tour="agenda">
+    <div className="mx-auto flex h-full min-h-0 max-w-3xl flex-col overflow-y-auto px-4 py-4 lg:px-5" data-tour="agenda">
       <h1 className="font-ui text-[20px] font-semibold tracking-normal">Agenda</h1>
       <p className="mt-0.5 text-mut">
         Tu equipo de Fixer marca el inicio y el fin de cada servicio.

@@ -1,6 +1,6 @@
 import { FIXO_CONFIG, type Solicitud } from '@fixer/domain'
 import { describe, expect, it } from 'vitest'
-import { describirPaso, siguientePaso } from './siguiente-paso'
+import { SECCION_DEL_PASO, describirPaso, siguientePaso } from './siguiente-paso'
 
 const cot = { version: 1, montoCentavos: 30_000, detalle: 'x', vigente: true, aceptadaEn: null }
 const comp = (estado: string) => ({ nombreArchivo: 'b.jpg', estado })
@@ -50,6 +50,11 @@ describe('siguiente paso', () => {
     expect(paso(noContesta)).toBe('registrar_llamada')
     expect(describirPaso('registrar_llamada', noContesta)).toMatch(/no contestó/)
     expect(paso(sol({ ...fin, llamadaCierre: { resultado: 'conforme' } as never }))).toBe('cerrar')
+  })
+
+  it('verificar la dirección y la llegada enlazan a su sección', () => {
+    expect(SECCION_DEL_PASO.verificar_direccion).toBe('direccion')
+    expect(SECCION_DEL_PASO.llegada).toBe('llegada')
   })
 
   it('no hay paso en cerradas ni canceladas', () => {

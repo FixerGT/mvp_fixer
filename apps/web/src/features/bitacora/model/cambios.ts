@@ -248,14 +248,18 @@ export function valorLegible(campo: string, v: unknown, n: Nombres): string | nu
     case 'llegada': {
       const l = v as Llegada
       if (l.registradaEn) {
+        const quien = l.registradaPor ? ` · ${etiquetaActor(l.registradaPor)}` : ''
         const motivo = l.motivoManual ? ` · “${l.motivoManual}”` : ''
-        return `${ETIQUETA_LLEGADA[l.metodo ?? 'manual']} · ${formatoFechaHora(l.registradaEn)}${motivo}`
+        return `${ETIQUETA_LLEGADA[l.metodo ?? 'manual']} · ${formatoFechaHora(l.registradaEn)}${quien}${motivo}`
       }
       if (l.bloqueada) return 'Código bloqueado por intentos fallidos'
-      return l.intentosFallidos > 0 ? `Pendiente · ${l.intentosFallidos} intentos fallidos` : 'Pendiente'
+      if (l.intentosFallidos === 1) return 'Pendiente · 1 intento fallido'
+      return l.intentosFallidos > 0
+        ? `Pendiente · ${l.intentosFallidos} intentos fallidos`
+        : 'Pendiente'
     }
     case 'finalizadaPor':
-      return (v as Actor).nombre
+      return etiquetaActor(v as Actor)
     case 'direcciones':
       return (
         (v as Array<{ alias: string; activa: boolean }>)

@@ -44,7 +44,9 @@ export function siguientePaso(s: Solicitud, actor: TipoActor, config: FixoConfig
 export const SECCION_DEL_PASO: Partial<Record<Paso, string>> = {
   cotizar: 'cotizacion',
   verificar_comprobante: 'pago',
+  verificar_direccion: 'direccion',
   asignar: 'asignacion',
+  llegada: 'llegada',
   registrar_llamada: 'cierre',
 }
 
@@ -68,7 +70,7 @@ export function describirPaso(paso: Paso | null, s: Solicitud): string {
         ? 'El código de llegada se bloqueó por intentos fallidos. Llama al cliente y, si confirma, registra la llegada a mano.'
         : 'Esperando a que la persona llegue y confirme con el QR o el PIN del cliente.'
     case 'finalizar':
-      return 'Cuando terminen, marca el servicio como finalizado.'
+      return 'La persona asignada marca «Terminé» desde su teléfono. Si no puede, márcalo tú como finalizado.'
     case 'registrar_llamada':
       return s.llamadaCierre?.resultado === 'no_contesta'
         ? 'El cliente no contestó. Vuelve a llamar y registra el resultado.'

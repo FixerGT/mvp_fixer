@@ -91,6 +91,43 @@ describe('bitácora legible', () => {
     expect(c).toEqual({ campo: 'Llamada de cierre', antes: 'Sin llamada', despues: 'No contesta' })
   })
 
+  it('el personal se nombra con su rol, también en la llegada y al finalizar', () => {
+    const rosa = { tipo: 'personal' as const, id: 'p-rosa', nombre: 'Rosa Méndez' }
+    expect(etiquetaActor(rosa)).toBe('Rosa Méndez · Personal')
+    const [fin] = cambiosLegibles(
+      { antes: { finalizadaPor: null }, despues: { finalizadaPor: rosa } },
+      n,
+    )
+    expect(fin).toEqual({ campo: 'Finalizado por', antes: '—', despues: 'Rosa Méndez · Personal' })
+    const pendiente = {
+      qrToken: '••••',
+      pin: '••••',
+      bloqueada: false,
+      metodo: null,
+      registradaEn: null,
+      registradaPor: null,
+      motivoManual: null,
+    }
+    const [llegada] = cambiosLegibles(
+      {
+        antes: { llegada: { ...pendiente, intentosFallidos: 1 } },
+        despues: {
+          llegada: {
+            ...pendiente,
+            intentosFallidos: 1,
+            metodo: 'qr',
+            registradaEn: '2026-11-29T14:07:00Z',
+            registradaPor: rosa,
+          },
+        },
+      },
+      n,
+    )
+    expect(llegada?.antes).toBe('Pendiente · 1 intento fallido')
+    expect(llegada?.despues).toMatch(/^Con QR · .+ · Rosa Méndez · Personal$/)
+    expect(JSON.stringify(llegada)).not.toContain('••••')
+  })
+
   it('nombra acciones y personas', () => {
     expect(etiquetaAccion({ accion: 'rechazar_comprobante', entidad: 'solicitud' })).toBe(
       'Rechazó el comprobante',

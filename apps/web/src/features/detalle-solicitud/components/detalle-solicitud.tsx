@@ -6,7 +6,10 @@ import { useParams } from 'next/navigation'
 import { Asignacion } from '@/features/asignacion/components/asignacion'
 import { LineaTiempo } from '@/features/bitacora/components/linea-tiempo'
 import { EvaluacionCliente, LlamadaCierre } from '@/features/cierre/components/llamada-cierre'
+import { ClienteSolicitud } from '@/features/clientes/components/cliente-solicitud'
 import { Cotizacion } from '@/features/cotizacion/components/cotizacion'
+import { DireccionSolicitud } from '@/features/direccion/components/direccion-solicitud'
+import { LlegadaSolicitud } from '@/features/llegada/components/llegada-solicitud'
 import { Pago } from '@/features/pagos/components/pago'
 import { Cargando, Seccion } from '@/features/panel-shell/components/ui'
 import { usePanel } from '@/features/panel-shell/hooks/use-panel'
@@ -55,24 +58,31 @@ function VistaDetalle({ s }: { s: Solicitud }) {
             {/* key: al cambiar la solicitud se limpian avisos de intentos anteriores. */}
             <SiguientePaso key={s.actualizadaEn} s={s} paso={paso} />
           </div>
-          <div className="order-3">
+          <div className="order-4">
             <Cotizacion s={s} principal={paso === 'cotizar'} />
           </div>
-          <div className="order-4">
+          <div className="order-5">
             <Pago s={s} principal={paso === 'verificar_comprobante'} />
           </div>
-          <div className="order-5">
+          <div className="order-6">
+            <DireccionSolicitud s={s} principal={paso === 'verificar_direccion'} />
+          </div>
+          <div className="order-7">
             <Asignacion s={s} principal={paso === 'asignar'} />
           </div>
-          <div className="order-6">
+          <div className="order-8 empty:hidden">
+            {/* Si el código se bloqueó, registrar a mano es lo que toca. */}
+            <LlegadaSolicitud s={s} principal={paso === 'llegada' && !!s.llegada?.bloqueada} />
+          </div>
+          <div className="order-9">
             <LlamadaCierre s={s} principal={paso === 'registrar_llamada'} />
           </div>
           {s.evaluacion && (
-            <div className="order-7">
+            <div className="order-10">
               <EvaluacionCliente s={s} />
             </div>
           )}
-          <div className="order-9 empty:hidden">
+          <div className="order-12 empty:hidden">
             <CancelarSolicitud s={s} />
           </div>
         </div>
@@ -80,7 +90,10 @@ function VistaDetalle({ s }: { s: Solicitud }) {
           <div className="order-2">
             <DatosSolicitud s={s} />
           </div>
-          <div className="order-8">
+          <div className="order-3">
+            <ClienteSolicitud s={s} />
+          </div>
+          <div className="order-11">
             <Seccion id="historial" titulo="Historial">
               <LineaTiempo solicitudId={s.id} />
             </Seccion>

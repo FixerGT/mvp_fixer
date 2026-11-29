@@ -37,6 +37,16 @@ export const IconoPersonas = (p: SVGProps<SVGSVGElement>) => (
   </Icono>
 )
 
+/** Casa con una persona: clientes y sus direcciones. */
+export const IconoClientes = (p: SVGProps<SVGSVGElement>) => (
+  <Icono {...p}>
+    <path d="M3 11l9-7 9 7" />
+    <path d="M5 9.5V20h14V9.5" />
+    <circle cx="12" cy="12.5" r="2.2" />
+    <path d="M8.5 20c.5-2.2 1.8-3.4 3.5-3.4s3 1.2 3.5 3.4" />
+  </Icono>
+)
+
 export const IconoBitacora = (p: SVGProps<SVGSVGElement>) => (
   <Icono {...p}>
     <path d="M6 3h10l4 4v14H6z" />

@@ -23,6 +23,8 @@ interface Item {
   Icono: ComponentType<SVGProps<SVGSVGElement>>
   soloAdmin?: boolean
   activo: (ruta: string) => boolean
+  /** Ancla del recorrido en la barra inferior. */
+  tourMovil?: string
 }
 
 interface Grupo {
@@ -42,12 +44,14 @@ const GRUPOS: Grupo[] = [
         href: '/panel',
         texto: 'Solicitudes',
         Icono: IconoBandeja,
+        tourMovil: 'nav-solicitudes-movil',
         activo: (r) => r === '/panel' || r.startsWith('/panel/solicitud'),
       },
       {
         href: '/panel/equipo',
         texto: 'Agenda',
         Icono: IconoAgenda,
+        tourMovil: 'nav-agenda-movil',
         activo: (r) => r.startsWith('/panel/equipo'),
       },
     ],
@@ -61,12 +65,14 @@ const GRUPOS: Grupo[] = [
         href: '/panel/postulaciones',
         texto: 'Postulaciones',
         Icono: IconoPersonas,
+        tourMovil: 'nav-postulaciones-movil',
         activo: (r) => r.startsWith('/panel/postulaciones'),
       },
       {
         href: '/panel/proveedores',
         texto: 'Proveedores',
         Icono: IconoPersonas,
+        tourMovil: 'nav-proveedores-movil',
         activo: (r) => r.startsWith('/panel/proveedores'),
       },
     ],
@@ -228,6 +234,7 @@ function NavegacionInferior({
             type="button"
             aria-expanded={masAbierto}
             aria-controls={idHoja}
+            data-tour="nav-mas-movil"
             onClick={() => setMasAbierto((v) => !v)}
             className={`flex min-h-11 w-full flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[11px] font-semibold ${
               masActivo || masAbierto ? 'text-anil' : 'text-mut'
@@ -309,6 +316,7 @@ function ItemInferior({
         href={href}
         onClick={alNavegar}
         aria-current={a ? 'page' : undefined}
+        data-tour={item.tourMovil}
         className={`relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[11px] font-semibold ${
           a ? 'text-anil' : 'text-mut'
         }`}

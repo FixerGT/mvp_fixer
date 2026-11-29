@@ -40,12 +40,7 @@ export function VistaAyuda() {
           type="button"
           variante="secundario"
           className="min-h-11!"
-          onClick={() =>
-            lanzarRecorrido(
-              (ruta) => router.push(ruta),
-              typeof window !== 'undefined' ? window.location.pathname : '/panel/ayuda',
-            )
-          }
+          onClick={() => lanzarRecorrido((ruta) => router.push(ruta))}
         >
           Ver el recorrido otra vez
         </Boton>

@@ -78,10 +78,10 @@ export function BarraSuperior({
         <CampanaNotificaciones />
         <button
           type="button"
-          onClick={() => lanzarRecorrido((r) => router.push(r), ruta)}
+          onClick={() => lanzarRecorrido((r) => router.push(r))}
           className="flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-soft text-mut hover:text-ink"
           aria-label="Ver recorrido guiado"
-          data-tour="ayuda"
+          data-tour="boton-recorrido"
         >
           <IconoAyuda width={18} height={18} />
         </button>

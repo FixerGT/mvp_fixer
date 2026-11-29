@@ -1,28 +1,45 @@
 'use client'
 
+import type { AllowedButtons } from 'driver.js'
 import { useCallback, useEffect } from 'react'
-import { PASOS_RECORRIDO, pasosRecorridoInicial, type PasoRecorrido } from '../content/pasos'
+import { usePathname, useRouter } from 'next/navigation'
+import { guardarSesion } from '@/features/acceso/hooks/use-sesion'
+import { guardarClienteDemo } from '@/features/hogar/hooks/use-cliente-demo'
+import { PASOS_RECORRIDO, type PasoRecorrido } from '../content/pasos'
+import { elementoVisible, primerAnclaVisible } from '../model/dom'
+import {
+  ESPERA_ANCLA_MS,
+  ID_CLIENTE_DEMO_RECORRIDO,
+  marcarRecorridoVisto,
+  puedeAutoArrancarRecorrido,
+  recorridoYaVisto,
+  selectorParaViewport,
+} from '../model/recorrido'
 import '../styles/recorrido.css'
 
-const CLAVE = 'fixer-recorrido-visto'
+export { marcarRecorridoVisto, recorridoYaVisto }
 
-export function marcarRecorridoVisto() {
-  localStorage.setItem(CLAVE, '1')
+const BOTONES_RECORRIDO: AllowedButtons[] = ['close', 'previous', 'next']
+
+function anchoViewport(): number {
+  return typeof window !== 'undefined' ? window.innerWidth : 1024
 }
 
-export function recorridoYaVisto() {
-  if (typeof window === 'undefined') return true
-  return localStorage.getItem(CLAVE) === '1'
+function selectorActivo(paso: PasoRecorrido): string | undefined {
+  const sel = selectorParaViewport(paso, anchoViewport())
+  if (sel === null) return undefined
+  return sel
 }
 
-function esperarAncla(selector: string, ms = 4500): Promise<Element | null> {
-  const existente = document.querySelector(selector)
-  if (existente) return Promise.resolve(existente)
+function esperarAnclaVisible(selector: string | undefined, ms = ESPERA_ANCLA_MS): Promise<Element | null> {
+  if (!selector) return Promise.resolve(null)
+  const inmediato = primerAnclaVisible(selector)
+  if (inmediato) return Promise.resolve(inmediato)
 
   return new Promise((resolve) => {
     const inicio = Date.now()
     const id = window.setInterval(() => {
-      const el = document.querySelector(selector)
+      const el = primerAnclaVisible(selector)
       if (el) {
         window.clearInterval(id)
         resolve(el)
@@ -34,112 +51,164 @@ function esperarAncla(selector: string, ms = 4500): Promise<Element | null> {
   })
 }
 
+function activarSesionClienteDemo() {
+  guardarSesion({ tipo: 'cliente', id: ID_CLIENTE_DEMO_RECORRIDO })
+  guardarClienteDemo(ID_CLIENTE_DEMO_RECORRIDO)
+}
+
 async function irSiHaceFalta(
   paso: PasoRecorrido,
-  ruta: string,
+  rutaActual: string,
   navegar: ((ruta: string) => void) | undefined,
-  permitirNavegacion: boolean,
 ): Promise<string> {
-  if (!permitirNavegacion || !paso.ruta || paso.ruta === ruta) return ruta
+  if (!paso.ruta || paso.ruta === rutaActual) return rutaActual
+  if (paso.requiereSesionCliente) activarSesionClienteDemo()
   navegar?.(paso.ruta)
-  const destino = paso.ruta
-  await esperarAncla(paso.elemento)
+  const sel = selectorActivo(paso)
+  await esperarAnclaVisible(sel)
   await new Promise<void>((r) => requestAnimationFrame(() => r()))
-  return destino
+  return paso.ruta
 }
 
-function pasosDisponibles(pasos: PasoRecorrido[]): Promise<PasoRecorrido[]> {
-  return pasos.reduce<Promise<PasoRecorrido[]>>(async (accP, paso) => {
-    const acc = await accP
-    const el = await esperarAncla(paso.elemento, 2500)
-    if (el) acc.push(paso)
-    return acc
-  }, Promise.resolve([]))
+function clasePopover(paso: PasoRecorrido): string {
+  const base = 'fixer-recorrido'
+  return paso.acento === 'sol' ? `${base} fixer-recorrido--sol` : base
 }
 
-function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void, permitirNavegacion = true) {
-  let ruta =
-    typeof window !== 'undefined' ? window.location.pathname : '/panel'
+function pasoADriver(paso: PasoRecorrido) {
+  const sel = selectorActivo(paso)
+  return {
+    element: paso.sinAncla ? undefined : sel,
+    popover: {
+      title: paso.titulo,
+      description: paso.descripcion,
+      side: 'bottom' as const,
+      align: 'start' as const,
+      popoverClass: clasePopover(paso),
+      showButtons: BOTONES_RECORRIDO,
+      closeBtnLabel: 'Saltar',
+      nextBtnText: 'Siguiente',
+      prevBtnText: 'Anterior',
+    },
+  }
+}
+
+function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void) {
+  let ruta = typeof window !== 'undefined' ? window.location.pathname : '/panel'
 
   void import('driver.js').then(({ driver }) => {
     const d = driver({
       showProgress: true,
       progressText: '{{current}} de {{total}}',
       nextBtnText: 'Siguiente',
-      prevBtnText: 'Atrás',
+      prevBtnText: 'Anterior',
       doneBtnText: 'Listo',
-      waitForElement: 4500,
-      skipMissingElement: false,
+      closeBtnLabel: 'Saltar',
+      showButtons: BOTONES_RECORRIDO,
+      waitForElement: ESPERA_ANCLA_MS,
+      skipMissingElement: true,
       smoothScroll: true,
       stagePadding: 8,
       stageRadius: 12,
       popoverClass: 'fixer-recorrido',
-      steps: pasos.map((paso) => ({
-        element: paso.elemento,
-        popover: {
-          title: paso.titulo,
-          description: paso.descripcion,
-          side: 'bottom' as const,
-          align: 'start' as const,
-        },
-      })),
+      allowClose: true,
+      overlayClickBehavior: 'none',
+      steps: pasos.map(pasoADriver),
+      onCloseClick: () => {
+        marcarRecorridoVisto()
+        d.destroy()
+      },
+      onDestroyed: () => {
+        marcarRecorridoVisto()
+      },
       onNextClick: (_el, _step, opts) => {
-        void saltar((opts.index ?? 0) + 1, 1)
+        void avanzar((opts.index ?? 0) + 1, 1)
       },
       onPrevClick: (_el, _step, opts) => {
-        void saltar((opts.index ?? 0) - 1, -1)
+        void avanzar((opts.index ?? 0) - 1, -1)
       },
-      onDestroyed: () => marcarRecorridoVisto(),
+      onDoneClick: () => {
+        marcarRecorridoVisto()
+        d.destroy()
+      },
     })
 
-    /** Va al siguiente paso (o anterior) cuya ancla exista, navegando de página si hace falta. */
-    async function saltar(desde: number, dir: 1 | -1) {
+    async function avanzar(desde: number, dir: 1 | -1) {
       for (let i = desde; i >= 0 && i < pasos.length; i += dir) {
         const paso = pasos[i]
         if (!paso) break
-        if (permitirNavegacion && paso.ruta && paso.ruta !== ruta) {
-          ruta = await irSiHaceFalta(paso, ruta, navegar, true)
+        const sel = selectorParaViewport(paso, anchoViewport())
+        if (sel === null) continue
+
+        if (paso.ruta && paso.ruta !== ruta) {
+          ruta = await irSiHaceFalta(paso, ruta, navegar)
         }
-        const el = await esperarAncla(paso.elemento, 3000)
-        if (el) {
+
+        if (paso.sinAncla) {
+          d.moveTo(i)
+          return
+        }
+
+        const el = await esperarAnclaVisible(selectorActivo(paso))
+        if (el && elementoVisible(el)) {
           d.moveTo(i)
           return
         }
       }
-      if (dir === 1) d.destroy()
+      if (dir === 1) {
+        marcarRecorridoVisto()
+        d.destroy()
+      }
     }
 
-    d.drive()
+    void (async () => {
+      for (let i = 0; i < pasos.length; i++) {
+        const paso = pasos[i]!
+        const sel = selectorParaViewport(paso, anchoViewport())
+        if (sel === null) continue
+        if (paso.ruta && paso.ruta !== ruta) {
+          ruta = await irSiHaceFalta(paso, ruta, navegar)
+        }
+        if (paso.sinAncla) {
+          d.drive(i)
+          return
+        }
+        const el = await esperarAnclaVisible(selectorActivo(paso))
+        if (el && elementoVisible(el)) {
+          d.drive(i)
+          return
+        }
+      }
+      marcarRecorridoVisto()
+      d.destroy()
+    })()
   })
 }
 
-export async function ejecutarPasos(
-  pasos: PasoRecorrido[],
-  navegar?: (ruta: string) => void,
-  permitirNavegacion = true,
-) {
-  const listos = permitirNavegacion ? pasos : await pasosDisponibles(pasos)
-  if (listos.length === 0) {
+export async function ejecutarRecorrido(navegar?: (ruta: string) => void) {
+  const pasos = PASOS_RECORRIDO.filter((p) => selectorParaViewport(p, anchoViewport()) !== null)
+  if (pasos.length === 0) {
     marcarRecorridoVisto()
     return
   }
-  iniciarDriver(listos, navegar, permitirNavegacion)
+  iniciarDriver(pasos, navegar)
 }
 
-export function lanzarRecorrido(navegar?: (ruta: string) => void, _rutaActual?: string) {
-  void _rutaActual
-  void ejecutarPasos(PASOS_RECORRIDO, navegar, true)
+export function lanzarRecorrido(navegar?: (ruta: string) => void) {
+  void ejecutarRecorrido(navegar)
 }
 
-/** Primera visita al panel: lanza el recorrido una vez. */
+/** Primera visita: recorrido completo solo en /panel o /panel/resumen. */
 export function useRecorridoInicial(habilitado: boolean) {
+  const router = useRouter()
+  const pathname = usePathname()
+
   const iniciar = useCallback(() => {
-    if (!habilitado || recorridoYaVisto()) return
-    const ruta = typeof window !== 'undefined' ? window.location.pathname : '/panel'
+    if (!habilitado || !puedeAutoArrancarRecorrido(pathname, recorridoYaVisto())) return
     requestAnimationFrame(() => {
-      void ejecutarPasos(pasosRecorridoInicial(ruta), undefined, false)
+      void ejecutarRecorrido((r) => router.push(r))
     })
-  }, [habilitado])
+  }, [habilitado, pathname, router])
 
   useEffect(() => {
     iniciar()

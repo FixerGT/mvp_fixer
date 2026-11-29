@@ -83,6 +83,28 @@
   background: var(--anil-d, #17155e) !important;
 }
 
+.driver-popover.fixer-recorrido--sol .driver-popover-next-btn {
+  background: var(--sol, #ffb81c) !important;
+  color: var(--sol-d, #6b4800) !important;
+}
+
+.driver-popover.fixer-recorrido--sol .driver-popover-next-btn:hover {
+  background: var(--sol-d, #6b4800) !important;
+  color: #fff !important;
+}
+
+.driver-popover.fixer-recorrido--sol .driver-popover-title {
+  color: var(--sol-d, #6b4800);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .driver-overlay,
+  .driver-popover {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 .driver-popover-prev-btn {
   background: transparent !important;
   color: var(--ink) !important;

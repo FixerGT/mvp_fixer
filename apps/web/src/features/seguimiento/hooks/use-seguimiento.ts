@@ -2,6 +2,7 @@
 
 import type { AccionInput, Solicitud } from '@fixer/domain'
 import { useState } from 'react'
+import { useSesion } from '@/features/acceso/hooks/use-sesion'
 import { repositorio, useConsulta } from '@/shared/lib/repositorio'
 import { actorCliente } from '../model/seguimiento'
 
@@ -19,13 +20,15 @@ export function useSeguimiento(token: string) {
 
 /** Ejecuta una acción del cliente sobre la solicitud y guarda el error del repositorio, si lo hay. */
 export function useAccionCliente(s: Solicitud) {
+  const sesion = useSesion()
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const clienteId = sesion?.tipo === 'cliente' ? sesion.id : s.clienteId
 
   async function ejecutar(accion: AccionInput): Promise<boolean> {
     setEnviando(true)
     setError(null)
-    const r = await repositorio().ejecutar(s.id, accion, actorCliente(s))
+    const r = await repositorio().ejecutar(s.id, accion, actorCliente(s, clienteId))
     setEnviando(false)
     if (r.ok) return true
     setError(

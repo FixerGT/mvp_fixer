@@ -25,6 +25,28 @@ export interface PasoLinea {
  * Pasos de la línea de tiempo. Si la solicitud se canceló, quedan alcanzados los pasos
  * hasta el estado desde el que se canceló y ninguno es el actual.
  */
+export function detallePasoVerificacion(
+  s: Solicitud,
+  estado: PasoLinea['estado'],
+): string | null {
+  const v = s.verificacion
+  if (estado === 'en_curso' && v.llegada) {
+    if (v.llegada.codigo === 'correcto') return 'Confirmado en persona con el código'
+    if (v.llegada.ubicacion) return 'Confirmado por ubicación'
+    return 'Llegó con foto de fachada'
+  }
+  if (estado === 'finalizada' && v.salida) {
+    const n = v.fotos.filter((f) => f.momento === 'despues').length
+    return n > 0 ? `Fotos del trabajo (${n})` : 'Terminó la limpieza'
+  }
+  if (estado === 'cerrada' && v.confirmacion) {
+    return v.confirmacion.por === 'automatica'
+      ? 'Confirmado automáticamente'
+      : 'Confirmaste que todo quedó bien'
+  }
+  return null
+}
+
 export function pasosLineaTiempo(s: Solicitud): PasoLinea[] {
   const cancelada = s.estado === 'cancelada'
   const hasta = cancelada ? (s.cancelacion?.desdeEstado ?? 'solicitada') : s.estado
@@ -40,9 +62,14 @@ export function pasosLineaTiempo(s: Solicitud): PasoLinea[] {
 /** Acciones del cliente que llevan el botón principal. Solo una a la vez. */
 export type AccionPrincipal = Extract<
   TipoAccion,
-  'aceptar_cotizacion' | 'subir_comprobante' | 'evaluar'
+  'aceptar_cotizacion' | 'subir_comprobante' | 'confirmar_servicio' | 'evaluar'
 >
-const PRIORIDAD: readonly AccionPrincipal[] = ['aceptar_cotizacion', 'subir_comprobante', 'evaluar']
+const PRIORIDAD: readonly AccionPrincipal[] = [
+  'confirmar_servicio',
+  'aceptar_cotizacion',
+  'subir_comprobante',
+  'evaluar',
+]
 
 /**
  * Qué acción del cliente lleva el botón principal en este momento.
@@ -57,8 +84,12 @@ export function nombreDePila(nombre: string): string {
   return nombre.trim().split(/\s+/)[0] ?? ''
 }
 
-export function actorCliente(s: Solicitud): Actor {
-  return { tipo: 'cliente', id: 'cliente-web', nombre: s.cliente?.nombre ?? 'Cliente' }
+export function actorCliente(s: Solicitud, clienteId?: string): Actor {
+  return {
+    tipo: 'cliente',
+    id: clienteId ?? s.clienteId,
+    nombre: s.cliente?.nombre ?? 'Cliente',
+  }
 }
 
 export function mensajeWhatsApp(codigo: string): string {

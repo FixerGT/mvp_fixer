@@ -6,8 +6,8 @@ export const DETALLE_PASO: Record<Exclude<Estado, 'cancelada'>, string> = {
   cotizada: 'Te enviamos el precio',
   confirmada: 'Aceptaste la cotización',
   asignada: 'Asignamos a tu personal',
-  en_curso: 'Están limpiando tu casa',
-  finalizada: 'Terminó la limpieza',
+  en_curso: 'Tu personal está en tu casa',
+  finalizada: 'Revisa y confirma',
   en_disputa: 'Estamos revisando tu reclamo',
   cerrada: 'Todo en orden',
 }

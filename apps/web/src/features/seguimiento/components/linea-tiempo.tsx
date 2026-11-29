@@ -1,12 +1,11 @@
 import { ETIQUETA_ESTADO, formatoFechaHora, type Solicitud } from '@fixer/domain'
 import { DETALLE_PASO } from '../content/textos'
-import { pasosLineaTiempo } from '../model/seguimiento'
+import { detallePasoVerificacion, pasosLineaTiempo } from '../model/seguimiento'
 import { Tarjeta } from './tarjeta'
 
 export function LineaTiempo({ solicitud }: { solicitud: Solicitud }) {
   const pasos = pasosLineaTiempo(solicitud)
   const cancelacion = solicitud.estado === 'cancelada' ? solicitud.cancelacion : null
-  // Cancelada: solo los pasos a los que se llegó, y al final la cancelación.
   const visibles = cancelacion ? pasos.filter((p) => p.alcanzado) : pasos
 
   return (
@@ -15,6 +14,8 @@ export function LineaTiempo({ solicitud }: { solicitud: Solicitud }) {
         {visibles.map((p, i) => {
           const ultimo = i === visibles.length - 1 && !cancelacion
           const siguienteAlcanzado = visibles[i + 1]?.alcanzado ?? true
+          const detalle =
+            detallePasoVerificacion(solicitud, p.estado) ?? DETALLE_PASO[p.estado]
           return (
             <li
               key={p.estado}
@@ -27,16 +28,15 @@ export function LineaTiempo({ solicitud }: { solicitud: Solicitud }) {
                   className={`absolute top-7 bottom-0 left-[13px] w-0.5 ${siguienteAlcanzado ? 'bg-anil' : 'bg-line'}`}
                 />
               )}
-              {/* "Cerrada" es el final: se marca como hecho, no como paso en espera. */}
               <Punto alcanzado={p.alcanzado} actual={p.actual && p.estado !== 'cerrada'} />
               <div className="min-w-0 pt-0.5">
                 <p className={`text-[15px] font-semibold ${p.alcanzado ? 'text-ink' : 'text-mut'}`}>
-                  {ETIQUETA_ESTADO[p.estado]}
+                  {etiquetaPaso(p.estado, solicitud)}
                   <span className="sr-only">
                     {p.actual ? ' (ahora)' : p.alcanzado ? ' (hecho)' : ' (pendiente)'}
                   </span>
                 </p>
-                <p className="text-sm text-mut">{DETALLE_PASO[p.estado]}</p>
+                <p className="text-sm text-mut">{detalle}</p>
                 {p.en && (
                   <p className="mt-0.5 text-[13px] tabular-nums text-mut">
                     {formatoFechaHora(p.en)}
@@ -74,6 +74,18 @@ export function LineaTiempo({ solicitud }: { solicitud: Solicitud }) {
       </ol>
     </Tarjeta>
   )
+}
+
+function etiquetaPaso(estado: Solicitud['estado'], s: Solicitud): string {
+  if (estado === 'en_curso' && s.verificacion.llegada) return 'Llegó'
+  if (estado === 'finalizada' && s.verificacion.salida) return 'Terminó'
+  if (
+    estado === 'cerrada' &&
+    (s.verificacion.confirmacion || s.verificacion.ventanaHasta)
+  ) {
+    return 'Confirmado'
+  }
+  return ETIQUETA_ESTADO[estado]
 }
 
 function Punto({ alcanzado, actual }: { alcanzado: boolean; actual: boolean }) {

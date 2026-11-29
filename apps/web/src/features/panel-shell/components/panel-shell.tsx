@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Suspense, useMemo, type ReactNode } from 'react'
 import { PaletaComandos, usePaletaComandos } from '@/features/buscador/components/paleta-comandos'
 import { lanzarRecorrido, useRecorridoInicial } from '@/features/recorrido/hooks/use-recorrido'
@@ -12,6 +13,7 @@ import { PanelContexto, useUsuarioGuardado, type ContextoPanel } from '../hooks/
 import { elegirActor } from '../model/actor'
 import { IconoAyuda, IconoBuscar } from './iconos'
 import { Navegacion } from './navegacion'
+import { MenuCuentaMovil } from './menu-cuenta-movil'
 import { ReiniciarDemo } from './reiniciar-demo'
 import { SelectorUsuario } from './selector-usuario'
 
@@ -32,12 +34,13 @@ export function PanelShell({ children }: { children: ReactNode }) {
 
   const listo = enCliente && ctx
   const paleta = usePaletaComandos()
+  const router = useRouter()
   useRecorridoInicial(!!listo)
 
   return (
     <AvisosProvider>
       <PanelContexto.Provider value={ctx}>
-        <div className="min-h-dvh bg-bg font-ui text-[13.5px] leading-[1.45] text-ink lg:grid lg:h-dvh lg:grid-cols-[220px_minmax(0,1fr)] lg:overflow-hidden">
+        <div className="min-h-dvh overflow-x-clip bg-bg font-ui text-[13.5px] leading-[1.45] text-ink lg:grid lg:h-dvh lg:grid-cols-[220px_minmax(0,1fr)] lg:overflow-hidden">
           <a
             href="#contenido"
             className="sr-only z-50 rounded-control bg-anil px-3 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -87,16 +90,11 @@ export function PanelShell({ children }: { children: ReactNode }) {
             </div>
           </aside>
 
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-white px-4 lg:hidden">
-            <Link href="/panel" className="shrink-0 rounded-control text-[18px]">
+          <header className="sticky top-0 z-30 flex h-14 min-w-0 items-center gap-1.5 border-b border-line bg-white px-3 lg:hidden">
+            <Link href="/panel" className="shrink-0 rounded-control">
               <Logo conNombre={false} titulo="Panel de Fixer" />
             </Link>
-            <AvisoDemo className="shrink-0 px-2.5! text-[12px]!" />
-            {listo ? (
-              <SelectorUsuario actor={ctx.actor} usuarios={ctx.usuarios} compacto />
-            ) : (
-              <div className="flex-1" />
-            )}
+            <p className="min-w-0 flex-1" aria-hidden />
             <div className="flex shrink-0 items-center gap-1" data-tour="buscador">
               <button
                 type="button"
@@ -108,7 +106,12 @@ export function PanelShell({ children }: { children: ReactNode }) {
               </button>
               <button
                 type="button"
-                onClick={() => lanzarRecorrido()}
+                onClick={() =>
+                  lanzarRecorrido(
+                    (ruta) => router.push(ruta),
+                    typeof window !== 'undefined' ? window.location.pathname : '/panel',
+                  )
+                }
                 className="flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-soft"
                 aria-label="Ver recorrido guiado"
                 data-tour="ayuda"
@@ -116,7 +119,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
                 <IconoAyuda width={18} height={18} />
               </button>
             </div>
-            <ReiniciarDemo compacto />
+            {listo && <MenuCuentaMovil actor={ctx.actor} usuarios={ctx.usuarios} />}
           </header>
 
           <main

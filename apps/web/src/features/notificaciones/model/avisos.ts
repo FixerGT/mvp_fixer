@@ -70,23 +70,39 @@ export function listarAvisosNotificacion(
 
 const CLAVE_LEIDOS = 'fixer-avisos-leidos'
 
-export function leerAvisosLeidos(): Set<string> {
-  if (typeof window === 'undefined') return new Set()
+const VACIO: ReadonlySet<string> = new Set()
+let cache: { raw: string | null; valor: ReadonlySet<string> } = { raw: null, valor: VACIO }
+
+/** Devuelve siempre la misma instancia mientras no cambie localStorage (requisito de useSyncExternalStore). */
+export function leerAvisosLeidos(): ReadonlySet<string> {
+  if (typeof window === 'undefined') return VACIO
+  let raw: string | null = null
   try {
-    const raw = window.localStorage.getItem(CLAVE_LEIDOS)
-    if (!raw) return new Set()
-    const lista = JSON.parse(raw) as string[]
-    return new Set(Array.isArray(lista) ? lista : [])
+    raw = window.localStorage.getItem(CLAVE_LEIDOS)
   } catch {
-    return new Set()
+    return VACIO
   }
+  if (raw === cache.raw) return cache.valor
+  let valor: ReadonlySet<string> = VACIO
+  try {
+    const lista = raw ? (JSON.parse(raw) as unknown) : []
+    valor = new Set(Array.isArray(lista) ? lista.filter((x): x is string => typeof x === 'string') : [])
+  } catch {
+    valor = VACIO
+  }
+  cache = { raw, valor }
+  return valor
+}
+
+export function avisosLeidosServidor(): ReadonlySet<string> {
+  return VACIO
 }
 
 const EVENTO_LEIDOS = 'fixer-avisos-leidos'
 
 export function marcarAvisosLeidos(ids: readonly string[]): void {
   if (typeof window === 'undefined') return
-  const actual = leerAvisosLeidos()
+  const actual = new Set(leerAvisosLeidos())
   for (const id of ids) actual.add(id)
   try {
     window.localStorage.setItem(CLAVE_LEIDOS, JSON.stringify([...actual]))

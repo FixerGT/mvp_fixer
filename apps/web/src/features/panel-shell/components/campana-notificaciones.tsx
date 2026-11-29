@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import {
   contarAvisosSinLeer,
   leerAvisosLeidos,
+  avisosLeidosServidor,
   listarAvisosNotificacion,
   marcarAvisosLeidos,
   suscribirAvisosLeidos,
@@ -18,7 +19,7 @@ import { IconoCampana } from './iconos'
 /** Campana con avisos del mock y marcado leído en localStorage. */
 export function CampanaNotificaciones() {
   const [abierto, setAbierto] = useState(false)
-  const leidos = useSyncExternalStore(suscribirAvisosLeidos, leerAvisosLeidos, () => new Set())
+  const leidos = useSyncExternalStore(suscribirAvisosLeidos, leerAvisosLeidos, avisosLeidosServidor)
   const idPanel = useId()
   const btnRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)

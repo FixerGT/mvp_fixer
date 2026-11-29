@@ -64,3 +64,10 @@ describe('contarAvisosSinLeer', () => {
     expect(contarAvisosSinLeer(avisos, new Set([avisos[0]!.id]))).toBe(avisos.length - 1)
   })
 })
+describe('leerAvisosLeidos (snapshot estable)', () => {
+  it('devuelve la misma instancia si localStorage no cambió', async () => {
+    const { leerAvisosLeidos, avisosLeidosServidor } = await import('./avisos')
+    expect(leerAvisosLeidos()).toBe(leerAvisosLeidos())
+    expect(avisosLeidosServidor()).toBe(avisosLeidosServidor())
+  })
+})

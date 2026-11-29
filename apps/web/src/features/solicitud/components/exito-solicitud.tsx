@@ -11,11 +11,14 @@ export function ExitoSolicitud({
   codigo,
   token,
   telefono,
+  conCuenta = false,
   onOtra,
 }: {
   codigo: string
   token: string
   telefono: string
+  /** Con cuenta, la solicitud también queda en "Mis solicitudes". */
+  conCuenta?: boolean
   onOtra: () => void
 }) {
   const titulo = useRef<HTMLHeadingElement>(null)
@@ -68,7 +71,9 @@ export function ExitoSolicitud({
         <h2 id="titulo-enlace" className="font-ui text-lg font-bold tracking-tight">
           {EXITO.enlaceTitulo}
         </h2>
-        <p className="mt-1 text-[15px] text-mut">{EXITO.enlaceAyuda}</p>
+        <p className="mt-1 text-[15px] text-mut">
+          {conCuenta ? EXITO.enlaceAyudaCuenta : EXITO.enlaceAyuda}
+        </p>
         <div className="mt-4 flex items-center gap-2 rounded-control bg-soft p-2 pl-4">
           <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-ink" title={enlace}>
             {enlace}
@@ -81,6 +86,11 @@ export function ExitoSolicitud({
         <Link href={ruta} className={claseBoton('principal', 'w-full')}>
           {EXITO.verSolicitud}
         </Link>
+        {conCuenta && (
+          <Link href="/mi" className={claseBoton('secundario', 'w-full')}>
+            {EXITO.misSolicitudes}
+          </Link>
+        )}
         <Boton variante="fantasma" onClick={onOtra} className="w-full">
           {EXITO.otra}
         </Boton>

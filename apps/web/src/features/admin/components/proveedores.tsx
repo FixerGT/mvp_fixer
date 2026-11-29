@@ -42,7 +42,7 @@ export function Proveedores() {
   const [editando, setEditando] = useState<Proveedor | 'nuevo' | null>(null)
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5 lg:px-6">
+    <div className="mx-auto max-w-6xl px-4 py-5 lg:px-6" data-tour="proveedores">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-ui text-[20px] font-semibold tracking-normal">Proveedores</h1>

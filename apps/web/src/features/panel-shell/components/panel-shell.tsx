@@ -2,12 +2,15 @@
 
 import Link from 'next/link'
 import { Suspense, useMemo, type ReactNode } from 'react'
+import { PaletaComandos, usePaletaComandos } from '@/features/buscador/components/paleta-comandos'
+import { lanzarRecorrido, useRecorridoInicial } from '@/features/recorrido/hooks/use-recorrido'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { AvisoDemo } from '@/shared/ui/aviso-demo'
 import { Logo } from '@/shared/ui/logo'
 import { AvisosProvider } from '../hooks/use-avisos'
 import { PanelContexto, useUsuarioGuardado, type ContextoPanel } from '../hooks/use-panel'
 import { elegirActor } from '../model/actor'
+import { IconoAyuda, IconoBuscar } from './iconos'
 import { Navegacion } from './navegacion'
 import { ReiniciarDemo } from './reiniciar-demo'
 import { SelectorUsuario } from './selector-usuario'
@@ -28,6 +31,8 @@ export function PanelShell({ children }: { children: ReactNode }) {
   }, [usuarios, guardado])
 
   const listo = enCliente && ctx
+  const paleta = usePaletaComandos()
+  useRecorridoInicial(!!listo)
 
   return (
     <AvisosProvider>
@@ -54,6 +59,25 @@ export function PanelShell({ children }: { children: ReactNode }) {
               </Suspense>
             </nav>
             <div className="mt-auto space-y-3 border-t border-line pt-4">
+              <div className="flex gap-1 px-1" data-tour="buscador">
+                <button
+                  type="button"
+                  onClick={paleta.abrir}
+                  className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-control border border-line bg-soft text-[12px] font-semibold text-mut hover:text-ink"
+                >
+                  <IconoBuscar width={16} height={16} />
+                  Buscar
+                  <kbd className="rounded bg-white px-1 text-[10px]">⌘K</kbd>
+                </button>
+                <Link
+                  href="/panel/ayuda"
+                  data-tour="ayuda"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-soft text-mut hover:text-ink"
+                  aria-label="Ayuda"
+                >
+                  <IconoAyuda width={18} height={18} />
+                </Link>
+              </div>
               <AvisoDemo />
               {listo && <SelectorUsuario actor={ctx.actor} usuarios={ctx.usuarios} />}
               <div className="border-t border-line pt-3">
@@ -73,6 +97,25 @@ export function PanelShell({ children }: { children: ReactNode }) {
             ) : (
               <div className="flex-1" />
             )}
+            <div className="flex shrink-0 items-center gap-1" data-tour="buscador">
+              <button
+                type="button"
+                onClick={paleta.abrir}
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-soft"
+                aria-label="Buscar"
+              >
+                <IconoBuscar width={18} height={18} />
+              </button>
+              <button
+                type="button"
+                onClick={() => lanzarRecorrido()}
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-soft"
+                aria-label="Ver recorrido guiado"
+                data-tour="ayuda"
+              >
+                <IconoAyuda width={18} height={18} />
+              </button>
+            </div>
             <ReiniciarDemo compacto />
           </header>
 
@@ -93,6 +136,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
             </Suspense>
           </nav>
         </div>
+        {paleta.abierta && <PaletaComandos abierta cerrar={paleta.cerrar} />}
       </PanelContexto.Provider>
     </AvisosProvider>
   )

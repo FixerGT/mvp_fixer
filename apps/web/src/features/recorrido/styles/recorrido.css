@@ -1,0 +1,45 @@
+@import 'driver.js/dist/driver.css';
+
+.driver-popover {
+  font-family: var(--font-ui, system-ui);
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card, 16px);
+  box-shadow: 0 12px 40px rgb(20 18 63 / 12%);
+}
+
+.driver-popover-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.driver-popover-description {
+  font-size: 13.5px;
+  color: var(--mut);
+  line-height: 1.45;
+}
+
+.driver-popover-progress-text {
+  font-size: 12px;
+  color: var(--mut);
+}
+
+.driver-popover-next-btn,
+.driver-popover-prev-btn,
+.driver-popover-close-btn {
+  min-height: 40px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-shadow: none;
+}
+
+.driver-popover-next-btn {
+  background: var(--anil);
+  color: white;
+}
+
+.driver-popover-prev-btn {
+  color: var(--anil-d);
+}

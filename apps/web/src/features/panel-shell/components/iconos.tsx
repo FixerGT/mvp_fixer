@@ -43,6 +43,13 @@ export const IconoEnlaceExterno = (p: SVGProps<SVGSVGElement>) => (
   </Icono>
 )
 
+export const IconoAyuda = (p: SVGProps<SVGSVGElement>) => (
+  <Icono {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.5 9a2.5 2.5 0 0 1 4.6 1.2c0 1.7-2.1 2-2.1 3.3M12 17.5h.01" />
+  </Icono>
+)
+
 export const IconoBandeja = (p: SVGProps<SVGSVGElement>) => (
   <Icono {...p}>
     <path d="M4 13h4l2 3h4l2-3h4" />

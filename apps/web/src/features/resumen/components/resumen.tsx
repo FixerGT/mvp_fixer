@@ -36,7 +36,7 @@ export function Resumen() {
   const { promedio, total } = promedioEstrellas(solicitudes)
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5 lg:px-6">
+    <div className="mx-auto max-w-6xl px-4 py-5 lg:px-6" data-tour="resumen">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-ui text-[20px] font-semibold tracking-normal">Resumen</h1>
         {activas > 0 && (

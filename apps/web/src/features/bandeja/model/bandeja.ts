@@ -1,6 +1,17 @@
-import { ESTADOS, type Estado, type Solicitud } from '@fixer/domain'
+import { ESTADOS, sumarDias, type Estado, type Solicitud } from '@fixer/domain'
 
 export type Filtro = 'activas' | 'todas' | Estado
+
+export type FiltroFecha = 'cualquiera' | 'hoy' | '7d' | '30d'
+
+export const FILTROS_FECHA: readonly FiltroFecha[] = ['cualquiera', 'hoy', '7d', '30d']
+
+export const ETIQUETA_FECHA: Record<FiltroFecha, string> = {
+  cualquiera: 'Todas las fechas',
+  hoy: 'Hoy',
+  '7d': '7 días',
+  '30d': '30 días',
+}
 
 export const ESTADOS_ACTIVOS: readonly Estado[] = ESTADOS.filter(
   (e) => e !== 'cerrada' && e !== 'cancelada',
@@ -15,6 +26,14 @@ export function cumpleFiltro(s: Solicitud, f: Filtro): boolean {
   if (f === 'todas') return true
   if (f === 'activas') return ESTADOS_ACTIVOS.includes(s.estado)
   return s.estado === f
+}
+
+export function cumpleFiltroFecha(s: Solicitud, f: FiltroFecha, hoy: string): boolean {
+  if (f === 'cualquiera') return true
+  if (f === 'hoy') return s.fecha === hoy
+  if (f === '7d') return s.fecha >= sumarDias(hoy, -7) && s.fecha <= sumarDias(hoy, 7)
+  if (f === '30d') return s.fecha >= sumarDias(hoy, -30) && s.fecha <= sumarDias(hoy, 30)
+  return true
 }
 
 export function contarPorFiltro(solicitudes: readonly Solicitud[]): Record<Filtro, number> {

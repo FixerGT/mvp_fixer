@@ -7,7 +7,9 @@ export const metadata: Metadata = { title: 'Postulaciones' }
 export default function PaginaPostulaciones() {
   return (
     <ConPanel>
-      <p className="p-6">Postulaciones (en construcción)</p>
+      <p className="p-6" data-tour="postulaciones">
+        Postulaciones (en construcción)
+      </p>
     </ConPanel>
   )
 }

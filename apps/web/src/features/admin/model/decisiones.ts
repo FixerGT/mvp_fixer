@@ -47,8 +47,8 @@ export function decisionesPendientes(c: FixoConfig): Decision[] {
       valor:
         c.clienteAcceso === 'enlace'
           ? 'Enlace privado de seguimiento, sin cuenta'
-          : 'Cuenta con usuario',
-      nota: 'El ingreso por WhatsApp queda simulado en la demo.',
+          : 'Cuenta con teléfono y código, sin contraseña',
+      nota: 'En la demo el código se muestra en pantalla; en producción llega por WhatsApp.',
     },
     {
       tema: 'WhatsApp',

@@ -1,6 +1,8 @@
 import type { FixoConfig } from '../config/fixo.config'
 import { buscarChoque } from '../reglas/choques'
 import { diferencias } from '../util/diferencias'
+import { hoyEnGuatemala } from '../util/tiempo'
+import { generarCodigosLlegada, sinSecretos } from './llegada'
 import type { Accion, NuevaSolicitud, TipoAccion } from './esquemas'
 import {
   ESTADOS_CANCELABLES,
@@ -11,6 +13,7 @@ import {
   type Proveedor,
   type Solicitud,
   type TipoActor,
+  type VerificacionDireccion,
 } from './tipos'
 
 export type CodigoError =
@@ -26,10 +29,20 @@ export type CodigoError =
   | 'CHOQUE_DE_HORARIO'
   | 'FALTA_LLAMADA_CIERRE'
   | 'YA_EVALUADA'
+  | 'DIRECCION_SIN_VERIFICAR'
+  | 'CODIGO_INCORRECTO'
+  | 'LLEGADA_BLOQUEADA'
+  | 'FUERA_DE_FECHA'
+  | 'METODO_NO_PERMITIDO'
 
 export interface ErrorRegla {
   codigo: CodigoError
   mensaje: string
+  /**
+   * Algunos rechazos igual deben quedar guardados (p. ej. un PIN incorrecto suma un intento).
+   * Si viene, el repositorio guarda esta solicitud y este evento, y devuelve el error.
+   */
+  persistir?: { solicitud: Solicitud; evento: EventoNuevo }
 }
 
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; error: ErrorRegla }
@@ -44,11 +57,17 @@ export interface Contexto {
   /** Otras solicitudes, para detectar choques de horario al asignar. */
   solicitudes: readonly Solicitud[]
   proveedores: readonly Proveedor[]
+  /** Genera el QR y el PIN de llegada al asignar. Se inyecta en pruebas. */
+  generarCodigosLlegada?: () => { qrToken: string; pin: string }
 }
 
-const fallo = (codigo: CodigoError, mensaje: string): { ok: false; error: ErrorRegla } => ({
+const fallo = (
+  codigo: CodigoError,
+  mensaje: string,
+  persistir?: ErrorRegla['persistir'],
+): { ok: false; error: ErrorRegla } => ({
   ok: false,
-  error: { codigo, mensaje },
+  error: persistir ? { codigo, mensaje, persistir } : { codigo, mensaje },
 })
 
 const INTERNOS: TipoActor[] = ['agente', 'admin']
@@ -61,9 +80,11 @@ export const ROLES_POR_ACCION: Record<TipoAccion, readonly TipoActor[]> = {
   subir_comprobante: ['cliente', ...INTERNOS],
   verificar_comprobante: INTERNOS,
   rechazar_comprobante: INTERNOS,
+  verificar_direccion: INTERNOS,
   asignar: INTERNOS,
-  iniciar: INTERNOS,
-  finalizar: INTERNOS,
+  registrar_llegada: ['personal'],
+  registrar_llegada_manual: INTERNOS,
+  finalizar: ['personal', ...INTERNOS],
   registrar_llamada: INTERNOS,
   cerrar: INTERNOS,
   cancelar: ['cliente', ...INTERNOS],
@@ -125,14 +146,30 @@ export function puede(
       if (actual?.estado !== 'en_revision')
         return fallo('SIN_COMPROBANTE_EN_REVISION', 'No hay comprobante por revisar.')
       return ok
+    case 'verificar_direccion':
+      if (!en('solicitada', 'cotizada', 'confirmada', 'asignada'))
+        return fallo('ESTADO_INVALIDO', 'Ya no hace falta verificar la dirección.')
+      if (s.direccionVerificada)
+        return fallo('ESTADO_INVALIDO', 'La dirección ya está verificada.')
+      return ok
     case 'asignar':
       if (!en('confirmada', 'asignada'))
         return fallo('ESTADO_INVALIDO', 'Solo se asigna una solicitud confirmada.')
       if (config.momentoPago === 'antes_de_asignar' && !pagoVerificado(s))
         return fallo('PAGO_PENDIENTE', 'Falta verificar el comprobante de pago.')
+      if (config.exigirDireccionVerificada && !s.direccionVerificada)
+        return fallo('DIRECCION_SIN_VERIFICAR', 'Falta verificar la dirección del cliente.')
       return ok
-    case 'iniciar':
-      return en('asignada') ? ok : fallo('ESTADO_INVALIDO', 'Solo se inicia una solicitud asignada.')
+    case 'registrar_llegada':
+      if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Este servicio no está por empezar.')
+      if (s.llegada?.bloqueada)
+        return fallo('LLEGADA_BLOQUEADA', 'El código se bloqueó por intentos fallidos. Llama a Fixer.')
+      return ok
+    case 'registrar_llegada_manual':
+      if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Este servicio no está por empezar.')
+      if (!config.llegada.permitirManual)
+        return fallo('METODO_NO_PERMITIDO', 'La llegada solo se confirma con el código del cliente.')
+      return ok
     case 'finalizar':
       return en('en_curso') ? ok : fallo('ESTADO_INVALIDO', 'El servicio no está en curso.')
     case 'registrar_llamada':
@@ -180,6 +217,11 @@ export function aplicar(
 ): Resultado<{ solicitud: Solicitud; evento: EventoNuevo }> {
   const permiso = puede(s, accion.tipo, ctx.actor.tipo, ctx.config)
   if (!permiso.ok) return permiso
+  // El personal solo actúa sobre sus servicios; el cliente con cuenta, solo sobre los suyos.
+  if (ctx.actor.tipo === 'personal' && s.proveedorId !== ctx.actor.id)
+    return fallo('SIN_PERMISO', 'Este servicio no está asignado a ti.')
+  if (ctx.actor.tipo === 'cliente' && s.clienteId && s.clienteId !== ctx.actor.id)
+    return fallo('SIN_PERMISO', 'No tienes permiso para esta acción.')
 
   const n: Solicitud = structuredClone(s)
   const { ahora, actor } = ctx
@@ -242,13 +284,68 @@ export function aplicar(
           `${p.nombre} ya tiene el servicio ${choque.codigo} en esa fecha y turno.`,
         )
       n.proveedorId = p.id
+      // Códigos nuevos en cada asignación: si se reasigna, los anteriores dejan de servir.
+      const codigos = (ctx.generarCodigosLlegada ?? generarCodigosLlegada)()
+      n.llegada = {
+        ...codigos,
+        intentosFallidos: 0,
+        bloqueada: false,
+        metodo: null,
+        registradaEn: null,
+        registradaPor: null,
+        motivoManual: null,
+      }
       nuevoEstado = 'asignada'
       break
     }
-    case 'iniciar':
+    case 'verificar_direccion':
+      n.direccionVerificada = { metodo: accion.metodo, nota: accion.nota, por: actor, en: ahora }
+      break
+    case 'registrar_llegada': {
+      const llegada = n.llegada
+      if (!llegada) return fallo('ESTADO_INVALIDO', 'Este servicio no tiene código de llegada.')
+      if (!ctx.config.llegada.metodos.includes(accion.metodo))
+        return fallo('METODO_NO_PERMITIDO', 'Ese método de llegada no está habilitado.')
+      if (s.fecha !== hoyEnGuatemala(new Date(ahora)))
+        return fallo('FUERA_DE_FECHA', 'El código solo sirve el día del servicio.')
+      const esperado = accion.metodo === 'qr' ? llegada.qrToken : llegada.pin
+      if (accion.codigo.trim() !== esperado) {
+        llegada.intentosFallidos += 1
+        llegada.bloqueada = llegada.intentosFallidos >= ctx.config.llegada.intentosMaximos
+        n.actualizadaEn = ahora
+        const restantes = ctx.config.llegada.intentosMaximos - llegada.intentosFallidos
+        return fallo(
+          llegada.bloqueada ? 'LLEGADA_BLOQUEADA' : 'CODIGO_INCORRECTO',
+          llegada.bloqueada
+            ? 'Demasiados intentos. El código se bloqueó y avisamos al equipo de Fixer.'
+            : 'El código no coincide. Te quedan ' + restantes + ' intentos.',
+          { solicitud: n, evento: eventoDe(s, n, 'llegada_codigo_incorrecto', ctx) },
+        )
+      }
+      llegada.metodo = accion.metodo
+      llegada.registradaEn = ahora
+      llegada.registradaPor = actor
       nuevoEstado = 'en_curso'
       break
+    }
+    case 'registrar_llegada_manual': {
+      const base = n.llegada ?? {
+        ...(ctx.generarCodigosLlegada ?? generarCodigosLlegada)(),
+        intentosFallidos: 0,
+        bloqueada: false,
+      }
+      n.llegada = {
+        ...base,
+        metodo: 'manual',
+        registradaEn: ahora,
+        registradaPor: actor,
+        motivoManual: accion.motivo,
+      }
+      nuevoEstado = 'en_curso'
+      break
+    }
     case 'finalizar':
+      n.finalizadaPor = actor
       nuevoEstado = 'finalizada'
       break
     case 'registrar_llamada':
@@ -277,21 +374,20 @@ export function aplicar(
   }
   n.actualizadaEn = ahora
 
-  const { antes, despues } = diferencias(s, n, ['actualizadaEn', 'historial'])
+  return { ok: true, valor: { solicitud: n, evento: eventoDe(s, n, accion.tipo, ctx) } }
+}
+
+/** Evento de bitácora con solo lo que cambió. Nunca incluye el QR ni el PIN de llegada. */
+function eventoDe(antes: Solicitud, despues: Solicitud, accion: string, ctx: Contexto): EventoNuevo {
+  const d = diferencias(sinSecretos(antes), sinSecretos(despues), ['actualizadaEn', 'historial'])
   return {
-    ok: true,
-    valor: {
-      solicitud: n,
-      evento: {
-        en: ahora,
-        actor,
-        accion: accion.tipo,
-        entidad: 'solicitud',
-        entidadId: s.id,
-        antes,
-        despues,
-      },
-    },
+    en: ctx.ahora,
+    actor: ctx.actor,
+    accion,
+    entidad: 'solicitud',
+    entidadId: antes.id,
+    antes: d.antes,
+    despues: d.despues,
   }
 }
 
@@ -300,6 +396,7 @@ export function crearSolicitud(
   datos: NuevaSolicitud,
   ids: { id: string; codigo: string; token: string },
   ctx: { actor: Actor; ahora: string },
+  opciones: { direccionVerificada?: VerificacionDireccion | null } = {},
 ): { solicitud: Solicitud; evento: EventoNuevo } {
   const solicitud: Solicitud = {
     ...ids,
@@ -315,8 +412,13 @@ export function crearSolicitud(
     fecha: datos.fecha,
     turno: datos.turno,
     cliente: datos.cliente,
+    clienteId: datos.clienteId,
+    direccionId: datos.direccionId,
+    direccionVerificada: opciones.direccionVerificada ?? null,
     privacidadAceptadaEn: ctx.ahora,
     proveedorId: null,
+    llegada: null,
+    finalizadaPor: null,
     cotizaciones: [],
     comprobantes: [],
     llamadaCierre: null,

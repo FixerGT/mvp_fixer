@@ -25,10 +25,20 @@ describe('siguiente paso', () => {
       'verificar_comprobante',
     )
     expect(paso(sol({ estado: 'confirmada', comprobantes: [comp('verificado')] as never }))).toBe(
-      'asignar',
+      'verificar_direccion',
     )
+    const verificada = { metodo: 'llamada', nota: '', por: {}, en: '' } as never
+    expect(
+      paso(
+        sol({
+          estado: 'confirmada',
+          comprobantes: [comp('verificado')] as never,
+          direccionVerificada: verificada,
+        }),
+      ),
+    ).toBe('asignar')
     expect(paso(sol({ estado: 'asignada', comprobantes: [comp('verificado')] as never }))).toBe(
-      'iniciar',
+      'llegada',
     )
     expect(paso(sol({ estado: 'en_curso' }))).toBe('finalizar')
   })

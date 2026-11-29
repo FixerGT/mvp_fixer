@@ -10,6 +10,19 @@ export interface FixoConfig {
   requisitosCierre: Array<'llamada_cierre' | 'pago_verificado'>
   /** El requerimiento: se puede cancelar en cualquier momento antes de "en curso". */
   cancelacion: { motivoObligatorio: boolean }
+  /** ¿Hay que verificar la dirección (que existe y es del cliente) antes de asignar personal? */
+  exigirDireccionVerificada: boolean
+  /** Cómo se confirma que llegó la persona asignada y que el cliente estaba. */
+  llegada: {
+    /** Métodos permitidos. Propuesta de plataforma: QR, con PIN como respaldo. */
+    metodos: Array<'qr' | 'pin'>
+    /** Intentos fallidos antes de bloquear el código y avisar al equipo. */
+    intentosMaximos: number
+    /** ¿Puede el equipo registrar la llegada a mano (con motivo)? */
+    permitirManual: boolean
+  }
+  /** ¿Se le pide al cliente el tamaño aproximado de la casa? (rangos, opcional) */
+  pedirTamano: boolean
   /** Cuántos días se guarda el DPI antes de borrarse. */
   retencionDpiDias: number
   /** El cliente entra con enlace privado o con cuenta. */
@@ -36,8 +49,11 @@ export const FIXO_CONFIG: FixoConfig = {
   momentoPago: 'antes_de_asignar',
   requisitosCierre: ['llamada_cierre', 'pago_verificado'],
   cancelacion: { motivoObligatorio: true },
+  exigirDireccionVerificada: true,
+  llegada: { metodos: ['qr', 'pin'], intentosMaximos: 5, permitirManual: true },
+  pedirTamano: true,
   retencionDpiDias: 30,
-  clienteAcceso: 'enlace',
+  clienteAcceso: 'cuenta',
   whatsapp: { modo: 'enlace', numeroAtencion: '30003380' },
   camposProveedor: ['nombre', 'telefono', 'municipios', 'experiencia', 'disponibilidad'],
   transferencia: {

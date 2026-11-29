@@ -15,6 +15,7 @@ const OPCIONES: Array<{ valor: FiltroEntidad; texto: string }> = [
   { valor: 'proveedor', texto: 'Proveedores' },
   { valor: 'usuario', texto: 'Usuarios' },
   { valor: 'servicio', texto: 'Servicios' },
+  { valor: 'cliente', texto: 'Clientes' },
 ]
 
 /** Bitácora completa, de solo lectura: la más reciente primero. */
@@ -22,6 +23,7 @@ export function TablaBitacora() {
   const eventos = useConsulta('bitacora', (r) => r.bitacora())
   const solicitudes = useConsulta('solicitudes', (r) => r.listarSolicitudes())
   const usuarios = useConsulta('usuarios', (r) => r.listarUsuarios())
+  const clientes = useConsulta('clientes', (r) => r.listarClientes())
   const nombres = useNombres()
   const [entidad, setEntidad] = useState<FiltroEntidad>('todas')
   const [texto, setTexto] = useState('')
@@ -39,9 +41,11 @@ export function TablaBitacora() {
           return usuarios?.find((u) => u.id === ev.entidadId)?.nombre ?? ev.entidadId
         case 'servicio':
           return nombres.servicios[ev.entidadId] ?? ev.entidadId
+        case 'cliente':
+          return clientes?.find((c) => c.id === ev.entidadId)?.nombre || 'Cliente nuevo'
       }
     },
-    [solicitudes, usuarios, nombres],
+    [solicitudes, usuarios, clientes, nombres],
   )
 
   const visibles = eventos ? filtrarEventos(eventos, { entidad, texto }, nombreEntidad) : undefined

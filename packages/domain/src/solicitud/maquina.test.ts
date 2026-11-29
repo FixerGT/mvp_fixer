@@ -3,9 +3,14 @@ import { FIXO_CONFIG, type FixoConfig } from '../config/fixo.config'
 import { nuevaSolicitudSchema, type Accion } from './esquemas'
 import { accionesDisponibles, aplicar, crearSolicitud, type Contexto } from './maquina'
 import type { Actor, Proveedor, Solicitud } from './tipos'
+import { contenidoQrLlegada, leerQrLlegada, sinSecretos } from './llegada'
+import { telefonoParcial, vistaParaPersonal } from './vistas'
 
 const cliente: Actor = { tipo: 'cliente', id: 'c1', nombre: 'Ana' }
 const agente: Actor = { tipo: 'agente', id: 'a1', nombre: 'Lucía' }
+const rosa: Actor = { tipo: 'personal', id: 'p1', nombre: 'Rosa' }
+const marta: Actor = { tipo: 'personal', id: 'p2', nombre: 'Marta' }
+const CODIGOS = { qrToken: 'a'.repeat(32), pin: '4821' }
 const AHORA = '2026-11-28T15:00:00.000Z'
 
 const proveedores: Proveedor[] = [
@@ -22,7 +27,8 @@ function nueva(over: Partial<Solicitud> = {}): Solicitud {
     zona: 7,
     direccion: '5a avenida 10-20',
     inmueble: { tipo: 'casa', habitaciones: 3, banos: 2, niveles: 2, mascotas: false },
-    fecha: '2026-12-03',
+    // Mismo día que AHORA en Guatemala, para poder registrar la llegada.
+    fecha: '2026-11-28',
     turno: 'manana',
     cliente: { nombre: 'Ana Morales', telefono: '5555 1234' },
     aceptaPrivacidad: true,
@@ -36,7 +42,15 @@ function nueva(over: Partial<Solicitud> = {}): Solicitud {
 }
 
 function ctx(actor: Actor, extra: Partial<Contexto> = {}): Contexto {
-  return { actor, ahora: AHORA, config: FIXO_CONFIG, solicitudes: [], proveedores, ...extra }
+  return {
+    actor,
+    ahora: AHORA,
+    config: FIXO_CONFIG,
+    solicitudes: [],
+    proveedores,
+    generarCodigosLlegada: () => CODIGOS,
+    ...extra,
+  }
 }
 
 /** Aplica una secuencia de acciones y falla el test si alguna es rechazada. */
@@ -55,17 +69,22 @@ const hastaConfirmada: Array<[Actor, Accion]> = [
   [agente, { tipo: 'cotizar', montoCentavos: 35000, detalle: 'Casa de 3 habitaciones' }],
   [cliente, { tipo: 'aceptar_cotizacion', version: 1 }],
 ]
+const verificarDireccion: [Actor, Accion] = [
+  agente,
+  { tipo: 'verificar_direccion', metodo: 'llamada', nota: 'Confirmó portón negro' },
+]
 const hastaPagada: Array<[Actor, Accion]> = [
   ...hastaConfirmada,
   [cliente, { tipo: 'subir_comprobante', archivo }],
   [agente, { tipo: 'verificar_comprobante' }],
+  verificarDireccion,
 ]
-const hastaFinalizada: Array<[Actor, Accion]> = [
-  ...hastaPagada,
-  [agente, { tipo: 'asignar', proveedorId: 'p1' }],
-  [agente, { tipo: 'iniciar' }],
-  [agente, { tipo: 'finalizar' }],
+const hastaAsignada: Array<[Actor, Accion]> = [...hastaPagada, [agente, { tipo: 'asignar', proveedorId: 'p1' }]]
+const hastaEnCurso: Array<[Actor, Accion]> = [
+  ...hastaAsignada,
+  [rosa, { tipo: 'registrar_llegada', metodo: 'qr', codigo: CODIGOS.qrToken }],
 ]
+const hastaFinalizada: Array<[Actor, Accion]> = [...hastaEnCurso, [rosa, { tipo: 'finalizar' }]]
 
 describe('nuevaSolicitudSchema', () => {
   it('normaliza el teléfono y exige aceptar privacidad', () => {
@@ -115,8 +134,8 @@ describe('flujo completo', () => {
 })
 
 describe('transiciones inválidas', () => {
-  it('no se puede iniciar sin asignar', () => {
-    const r = aplicar(nueva(), { tipo: 'iniciar' }, ctx(agente))
+  it('no se registra llegada sin asignar', () => {
+    const r = aplicar(nueva(), { tipo: 'registrar_llegada', metodo: 'pin', codigo: '0000' }, ctx(rosa))
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.error.codigo).toBe('ESTADO_INVALIDO')
   })
@@ -128,7 +147,7 @@ describe('transiciones inválidas', () => {
   })
 
   it('no se asigna sin pago verificado cuando se paga antes', () => {
-    const s = correr(nueva(), hastaConfirmada)
+    const s = correr(nueva(), [...hastaConfirmada, verificarDireccion])
     const r = aplicar(s, { tipo: 'asignar', proveedorId: 'p1' }, ctx(agente))
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.error.codigo).toBe('PAGO_PENDIENTE')
@@ -136,7 +155,7 @@ describe('transiciones inválidas', () => {
 
   it('si el pago es antes de cerrar, sí se asigna sin pago', () => {
     const config: FixoConfig = { ...FIXO_CONFIG, momentoPago: 'antes_de_cerrar' }
-    const s = correr(nueva(), hastaConfirmada, { config })
+    const s = correr(nueva(), [...hastaConfirmada, verificarDireccion], { config })
     const r = aplicar(s, { tipo: 'asignar', proveedorId: 'p1' }, ctx(agente, { config }))
     expect(r.ok).toBe(true)
   })
@@ -144,14 +163,14 @@ describe('transiciones inválidas', () => {
 
 describe('cancelación', () => {
   it('se puede cancelar antes de en curso', () => {
-    const s = correr(nueva(), [...hastaPagada, [agente, { tipo: 'asignar', proveedorId: 'p1' }]])
+    const s = correr(nueva(), hastaAsignada)
     const r = aplicar(s, { tipo: 'cancelar', motivo: 'El cliente viaja' }, ctx(cliente))
     expect(r.ok).toBe(true)
     if (r.ok) expect(r.valor.solicitud.cancelacion?.desdeEstado).toBe('asignada')
   })
 
   it('no se puede cancelar en curso', () => {
-    const s = correr(nueva(), [...hastaPagada, [agente, { tipo: 'asignar', proveedorId: 'p1' }], [agente, { tipo: 'iniciar' }]])
+    const s = correr(nueva(), hastaEnCurso)
     const r = aplicar(s, { tipo: 'cancelar', motivo: 'Ya no' }, ctx(cliente))
     expect(r.ok).toBe(false)
   })
@@ -256,5 +275,201 @@ describe('accionesDisponibles', () => {
   it('muestra al cliente solo lo que puede hacer', () => {
     const s = correr(nueva(), [hastaConfirmada[0]!])
     expect(accionesDisponibles(s, 'cliente', FIXO_CONFIG)).toEqual(['aceptar_cotizacion', 'cancelar'])
+  })
+})
+
+describe('verificación de dirección', () => {
+  it('no se asigna sin dirección verificada', () => {
+    const s = correr(nueva(), [
+      ...hastaConfirmada,
+      [cliente, { tipo: 'subir_comprobante', archivo }],
+      [agente, { tipo: 'verificar_comprobante' }],
+    ])
+    const r = aplicar(s, { tipo: 'asignar', proveedorId: 'p1' }, ctx(agente))
+    expect(!r.ok && r.error.codigo).toBe('DIRECCION_SIN_VERIFICAR')
+  })
+
+  it('se puede desactivar por configuración', () => {
+    const config: FixoConfig = { ...FIXO_CONFIG, exigirDireccionVerificada: false }
+    const s = correr(nueva(), [
+      ...hastaConfirmada,
+      [cliente, { tipo: 'subir_comprobante', archivo }],
+      [agente, { tipo: 'verificar_comprobante' }],
+    ])
+    expect(aplicar(s, { tipo: 'asignar', proveedorId: 'p1' }, ctx(agente, { config })).ok).toBe(true)
+  })
+
+  it('guarda quién, cómo y cuándo; no se verifica dos veces', () => {
+    const s = correr(nueva(), [verificarDireccion])
+    expect(s.direccionVerificada).toMatchObject({ metodo: 'llamada', por: agente, en: AHORA })
+    expect(aplicar(s, verificarDireccion[1], ctx(agente)).ok).toBe(false)
+  })
+
+  it('el cliente no verifica su propia dirección', () => {
+    const r = aplicar(nueva(), verificarDireccion[1], ctx(cliente))
+    expect(!r.ok && r.error.codigo).toBe('SIN_PERMISO')
+  })
+})
+
+describe('llegada con QR o PIN', () => {
+  it('asignar genera el QR y el PIN', () => {
+    const s = correr(nueva(), hastaAsignada)
+    expect(s.llegada).toMatchObject({ ...CODIGOS, intentosFallidos: 0, bloqueada: false, registradaEn: null })
+    expect(contenidoQrLlegada(s)).toBe(`FIXER:FX-0001:${CODIGOS.qrToken}`)
+    expect(leerQrLlegada(contenidoQrLlegada(s)!)).toEqual({ codigo: 'FX-0001', qrToken: CODIGOS.qrToken })
+    expect(leerQrLlegada('https://otro.sitio/qr')).toBeNull()
+  })
+
+  it('con el QR correcto pasa a en curso y guarda quién llegó', () => {
+    const s = correr(nueva(), hastaEnCurso)
+    expect(s.estado).toBe('en_curso')
+    expect(s.llegada).toMatchObject({ metodo: 'qr', registradaEn: AHORA, registradaPor: rosa })
+  })
+
+  it('el PIN funciona como respaldo', () => {
+    const s = correr(nueva(), [...hastaAsignada, [rosa, { tipo: 'registrar_llegada', metodo: 'pin', codigo: '4821' }]])
+    expect(s.llegada?.metodo).toBe('pin')
+  })
+
+  it('un código incorrecto suma un intento y se guarda', () => {
+    const s = correr(nueva(), hastaAsignada)
+    const r = aplicar(s, { tipo: 'registrar_llegada', metodo: 'pin', codigo: '0000' }, ctx(rosa))
+    expect(r.ok).toBe(false)
+    if (r.ok) return
+    expect(r.error.codigo).toBe('CODIGO_INCORRECTO')
+    expect(r.error.persistir?.solicitud.llegada?.intentosFallidos).toBe(1)
+    expect(r.error.persistir?.solicitud.estado).toBe('asignada')
+    expect(r.error.persistir?.evento.accion).toBe('llegada_codigo_incorrecto')
+  })
+
+  it('se bloquea al llegar al máximo de intentos', () => {
+    let s = correr(nueva(), hastaAsignada)
+    let ultimo = ''
+    for (let i = 0; i < FIXO_CONFIG.llegada.intentosMaximos; i++) {
+      const r = aplicar(s, { tipo: 'registrar_llegada', metodo: 'pin', codigo: '0000' }, ctx(rosa))
+      if (r.ok || !r.error.persistir) throw new Error('debía fallar y persistir')
+      ultimo = r.error.codigo
+      s = r.error.persistir.solicitud
+    }
+    expect(ultimo).toBe('LLEGADA_BLOQUEADA')
+    expect(s.llegada?.bloqueada).toBe(true)
+    const r = aplicar(s, { tipo: 'registrar_llegada', metodo: 'pin', codigo: '4821' }, ctx(rosa))
+    expect(!r.ok && r.error.codigo).toBe('LLEGADA_BLOQUEADA')
+  })
+
+  it('el código solo sirve el día del servicio', () => {
+    const s = correr(nueva({ fecha: '2026-12-03' }), hastaAsignada)
+    const r = aplicar(s, { tipo: 'registrar_llegada', metodo: 'qr', codigo: CODIGOS.qrToken }, ctx(rosa))
+    expect(!r.ok && r.error.codigo).toBe('FUERA_DE_FECHA')
+  })
+
+  it('respeta los métodos habilitados', () => {
+    const config: FixoConfig = { ...FIXO_CONFIG, llegada: { ...FIXO_CONFIG.llegada, metodos: ['qr'] } }
+    const s = correr(nueva(), hastaAsignada)
+    const r = aplicar(s, { tipo: 'registrar_llegada', metodo: 'pin', codigo: '4821' }, ctx(rosa, { config }))
+    expect(!r.ok && r.error.codigo).toBe('METODO_NO_PERMITIDO')
+  })
+
+  it('solo la persona asignada registra su llegada', () => {
+    const s = correr(nueva(), hastaAsignada)
+    const r = aplicar(s, { tipo: 'registrar_llegada', metodo: 'qr', codigo: CODIGOS.qrToken }, ctx(marta))
+    expect(!r.ok && r.error.codigo).toBe('SIN_PERMISO')
+  })
+
+  it('el equipo no puede registrar la llegada con el código', () => {
+    const s = correr(nueva(), hastaAsignada)
+    const r = aplicar(s, { tipo: 'registrar_llegada', metodo: 'qr', codigo: CODIGOS.qrToken }, ctx(agente))
+    expect(!r.ok && r.error.codigo).toBe('SIN_PERMISO')
+  })
+
+  it('reasignar cambia los códigos', () => {
+    const s = correr(nueva(), hastaAsignada)
+    const nuevos = { qrToken: 'b'.repeat(32), pin: '1111' }
+    const r = aplicar(s, { tipo: 'asignar', proveedorId: 'p1' }, ctx(agente, { generarCodigosLlegada: () => nuevos }))
+    expect(r.ok && r.valor.solicitud.llegada?.pin).toBe('1111')
+  })
+})
+
+describe('llegada manual', () => {
+  it('el equipo la registra con motivo', () => {
+    const s = correr(nueva(), [
+      ...hastaAsignada,
+      [agente, { tipo: 'registrar_llegada_manual', motivo: 'Al cliente no le cargaba el teléfono; confirmó por llamada' }],
+    ])
+    expect(s.estado).toBe('en_curso')
+    expect(s.llegada).toMatchObject({ metodo: 'manual', registradaPor: agente })
+    expect(s.llegada?.motivoManual).toContain('llamada')
+  })
+
+  it('funciona aunque el código esté bloqueado', () => {
+    const s = correr(nueva(), hastaAsignada)
+    const bloqueada: Solicitud = { ...s, llegada: { ...s.llegada!, bloqueada: true, intentosFallidos: 5 } }
+    const r = aplicar(
+      bloqueada,
+      { tipo: 'registrar_llegada_manual', motivo: 'Confirmado con el cliente por llamada' },
+      ctx(agente),
+    )
+    expect(r.ok).toBe(true)
+  })
+
+  it('se puede desactivar', () => {
+    const config: FixoConfig = { ...FIXO_CONFIG, llegada: { ...FIXO_CONFIG.llegada, permitirManual: false } }
+    const s = correr(nueva(), hastaAsignada)
+    const r = aplicar(s, { tipo: 'registrar_llegada_manual', motivo: 'Confirmado por llamada' }, ctx(agente, { config }))
+    expect(!r.ok && r.error.codigo).toBe('METODO_NO_PERMITIDO')
+  })
+
+  it('el personal no puede marcarla', () => {
+    const s = correr(nueva(), hastaAsignada)
+    const r = aplicar(s, { tipo: 'registrar_llegada_manual', motivo: 'Ya llegué, créanme' }, ctx(rosa))
+    expect(!r.ok && r.error.codigo).toBe('SIN_PERMISO')
+  })
+})
+
+describe('secretos fuera de la bitácora', () => {
+  it('ningún evento contiene el QR ni el PIN', () => {
+    let s = nueva()
+    const eventos: unknown[] = []
+    for (const [actor, accion] of hastaFinalizada) {
+      const r = aplicar(s, accion, ctx(actor))
+      if (!r.ok) throw new Error(accion.tipo)
+      eventos.push(r.valor.evento)
+      s = r.valor.solicitud
+    }
+    const texto = JSON.stringify(eventos)
+    expect(texto).not.toContain(CODIGOS.qrToken)
+    expect(texto).not.toContain(CODIGOS.pin)
+  })
+
+  it('sinSecretos enmascara sin tocar el original', () => {
+    const s = correr(nueva(), hastaAsignada)
+    const visible = sinSecretos(s)
+    expect(visible.llegada?.pin).toBe('••••')
+    expect(s.llegada?.pin).toBe(CODIGOS.pin)
+  })
+})
+
+describe('cliente con cuenta y personal', () => {
+  it('otro cliente no puede actuar sobre la solicitud', () => {
+    const s = correr(nueva({ clienteId: 'c1' }), [hastaConfirmada[0]!])
+    const otro: Actor = { tipo: 'cliente', id: 'c2', nombre: 'Intruso' }
+    const r = aplicar(s, { tipo: 'aceptar_cotizacion', version: 1 }, ctx(otro))
+    expect(!r.ok && r.error.codigo).toBe('SIN_PERMISO')
+  })
+
+  it('el personal finaliza su servicio y queda registrado', () => {
+    const s = correr(nueva(), hastaFinalizada)
+    expect(s.finalizadaPor).toEqual(rosa)
+  })
+
+  it('la vista del personal no lleva teléfono ni códigos', () => {
+    const s = correr(nueva(), hastaAsignada)
+    const v = vistaParaPersonal(s)
+    const texto = JSON.stringify(v)
+    expect(v.nombreCliente).toBe('Ana')
+    expect(texto).not.toContain('55551234')
+    expect(texto).not.toContain(CODIGOS.pin)
+    expect(texto).not.toContain(CODIGOS.qrToken)
+    expect(telefonoParcial('55551234')).toBe('5555 ••34')
   })
 })

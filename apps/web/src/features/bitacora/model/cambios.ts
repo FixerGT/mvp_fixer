@@ -1,6 +1,7 @@
 import {
   ETIQUETA_ESTADO,
   etiquetaTurno,
+  formatoFechaHora,
   formatoFechaServicio,
   formatoQ,
   formatoTelefono,
@@ -15,7 +16,11 @@ import {
   type Inmueble,
   type LlamadaCierre,
   type Cancelacion,
+  type Llegada,
+  type MetodoLlegada,
+  type MetodoVerificacionDireccion,
   type TurnoId,
+  type VerificacionDireccion,
 } from '@fixer/domain'
 
 /** Nombres para mostrar ids de otras entidades (proveedores, servicios…). */
@@ -35,12 +40,14 @@ export const ETIQUETA_ENTIDAD: Record<EntidadBitacora, string> = {
   proveedor: 'Proveedor',
   usuario: 'Usuario',
   servicio: 'Servicio',
+  cliente: 'Cliente',
 }
 
 const ETIQUETA_ROL: Record<Actor['tipo'], string> = {
   admin: 'Admin',
   agente: 'Agente',
   cliente: 'Cliente',
+  personal: 'Personal',
   sistema: 'Sistema',
 }
 
@@ -48,6 +55,18 @@ export const ETIQUETA_RESULTADO_LLAMADA: Record<LlamadaCierre['resultado'], stri
   conforme: 'Conforme',
   con_observaciones: 'Con observaciones',
   no_contesta: 'No contesta',
+}
+
+export const ETIQUETA_VERIFICACION: Record<MetodoVerificacionDireccion, string> = {
+  llamada: 'Por llamada',
+  whatsapp_foto: 'Foto por WhatsApp',
+  servicio_previo: 'Servicio anterior',
+}
+
+export const ETIQUETA_LLEGADA: Record<MetodoLlegada, string> = {
+  qr: 'Con QR',
+  pin: 'Con PIN',
+  manual: 'A mano por el equipo',
 }
 
 export const ETIQUETA_COMPROBANTE: Record<Comprobante['estado'], string> = {
@@ -63,7 +82,15 @@ const ACCIONES: Record<string, string> = {
   verificar_comprobante: 'Verificó el comprobante',
   rechazar_comprobante: 'Rechazó el comprobante',
   asignar: 'Asignó a una persona',
-  iniciar: 'Inició el servicio',
+  verificar_direccion: 'Verificó la dirección',
+  registrar_llegada: 'Confirmó su llegada con el código del cliente',
+  registrar_llegada_manual: 'Registró la llegada a mano',
+  llegada_codigo_incorrecto: 'Intentó un código de llegada incorrecto',
+  crear_cuenta: 'Creó su cuenta',
+  editar_nombre: 'Cambió su nombre',
+  agregar_direccion: 'Agregó una dirección',
+  editar_direccion: 'Editó una dirección',
+  quitar_direccion: 'Quitó una dirección',
   finalizar: 'Marcó el servicio como finalizado',
   registrar_llamada: 'Registró la llamada de cierre',
   cerrar: 'Cerró la solicitud',
@@ -76,6 +103,7 @@ const ARTICULO: Record<EntidadBitacora, string> = {
   proveedor: 'un proveedor',
   usuario: 'un usuario',
   servicio: 'un servicio del catálogo',
+  cliente: 'un cliente',
 }
 
 /** "Envió una cotización", "Creó la solicitud", "Editó un proveedor". */
@@ -87,7 +115,7 @@ export function etiquetaAccion(ev: Pick<EventoBitacora, 'accion' | 'entidad'>): 
 
 /** "Lucía Pérez · Agente" */
 export function etiquetaActor(a: Actor): string {
-  return a.tipo === 'cliente'
+  return a.tipo === 'cliente' && a.id === 'cliente-web'
     ? 'Cliente (enlace de seguimiento)'
     : `${a.nombre} · ${ETIQUETA_ROL[a.tipo]}`
 }
@@ -110,6 +138,10 @@ const CAMPOS: Record<string, string> = {
   llamadaCierre: 'Llamada de cierre',
   cancelacion: 'Cancelación',
   evaluacion: 'Evaluación',
+  direccionVerificada: 'Verificación de dirección',
+  llegada: 'Llegada',
+  finalizadaPor: 'Finalizado por',
+  direcciones: 'Direcciones',
   nombre: 'Nombre',
   telefono: 'Teléfono',
   municipios: 'Municipios',
@@ -126,6 +158,9 @@ const VACIO: Record<string, string> = {
   llamadaCierre: 'Sin llamada',
   cancelacion: 'Sin cancelar',
   evaluacion: 'Sin evaluar',
+  direccionVerificada: 'Sin verificar',
+  llegada: 'Sin llegada',
+  finalizadaPor: '—',
 }
 
 /** Campos técnicos que no aportan nada al equipo. */
@@ -136,6 +171,8 @@ const IGNORADOS = new Set([
   'actualizadaEn',
   'privacidadAceptadaEn',
   'historial',
+  'clienteId',
+  'direccionId',
 ])
 
 function cotizacion(lista: Cotizacion[]): string {
@@ -204,6 +241,28 @@ export function valorLegible(campo: string, v: unknown, n: Nombres): string | nu
       const e = v as Evaluacion
       return `${e.estrellas} de 5 estrellas${e.comentario ? ` · “${e.comentario}”` : ''}`
     }
+    case 'direccionVerificada': {
+      const d = v as VerificacionDireccion
+      return `${ETIQUETA_VERIFICACION[d.metodo]}${d.nota ? ` · “${d.nota}”` : ''}`
+    }
+    case 'llegada': {
+      const l = v as Llegada
+      if (l.registradaEn) {
+        const motivo = l.motivoManual ? ` · “${l.motivoManual}”` : ''
+        return `${ETIQUETA_LLEGADA[l.metodo ?? 'manual']} · ${formatoFechaHora(l.registradaEn)}${motivo}`
+      }
+      if (l.bloqueada) return 'Código bloqueado por intentos fallidos'
+      return l.intentosFallidos > 0 ? `Pendiente · ${l.intentosFallidos} intentos fallidos` : 'Pendiente'
+    }
+    case 'finalizadaPor':
+      return (v as Actor).nombre
+    case 'direcciones':
+      return (
+        (v as Array<{ alias: string; activa: boolean }>)
+          .filter((d) => d.activa)
+          .map((d) => d.alias)
+          .join(', ') || 'Ninguna'
+      )
     case 'activo':
       return v ? 'Sí' : 'No'
     case 'rol':

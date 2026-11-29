@@ -3,7 +3,6 @@
 import type { AccionInput, Solicitud } from '@fixer/domain'
 import { useState } from 'react'
 import { repositorio, useConsulta } from '@/shared/lib/repositorio'
-import { actorCliente } from '../model/seguimiento'
 
 /**
  * Solicitud del enlace privado y los catálogos que se muestran con ella.
@@ -25,7 +24,8 @@ export function useAccionCliente(s: Solicitud) {
   async function ejecutar(accion: AccionInput): Promise<boolean> {
     setEnviando(true)
     setError(null)
-    const r = await repositorio().ejecutar(s.id, accion, actorCliente(s))
+    // El enlace de seguimiento identifica al cliente: el repositorio pone el actor.
+    const r = await repositorio().ejecutarPorToken(s.token, accion)
     setEnviando(false)
     if (r.ok) return true
     setError(

@@ -8,11 +8,10 @@ import { usePanel } from '@/features/panel-shell/hooks/use-panel'
 import { SECCION_DEL_PASO, describirPaso, type Paso } from '../model/siguiente-paso'
 
 const ACCIONES_ESTADO: Array<{
-  tipo: Extract<TipoAccion, 'iniciar' | 'finalizar' | 'cerrar'>
+  tipo: Extract<TipoAccion, 'finalizar' | 'cerrar'>
   texto: string
   exito: string
 }> = [
-  { tipo: 'iniciar', texto: 'Iniciar servicio', exito: 'Servicio iniciado.' },
   {
     tipo: 'finalizar',
     texto: 'Marcar finalizado',
@@ -22,7 +21,8 @@ const ACCIONES_ESTADO: Array<{
 ]
 
 /**
- * Qué toca ahora y los cambios de estado (iniciar, finalizar, cerrar).
+ * Qué toca ahora y los cambios de estado (finalizar, cerrar).
+ * La llegada la confirma la persona asignada con el código del cliente, no el equipo.
  * Si un cambio todavía no se puede, se ve el motivo que da la regla del negocio.
  */
 export function SiguientePaso({ s, paso }: { s: Solicitud; paso: Paso | null }) {

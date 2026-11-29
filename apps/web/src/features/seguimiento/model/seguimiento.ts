@@ -1,7 +1,6 @@
 import {
   ESTADOS,
   puede,
-  type Actor,
   type Estado,
   type FixoConfig,
   type Solicitud,
@@ -55,10 +54,6 @@ export function accionPrincipal(s: Solicitud, config: FixoConfig): AccionPrincip
 /** "Rosa Méndez" → "Rosa". Al cliente solo se le muestra el nombre de pila. */
 export function nombreDePila(nombre: string): string {
   return nombre.trim().split(/\s+/)[0] ?? ''
-}
-
-export function actorCliente(s: Solicitud): Actor {
-  return { tipo: 'cliente', id: 'cliente-web', nombre: s.cliente.nombre }
 }
 
 export function mensajeWhatsApp(codigo: string): string {

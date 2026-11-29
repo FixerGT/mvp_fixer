@@ -34,12 +34,29 @@ export const ESTADOS_CANCELABLES: readonly Estado[] = [
   'asignada',
 ]
 
-export type TipoActor = 'cliente' | 'agente' | 'admin' | 'sistema'
+/**
+ * Quién hace una acción. `personal` es quien presta el servicio (proveedor):
+ * su `id` es el id del proveedor.
+ */
+export type TipoActor = 'cliente' | 'agente' | 'admin' | 'personal' | 'sistema'
 export interface Actor {
   tipo: TipoActor
   id: string
   nombre: string
 }
+
+/**
+ * Tamaño aproximado de la casa, por rangos (no metros exactos).
+ * Opcional para el cliente. Si afecta el precio lo decide FIXO.
+ */
+export const TAMANOS = [
+  { id: 'pequena', etiqueta: 'Hasta 60 m²' },
+  { id: 'mediana', etiqueta: '60 a 120 m²' },
+  { id: 'grande', etiqueta: '120 a 200 m²' },
+  { id: 'muy_grande', etiqueta: 'Más de 200 m²' },
+] as const
+export type TamanoId = (typeof TAMANOS)[number]['id']
+export const TAMANO_IDS = TAMANOS.map((t) => t.id) as [TamanoId, ...TamanoId[]]
 
 export interface Inmueble {
   tipo: 'casa' | 'apartamento'
@@ -48,6 +65,37 @@ export interface Inmueble {
   niveles: number
   mascotas: boolean
   notas: string
+  /** null = el cliente prefirió no decirlo. */
+  tamano?: TamanoId | null
+}
+
+export type MetodoVerificacionDireccion = 'llamada' | 'whatsapp_foto' | 'servicio_previo'
+
+/** Confirmación de que la dirección existe y es de quien pide el servicio. */
+export interface VerificacionDireccion {
+  metodo: MetodoVerificacionDireccion
+  nota: string
+  por: Actor
+  en: string
+}
+
+export type MetodoLlegada = 'qr' | 'pin' | 'manual'
+
+/**
+ * Confirmación de llegada: prueba que llegó la persona asignada y que el cliente estaba.
+ * El cliente muestra el QR (o dicta el PIN); el personal lo escanea (o lo escribe).
+ * El QR y el PIN se generan al asignar y solo los ve el cliente.
+ */
+export interface Llegada {
+  qrToken: string
+  pin: string
+  intentosFallidos: number
+  bloqueada: boolean
+  metodo: MetodoLlegada | null
+  registradaEn: string | null
+  registradaPor: Actor | null
+  /** Solo para registro manual del equipo. */
+  motivoManual: string | null
 }
 
 export interface Cotizacion {
@@ -119,8 +167,15 @@ export interface Solicitud {
   fecha: string
   turno: TurnoId
   cliente: { nombre: string; telefono: string }
+  /** Cuenta del cliente, si pidió con cuenta. null = pidió sin cuenta (solo enlace). */
+  clienteId: string | null
+  /** Dirección guardada de la que salió esta solicitud. La dirección de arriba es una copia fija. */
+  direccionId: string | null
+  direccionVerificada: VerificacionDireccion | null
   privacidadAceptadaEn: string
   proveedorId: string | null
+  llegada: Llegada | null
+  finalizadaPor: Actor | null
   cotizaciones: Cotizacion[]
   comprobantes: Comprobante[]
   llamadaCierre: LlamadaCierre | null
@@ -144,7 +199,7 @@ export interface UsuarioInterno {
   activo: boolean
 }
 
-export type EntidadBitacora = 'solicitud' | 'proveedor' | 'usuario' | 'servicio'
+export type EntidadBitacora = 'solicitud' | 'proveedor' | 'usuario' | 'servicio' | 'cliente'
 
 /** Registro inmutable: quién, qué, cuándo, y cómo estaba antes y después. */
 export interface EventoBitacora {

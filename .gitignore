@@ -20,3 +20,6 @@ test-results
 /Plan_Prototipo_FIXO_GT.pdf
 /Requerimietos*.docx
 /referencias/
+
+# Copias de trabajo de agentes
+.claude/worktrees/

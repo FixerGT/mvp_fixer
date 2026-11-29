@@ -8,7 +8,7 @@ describe('decisiones pendientes de FIXO', () => {
     const valor = (tema: string) => d.find((x) => x.tema === tema)?.valor
     expect(valor('Momento del pago')).toBe('Antes de asignar al personal')
     expect(valor('Requisitos para cerrar')).toBe('Llamada de cierre y pago verificado')
-    expect(valor('Acceso del cliente')).toMatch(/Enlace privado/)
+    expect(valor('Acceso del cliente')).toMatch(/teléfono y código/)
     expect(valor('WhatsApp')).toContain('3000 3380')
   })
 

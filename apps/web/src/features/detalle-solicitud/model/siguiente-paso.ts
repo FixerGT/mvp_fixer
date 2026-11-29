@@ -11,8 +11,10 @@ import {
 export type Paso =
   | 'cotizar'
   | 'verificar_comprobante'
+  | 'verificar_direccion'
   | 'asignar'
-  | 'iniciar'
+  /** Asignada: se espera que la persona confirme su llegada con el código del cliente. */
+  | 'llegada'
   | 'finalizar'
   | 'registrar_llamada'
   | 'cerrar'
@@ -24,8 +26,13 @@ export function siguientePaso(s: Solicitud, actor: TipoActor, config: FixoConfig
   const ok = (t: Parameters<typeof puede>[1]) => puede(s, t, actor, config).ok
   if (ok('verificar_comprobante')) return 'verificar_comprobante'
   if (s.estado === 'solicitada' && ok('cotizar')) return 'cotizar'
-  if (s.estado === 'confirmada' && ok('asignar')) return 'asignar'
-  if (ok('iniciar')) return 'iniciar'
+  if (s.estado === 'confirmada') {
+    const asignar = puede(s, 'asignar', actor, config)
+    if (asignar.ok) return 'asignar'
+    if (asignar.error.codigo === 'DIRECCION_SIN_VERIFICAR' && ok('verificar_direccion'))
+      return 'verificar_direccion'
+  }
+  if (s.estado === 'asignada') return 'llegada'
   if (ok('finalizar')) return 'finalizar'
   if (s.estado === 'finalizada' && !llamadaValida(s) && ok('registrar_llamada'))
     return 'registrar_llamada'
@@ -54,8 +61,12 @@ export function describirPaso(paso: Paso | null, s: Solicitud): string {
       return 'Revisa el comprobante de pago: verifícalo o recházalo con motivo.'
     case 'asignar':
       return 'Asigna a una persona disponible para la fecha y turno.'
-    case 'iniciar':
-      return 'Cuando la persona llegue, marca el servicio como iniciado.'
+    case 'verificar_direccion':
+      return 'Confirma que la dirección existe: por llamada, con una foto por WhatsApp o por un servicio anterior.'
+    case 'llegada':
+      return s.llegada?.bloqueada
+        ? 'El código de llegada se bloqueó por intentos fallidos. Llama al cliente y, si confirma, registra la llegada a mano.'
+        : 'Esperando a que la persona llegue y confirme con el QR o el PIN del cliente.'
     case 'finalizar':
       return 'Cuando terminen, marca el servicio como finalizado.'
     case 'registrar_llamada':

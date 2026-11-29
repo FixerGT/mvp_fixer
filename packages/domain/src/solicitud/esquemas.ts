@@ -3,6 +3,7 @@ import { MUNICIPIO_IDS } from '../catalogo/municipios'
 import { TURNO_IDS } from '../catalogo/turnos'
 import { esTelefonoGT, normalizarTelefono } from '../util/telefono'
 import { FECHA_RE } from '../util/tiempo'
+import { TAMANO_IDS } from './tipos'
 
 const texto = (max: number) => z.string().trim().max(max)
 
@@ -13,7 +14,14 @@ export const inmuebleSchema = z.object({
   niveles: z.number().int().min(1).max(6),
   mascotas: z.boolean(),
   notas: texto(500).default(''),
+  tamano: z.enum(TAMANO_IDS).nullable().default(null),
 })
+
+/** Teléfono de Guatemala (8 dígitos). Se guarda normalizado, sin espacios. */
+export const telefonoSchema = z
+  .string()
+  .refine(esTelefonoGT, 'Número de 8 dígitos')
+  .transform(normalizarTelefono)
 
 /** Lo que manda el cliente al pedir un servicio. Solo lo necesario. */
 export const nuevaSolicitudSchema = z.object({
@@ -29,11 +37,11 @@ export const nuevaSolicitudSchema = z.object({
   turno: z.enum(TURNO_IDS),
   cliente: z.object({
     nombre: texto(80).min(2, 'Escribe tu nombre'),
-    telefono: z
-      .string()
-      .refine(esTelefonoGT, 'Número de 8 dígitos')
-      .transform(normalizarTelefono),
+    telefono: telefonoSchema,
   }),
+  /** Cuenta y dirección guardada, si el cliente pidió con cuenta. */
+  clienteId: z.string().min(1).max(64).nullable().default(null),
+  direccionId: z.string().min(1).max(64).nullable().default(null),
   aceptaPrivacidad: z.literal(true, { error: 'Necesitamos tu autorización' }),
 })
 export type NuevaSolicitudInput = z.input<typeof nuevaSolicitudSchema>
@@ -66,7 +74,19 @@ export const accionSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('verificar_comprobante') }),
   z.object({ tipo: z.literal('rechazar_comprobante'), motivo }),
   z.object({ tipo: z.literal('asignar'), proveedorId: z.string().min(1) }),
-  z.object({ tipo: z.literal('iniciar') }),
+  z.object({
+    tipo: z.literal('verificar_direccion'),
+    metodo: z.enum(['llamada', 'whatsapp_foto', 'servicio_previo']),
+    nota: texto(300).default(''),
+  }),
+  /** El personal confirma su llegada con el QR que muestra el cliente o con el PIN que le dicta. */
+  z.object({
+    tipo: z.literal('registrar_llegada'),
+    metodo: z.enum(['qr', 'pin']),
+    codigo: texto(200).min(1, 'Escribe el código'),
+  }),
+  /** Respaldo del equipo (sin QR ni PIN). Exige motivo y queda en la bitácora. */
+  z.object({ tipo: z.literal('registrar_llegada_manual'), motivo }),
   z.object({ tipo: z.literal('finalizar') }),
   z.object({
     tipo: z.literal('registrar_llamada'),

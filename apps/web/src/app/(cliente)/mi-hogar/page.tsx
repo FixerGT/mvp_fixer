@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
+import { VistaMiHogar } from '@/features/hogar/components/vista-mi-hogar'
 
 export const metadata: Metadata = { title: 'Mi hogar' }
 
-// Frente "hogar": panel del cliente.
-export default function MiHogar() {
-  return <main className="mx-auto max-w-5xl p-6">Mi hogar (en construcción)</main>
+export default function PaginaMiHogar() {
+  return <VistaMiHogar />
 }

@@ -180,6 +180,33 @@ export function PieAcciones({ children }: { children: ReactNode }) {
   return <div className="mt-4 flex flex-wrap justify-end gap-2">{children}</div>
 }
 
+/** Fila horizontal con scroll y degradado al borde derecho. */
+export function FilaConScroll({
+  children,
+  'aria-label': ariaLabel,
+  role,
+}: {
+  children: ReactNode
+  'aria-label'?: string
+  role?: string
+}) {
+  return (
+    <div className="relative -mx-4 min-w-0">
+      <div
+        role={role}
+        aria-label={ariaLabel}
+        className="flex gap-1.5 overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {children}
+      </div>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"
+      />
+    </div>
+  )
+}
+
 export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
   return (
     <p role="status" className="p-6 text-mut">

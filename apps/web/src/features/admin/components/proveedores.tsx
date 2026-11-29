@@ -42,7 +42,7 @@ export function Proveedores() {
   const [editando, setEditando] = useState<Proveedor | 'nuevo' | null>(null)
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5 lg:px-6">
+    <div className="mx-auto max-w-6xl px-4 py-5 lg:px-6" data-tour="proveedores">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-ui text-[20px] font-semibold tracking-normal">Proveedores</h1>
@@ -76,8 +76,8 @@ export function Proveedores() {
           />
         </div>
       ) : (
-        <div className="mt-4 rounded-card border border-line bg-white">
-          <table className="w-full border-collapse text-left">
+        <div className="mt-4 rounded-card border border-line bg-white max-md:border-0 max-md:bg-transparent">
+          <table className="w-full border-collapse text-left max-md:block">
             <caption className="sr-only">Proveedores</caption>
             <thead className="border-b border-line text-[12px] text-mut max-md:sr-only">
               <tr>
@@ -100,13 +100,13 @@ export function Proveedores() {
                 )}
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block max-md:space-y-3 max-md:px-1 max-md:py-1">
               {proveedores.map((p) => {
                 const prox = proximos(p, solicitudes)
                 return (
                   <tr
                     key={p.id}
-                    className="border-b border-line align-top last:border-0 max-md:block max-md:px-4 max-md:py-3"
+                    className="border-b border-line align-top last:border-0 max-md:block max-md:rounded-card max-md:border max-md:border-line max-md:bg-white max-md:p-4 max-md:shadow-sm"
                   >
                     <td className="px-4 py-2.5 max-md:block max-md:p-0">
                       <span className={`block font-semibold ${p.activo ? '' : 'text-mut'}`}>

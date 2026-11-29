@@ -1,7 +1,9 @@
 'use client'
 
 import { hoyEnGuatemala } from '@fixer/domain'
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { prefillDesdeParams } from '../model/prefill-propiedad'
 import { repositorio, useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { Alerta } from '@/shared/ui/alerta'
 import { Boton } from '@/shared/ui/boton'
@@ -48,6 +50,8 @@ function Esqueleto() {
 
 function Asistente() {
   const f = useBorrador()
+  const params = useSearchParams()
+  const prefillListo = useRef(false)
   const servicios = useConsulta('servicios:activos', async (r) =>
     (await r.listarServicios()).filter((s) => s.activo),
   )
@@ -60,6 +64,18 @@ function Asistente() {
   const pasoMostrado = useRef<Paso>(f.paso)
   /** Campo que debe recibir el foco después de pintar los errores. */
   const enfocar = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (prefillListo.current || params.size === 0) return
+    const crudo = Object.fromEntries(params.entries())
+    const { borrador, hayCambios } = prefillDesdeParams(crudo, f.borrador)
+    if (!hayCambios) return
+    prefillListo.current = true
+    f.actualizar(() => borrador)
+    if (borrador.municipioId && borrador.direccion.trim()) f.irAPaso(2)
+    // Solo al montar con parámetros de propiedad
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- prefill una vez
+  }, [params])
 
   // Al cambiar de paso: arriba y foco en el título, para teclado y lectores de pantalla.
   useEffect(() => {

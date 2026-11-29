@@ -1,18 +1,21 @@
 'use client'
 
-import { ETIQUETA_ESTADO, nombreMunicipio, turno, type Solicitud } from '@fixer/domain'
+import { ETIQUETA_ESTADO, hoyEnGuatemala, nombreMunicipio, turno, type Solicitud } from '@fixer/domain'
 import Link from 'next/link'
 import { useId, useState } from 'react'
 import { IconoBuscar, IconoReloj } from '@/features/panel-shell/components/iconos'
-import { EstadoChip } from '@/features/panel-shell/components/ui'
+import { EstadoChip, FilaConScroll } from '@/features/panel-shell/components/ui'
 import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
 import { nombreServicio, useServicios } from '@/features/panel-shell/hooks/use-panel'
 import { useConsulta } from '@/shared/lib/repositorio'
 import { Vacio } from '@/shared/ui/vacio'
 import {
+  ETIQUETA_FECHA,
   FILTROS,
+  FILTROS_FECHA,
   contarPorFiltro,
   cumpleFiltro,
+  cumpleFiltroFecha,
   fechaCorta,
   haceCuanto,
   nivelEspera,
@@ -42,24 +45,34 @@ export function ListaBandeja({
     if (filtroUrl) setFiltro(filtroUrl)
   }
   const [texto, setTexto] = useState('')
+  const [fecha, setFecha] = useState<(typeof FILTROS_FECHA)[number]>('cualquiera')
   const busqueda = normalizarBusqueda(texto)
   const solicitudes = useConsulta(`bandeja:${busqueda}`, (r) =>
     r.listarSolicitudes({ texto: busqueda || undefined }),
   )
   const servicios = useServicios()
   const ahora = useAhora()
+  const hoy = hoyEnGuatemala(ahora)
   const idBusqueda = useId()
   const Titulo = esTitulo ? 'h1' : 'h2'
 
   const conteo = solicitudes ? contarPorFiltro(solicitudes) : null
-  const visibles = solicitudes?.filter((s) => cumpleFiltro(s, filtro))
+  const visibles = solicitudes?.filter(
+    (s) => cumpleFiltro(s, filtro) && cumpleFiltroFecha(s, fecha, hoy),
+  )
+
+  const filtrosActivos =
+    (filtro !== 'activas' ? 1 : 0) + (texto.trim() ? 1 : 0) + (fecha !== 'cualquiera' ? 1 : 0)
 
   return (
-    <div className="flex min-h-0 flex-col bg-white lg:h-full">
+    <div className="flex min-h-0 flex-col bg-white lg:h-full" data-tour="bandeja">
       <div className="space-y-2.5 border-b border-line px-4 pt-4 pb-3">
         <div className="flex items-baseline justify-between">
           <Titulo className="font-ui text-[18px] font-semibold tracking-normal">Bandeja</Titulo>
-          <p className="text-[12px] text-mut">La más antigua primero</p>
+          <p className="text-[12px] text-mut">
+            La más antigua primero
+            {filtrosActivos > 0 ? ` · ${visibles?.length ?? 0} con filtro` : ''}
+          </p>
         </div>
         <div role="search" className="relative">
           <label htmlFor={idBusqueda} className="sr-only">
@@ -79,11 +92,7 @@ export function ListaBandeja({
             className="h-9 w-full rounded-full border border-line bg-soft pr-3 pl-9 text-[13.5px] placeholder:text-mut focus-visible:bg-white"
           />
         </div>
-        <div
-          role="group"
-          aria-label="Filtrar por estado"
-          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]"
-        >
+        <FilaConScroll role="group" aria-label="Filtrar por estado">
           {FILTROS.map((f) => {
             const activo = filtro === f
             return (
@@ -92,7 +101,7 @@ export function ListaBandeja({
                 type="button"
                 aria-pressed={activo}
                 onClick={() => setFiltro(f)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold ${
                   activo ? 'bg-anil text-white' : 'bg-soft text-mut hover:text-ink'
                 }`}
               >
@@ -105,7 +114,32 @@ export function ListaBandeja({
               </button>
             )
           })}
-        </div>
+        </FilaConScroll>
+        <FilaConScroll role="group" aria-label="Filtrar por fecha de servicio">
+          {(['hoy', '7d', '30d'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={fecha === f}
+              onClick={() => setFecha(fecha === f ? 'cualquiera' : f)}
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-[12px] font-semibold ${
+                fecha === f ? 'bg-ink text-white' : 'bg-soft text-mut hover:text-ink'
+              }`}
+            >
+              {ETIQUETA_FECHA[f]}
+            </button>
+          ))}
+          {fecha !== 'cualquiera' && (
+            <button
+              type="button"
+              onClick={() => setFecha('cualquiera')}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-anil-l px-3 text-[12px] font-semibold text-anil-d"
+            >
+              Fecha: {ETIQUETA_FECHA[fecha]}
+              <span aria-hidden>×</span>
+            </button>
+          )}
+        </FilaConScroll>
       </div>
 
       <p className="sr-only" aria-live="polite">

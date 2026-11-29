@@ -14,11 +14,17 @@ export function Nav() {
         <Link href="/" aria-label="Fixer, inicio" className="mr-auto shrink-0 rounded-lg text-[20px] md:text-2xl">
           <Logo />
         </Link>
-        <ul className="flex items-center text-[14px] whitespace-nowrap min-[400px]:text-[15px] md:text-base">
+        <ul className="flex min-w-0 items-center text-[14px] whitespace-nowrap min-[400px]:text-[15px] md:text-base">
           {NAV.map((n) => (
             <li
               key={n.href}
-              className={n.href === '#oficios' || n.href === '/trabaja' ? 'hidden lg:block' : undefined}
+              className={
+                n.href === '#oficios' || n.href === '/trabaja'
+                  ? 'hidden lg:block'
+                  : n.href === '#que-es-fixer'
+                    ? 'hidden sm:block'
+                    : undefined
+              }
             >
               {'interno' in n && n.interno ? (
                 <Link

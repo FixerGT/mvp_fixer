@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { PREGUNTAS_FAQ } from '@/features/ayuda/content/faq'
 import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
 import { IconoBuscar } from '@/features/panel-shell/components/iconos'
+import { TipoRegistro, type TipoRegistro as TipoRegistroId } from '@/features/panel-shell/components/tipo-registro'
 import { useConsulta } from '@/shared/lib/repositorio'
 import { PAGINAS_PANEL } from '../content/paginas'
 import {
@@ -200,10 +201,17 @@ export function PaletaComandos({ abierta, cerrar }: { abierta: boolean; cerrar: 
                           aria-selected={activo}
                           onMouseEnter={() => setIndice(pos)}
                           onClick={() => ir(r)}
-                          className={`flex w-full flex-col rounded-control px-3 py-2 text-left text-[13.5px] ${
+                          className={`flex w-full flex-col gap-1 rounded-control px-3 py-2 text-left text-[13.5px] ${
                             activo ? 'bg-anil-l' : 'hover:bg-soft'
                           }`}
                         >
+                          {tipoRegistroResultado(r) && (
+                            <TipoRegistro
+                              tipo={tipoRegistroResultado(r)!}
+                              codigo={codigoResultado(r)}
+                              tamano="compacto"
+                            />
+                          )}
                           <span className="font-semibold">
                             <TextoResaltado texto={r.titulo} consulta={texto} />
                           </span>
@@ -263,6 +271,21 @@ function TextoResaltado({ texto, consulta }: { texto: string; consulta: string }
       )}
     </>
   )
+}
+
+function tipoRegistroResultado(r: ResultadoBusqueda): TipoRegistroId | null {
+  if (r.tipo === 'solicitud') return 'solicitud'
+  if (r.tipo === 'postulacion') return 'postulacion'
+  return null
+}
+
+function codigoResultado(r: ResultadoBusqueda): string {
+  if (r.tipo === 'solicitud') {
+    const partes = r.titulo.split(' · ')
+    return partes[0] ?? r.titulo
+  }
+  if (r.tipo === 'postulacion') return r.subtitulo ?? r.titulo
+  return r.titulo
 }
 
 function agrupar(lista: ResultadoBusqueda[]) {

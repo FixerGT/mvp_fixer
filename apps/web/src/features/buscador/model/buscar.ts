@@ -135,7 +135,7 @@ export function buscar(
         tipo: 'postulacion',
         titulo: p.nombre,
         subtitulo: p.referencia ?? p.telefono,
-        href: '/panel/postulaciones',
+        href: `/panel/postulaciones?elegida=${p.id}`,
         puntaje: puntajeTexto(p.nombre, texto),
       })
     }

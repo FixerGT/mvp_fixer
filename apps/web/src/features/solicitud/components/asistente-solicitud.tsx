@@ -1,11 +1,22 @@
 'use client'
 
-import { hoyEnGuatemala } from '@fixer/domain'
+import { FIXO_CONFIG, hoyEnGuatemala, type Cliente, type Solicitud } from '@fixer/domain'
+import type { ErrorRepo, ResultadoRepo } from '@fixer/data'
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+import { useCuenta } from '@/features/cuenta/hooks/use-cuenta'
+import { rutaEntrar } from '@/features/cuenta/model/volver'
 import { repositorio, useConsulta, useEnCliente } from '@/shared/lib/repositorio'
+import { sesionCliente } from '@/shared/lib/sesion'
 import { Alerta } from '@/shared/ui/alerta'
-import { Boton } from '@/shared/ui/boton'
-import { AYUDA_PASO, TITULOS_PASO } from '../content/textos'
+import { Boton, claseBoton } from '@/shared/ui/boton'
+import {
+  AYUDA_PASO,
+  AYUDA_PASO_CUENTA,
+  PEDIR_ENTRAR,
+  TITULOS_PASO,
+  TITULOS_PASO_CUENTA,
+} from '../content/textos'
 import { useBorrador } from '../hooks/use-borrador'
 import {
   aEntrada,
@@ -18,6 +29,7 @@ import {
   type Errores,
   type Paso,
 } from '../model/borrador'
+import { aEntradaConCuenta, direccionAGuardar, validarConCuenta } from '../model/con-cuenta'
 import { BarraProgreso } from './barra-progreso'
 import { ExitoSolicitud } from './exito-solicitud'
 import { PasoCuando } from './paso-cuando'
@@ -28,7 +40,7 @@ import { PasoServicio } from './paso-servicio'
 export function AsistenteSolicitud() {
   const enCliente = useEnCliente()
   if (!enCliente) return <Esqueleto />
-  return <Asistente />
+  return <ConAcceso />
 }
 
 function Esqueleto() {
@@ -46,7 +58,56 @@ function Esqueleto() {
   )
 }
 
-function Asistente() {
+/**
+ * Con `clienteAcceso: 'cuenta'` se pide entrar antes de llenar el formulario.
+ * El borrador queda en sessionStorage: al volver de /entrar sigue donde estaba.
+ */
+function ConAcceso() {
+  const { token, cliente } = useCuenta()
+  if (FIXO_CONFIG.clienteAcceso !== 'cuenta') return <Asistente cuenta={null} />
+  if (cliente === undefined) return <Esqueleto />
+  if (!token || !cliente) return <PedirEntrar />
+  return <Asistente cuenta={{ token, cliente }} />
+}
+
+function PedirEntrar() {
+  return (
+    <main className="mx-auto w-full max-w-md px-4 pt-10 pb-16 font-ui sm:pt-16">
+      <div
+        aria-hidden
+        className="grid h-16 w-16 place-items-center rounded-full bg-anil-l text-anil"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="h-8 w-8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+          <path d="M10.5 18.5h3" />
+        </svg>
+      </div>
+      <h1 className="mt-5 font-ui text-[28px] font-bold leading-tight tracking-tight sm:text-[32px]">
+        {PEDIR_ENTRAR.titulo}
+      </h1>
+      <p className="mt-2 text-[17px] text-ink">{PEDIR_ENTRAR.texto}</p>
+      <p className="mt-1 text-[15px] text-mut">{PEDIR_ENTRAR.guardado}</p>
+      <Link href={rutaEntrar('/solicitar')} className={claseBoton('principal', 'mt-8 w-full')}>
+        {PEDIR_ENTRAR.boton}
+      </Link>
+    </main>
+  )
+}
+
+interface CuentaActiva {
+  token: string
+  cliente: Cliente
+}
+
+function Asistente({ cuenta }: { cuenta: CuentaActiva | null }) {
   const f = useBorrador()
   const servicios = useConsulta('servicios:activos', async (r) =>
     (await r.listarServicios()).filter((s) => s.activo),
@@ -82,7 +143,8 @@ function Asistente() {
       <ExitoSolicitud
         codigo={f.enviada.codigo}
         token={f.enviada.token}
-        telefono={f.borrador.telefono}
+        telefono={cuenta ? cuenta.cliente.telefono : f.borrador.telefono}
+        conCuenta={Boolean(cuenta)}
         onOtra={() => {
           setErrores({})
           f.reiniciar()
@@ -91,12 +153,19 @@ function Asistente() {
     )
   }
 
+  /** Con cuenta se valida con sus direcciones; sin cuenta, como siempre. */
+  function validarTodo(b: Borrador): Errores {
+    return cuenta
+      ? validarConCuenta(b, f.idempotencyKey, hoy, cuenta.cliente)
+      : validar(b, f.idempotencyKey, hoy)
+  }
+
   function actualizar(cambio: (b: Borrador) => Borrador) {
     const nuevo = cambio(f.borrador)
     f.actualizar(() => nuevo)
     // Si ya había errores a la vista, se quitan los que el cliente corrigió.
     if (Object.keys(errores).length > 0) {
-      const ahora = validar(nuevo, f.idempotencyKey, hoy)
+      const ahora = validarTodo(nuevo)
       setErrores(Object.fromEntries(Object.entries(ahora).filter(([k]) => k in errores)))
     }
   }
@@ -108,7 +177,7 @@ function Asistente() {
   }
 
   function continuar() {
-    const delPaso = erroresDelPaso(validar(f.borrador, f.idempotencyKey, hoy), f.paso)
+    const delPaso = erroresDelPaso(validarTodo(f.borrador), f.paso)
     if (Object.keys(delPaso).length > 0) return mostrarErrores(delPaso)
     setErrores({})
     f.irAPaso((f.paso + 1) as Paso)
@@ -120,8 +189,64 @@ function Asistente() {
     f.irAPaso((f.paso - 1) as Paso)
   }
 
+  function mostrarErrorRepo(error: ErrorRepo) {
+    if (error.codigo === 'SESION_INVALIDA') {
+      // Vuelve a pedir que entre; el borrador se queda guardado.
+      sesionCliente.borrar()
+      return
+    }
+    setErrorEnvio(error.mensaje)
+    if (error.codigo === 'DATOS_INVALIDOS') {
+      const campos = mensajesDeError(
+        Object.entries(error.campos).map(([k, message]) => ({ path: k.split('.'), message })),
+      )
+      const paso = primerPasoConError(campos)
+      if (paso && paso !== f.paso) f.irAPaso(paso)
+      if (paso) mostrarErrores(erroresDelPaso(campos, paso))
+    }
+  }
+
+  /** Con cuenta: nombre (si falta), la dirección nueva (si la guarda) y la solicitud. */
+  async function crearConCuenta({
+    token,
+    cliente,
+  }: CuentaActiva): Promise<ResultadoRepo<Solicitud>> {
+    const r = repositorio()
+    const b = f.borrador
+    if (!cliente.nombre) {
+      const n = await r.actualizarNombre(token, b.nombre)
+      if (!n.ok) return n
+    }
+    const entrada = aEntradaConCuenta(b, f.idempotencyKey, cliente)
+    const nueva = direccionAGuardar(b, cliente)
+    if (nueva) {
+      const d = await r.guardarDireccion(token, nueva)
+      if (!d.ok) {
+        // El error del alias se muestra en su campo.
+        return d.error.codigo === 'DATOS_INVALIDOS'
+          ? {
+              ...d,
+              error: {
+                ...d.error,
+                campos: Object.fromEntries(
+                  Object.entries(d.error.campos).map(([k, v]) => [
+                    k === 'alias' ? 'aliasDireccion' : k,
+                    v,
+                  ]),
+                ),
+              },
+            }
+          : d
+      }
+      // Ya quedó guardada: si el envío falla, el reintento la elige y no la duplica.
+      f.actualizar((x) => ({ ...x, direccionId: d.valor.id, otraDireccion: false }))
+      entrada.direccionId = d.valor.id
+    }
+    return r.crearSolicitud(entrada, token)
+  }
+
   async function enviar() {
-    const todos = validar(f.borrador, f.idempotencyKey, hoy)
+    const todos = validarTodo(f.borrador)
     const conError = primerPasoConError(todos)
     if (conError) {
       if (conError !== f.paso) f.irAPaso(conError)
@@ -130,24 +255,17 @@ function Asistente() {
     setEnviando(true)
     setErrorEnvio(null)
     // Misma clave en cada intento: si se repite el envío, el repositorio devuelve la misma solicitud.
-    const r = await repositorio().crearSolicitud(aEntrada(f.borrador, f.idempotencyKey))
+    const r = cuenta
+      ? await crearConCuenta(cuenta)
+      : await repositorio().crearSolicitud(aEntrada(f.borrador, f.idempotencyKey))
     setEnviando(false)
-    if (r.ok) {
-      f.marcarEnviada({ codigo: r.valor.codigo, token: r.valor.token })
-      return
-    }
-    setErrorEnvio(r.error.mensaje)
-    if (r.error.codigo === 'DATOS_INVALIDOS') {
-      const campos = mensajesDeError(
-        Object.entries(r.error.campos).map(([k, message]) => ({ path: k.split('.'), message })),
-      )
-      const paso = primerPasoConError(campos)
-      if (paso && paso !== f.paso) f.irAPaso(paso)
-      if (paso) mostrarErrores(erroresDelPaso(campos, paso))
-    }
+    if (!r.ok) return mostrarErrorRepo(r.error)
+    f.marcarEnviada({ codigo: r.valor.codigo, token: r.valor.token })
   }
 
   const ultimo = f.paso === 3
+  const titulos = cuenta ? TITULOS_PASO_CUENTA : TITULOS_PASO
+  const ayudas = cuenta ? AYUDA_PASO_CUENTA : AYUDA_PASO
 
   return (
     <>
@@ -159,9 +277,9 @@ function Asistente() {
           tabIndex={-1}
           className="mt-6 font-ui text-[28px] font-bold leading-tight tracking-tight outline-none sm:text-[32px]"
         >
-          {TITULOS_PASO[f.paso]}
+          {titulos[f.paso]}
         </h1>
-        <p className="mt-1.5 text-[15px] text-mut">{AYUDA_PASO[f.paso]}</p>
+        <p className="mt-1.5 text-[15px] text-mut">{ayudas[f.paso]}</p>
 
         <form
           noValidate
@@ -182,10 +300,21 @@ function Asistente() {
             />
           )}
           {f.paso === 2 && (
-            <PasoDonde borrador={f.borrador} errores={errores} actualizar={actualizar} />
+            <PasoDonde
+              borrador={f.borrador}
+              errores={errores}
+              actualizar={actualizar}
+              direcciones={cuenta ? cuenta.cliente.direcciones : null}
+            />
           )}
           {f.paso === 3 && (
-            <PasoCuando borrador={f.borrador} errores={errores} hoy={hoy} actualizar={actualizar} />
+            <PasoCuando
+              borrador={f.borrador}
+              errores={errores}
+              hoy={hoy}
+              actualizar={actualizar}
+              cuenta={cuenta?.cliente ?? null}
+            />
           )}
         </form>
 

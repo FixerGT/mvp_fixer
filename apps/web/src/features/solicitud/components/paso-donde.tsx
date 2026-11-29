@@ -1,12 +1,93 @@
 'use client'
 
-import { MUNICIPIOS, ZONAS } from '@fixer/domain'
-import { idCampo, municipioTieneZonas, type Borrador, type Errores } from '../model/borrador'
-import { Campo, Contador, Segmento, claseEntrada } from './controles'
+import type { Direccion } from '@fixer/domain'
+import { ResumenDireccion } from '@/features/cuenta/components/resumen-direccion'
+import { DIRECCION_EN_SOLICITUD } from '../content/textos'
+import { idCampo, type Borrador, type Errores } from '../model/borrador'
+import { modoLugar } from '../model/con-cuenta'
+import { CamposLugar } from './campos-lugar'
+import { Campo, MensajeError, TarjetaRadio, claseEntrada } from './controles'
 
-type Inmueble = Borrador['inmueble']
+const OTRA = '__otra__'
 
 export function PasoDonde({
+  borrador,
+  errores,
+  actualizar,
+  direcciones,
+}: {
+  borrador: Borrador
+  errores: Errores
+  actualizar: (cambio: (b: Borrador) => Borrador) => void
+  /** Direcciones guardadas del cliente. null = pide sin cuenta. */
+  direcciones: readonly Direccion[] | null
+}) {
+  if (!direcciones) {
+    return (
+      <div className="grid gap-4">
+        <CamposLugar valor={borrador} errores={errores} actualizar={actualizar} />
+      </div>
+    )
+  }
+
+  const modo = modoLugar(borrador, direcciones)
+  const idSelector = idCampo('direccionId')
+  const elegida = modo === 'guardada' ? borrador.direccionId : modo === 'nueva' ? OTRA : null
+
+  return (
+    <div className="grid gap-4">
+      {direcciones.length > 0 && (
+        <fieldset>
+          <legend className="mb-2 text-[15px] font-semibold text-ink">
+            {DIRECCION_EN_SOLICITUD.elegir}
+          </legend>
+          <div className="grid gap-3">
+            {direcciones.map((d, i) => (
+              <TarjetaRadio
+                key={d.id}
+                id={i === 0 ? idSelector : undefined}
+                nombre="direccion-guardada"
+                valor={d.id}
+                marcada={elegida === d.id}
+                onElegir={(id) =>
+                  actualizar((b) => ({ ...b, direccionId: id, otraDireccion: false }))
+                }
+                error={errores.direccionId}
+                errorId={`${idSelector}-error`}
+              >
+                <ResumenDireccion direccion={d} />
+              </TarjetaRadio>
+            ))}
+            <TarjetaRadio
+              nombre="direccion-guardada"
+              valor={OTRA}
+              marcada={elegida === OTRA}
+              onElegir={() => actualizar((b) => ({ ...b, otraDireccion: true }))}
+              error={errores.direccionId}
+              errorId={`${idSelector}-error`}
+            >
+              <span className="block text-[17px] font-bold text-ink">
+                {DIRECCION_EN_SOLICITUD.otra}
+              </span>
+              <span className="block text-[15px] text-mut">{DIRECCION_EN_SOLICITUD.otraAyuda}</span>
+            </TarjetaRadio>
+          </div>
+          <MensajeError id={idSelector} error={errores.direccionId} />
+        </fieldset>
+      )}
+
+      {modo === 'nueva' && (
+        <>
+          <CamposLugar valor={borrador} errores={errores} actualizar={actualizar} />
+          <GuardarDireccion borrador={borrador} errores={errores} actualizar={actualizar} />
+        </>
+      )}
+    </div>
+  )
+}
+
+/** "Guardar en mis direcciones" con su nombre ("Casa", "Oficina"). */
+function GuardarDireccion({
   borrador,
   errores,
   actualizar,
@@ -15,191 +96,53 @@ export function PasoDonde({
   errores: Errores
   actualizar: (cambio: (b: Borrador) => Borrador) => void
 }) {
-  const inmueble = borrador.inmueble
-  const conZonas = municipioTieneZonas(borrador.municipioId)
-  const cambiarInmueble = <K extends keyof Inmueble>(k: K, v: Inmueble[K]) =>
-    actualizar((b) => ({ ...b, inmueble: { ...b.inmueble, [k]: v } }))
-
+  const id = idCampo('guardarDireccion')
   return (
-    <div className="grid gap-4">
-      <section
-        aria-labelledby="titulo-direccion"
-        className="grid gap-5 rounded-card border border-line bg-white p-5"
-      >
-        <h2 id="titulo-direccion" className="font-ui text-lg font-bold tracking-tight">
-          Ubicación
-        </h2>
-
-        <div className={`grid gap-4 ${conZonas ? 'sm:grid-cols-[1fr_9rem]' : ''}`}>
-          <Campo id={idCampo('municipioId')} etiqueta="Municipio" error={errores.municipioId}>
-            {(p) => (
-              <select
-                {...p}
-                value={borrador.municipioId}
-                onChange={(e) =>
-                  actualizar((b) => ({
-                    ...b,
-                    municipioId: e.target.value,
-                    zona: municipioTieneZonas(e.target.value) ? b.zona : null,
-                  }))
-                }
-                className={claseEntrada}
-                autoComplete="address-level2"
-              >
-                <option value="" disabled>
-                  Elige tu municipio
-                </option>
-                {MUNICIPIOS.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.nombre}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Campo>
-
-          {conZonas && (
-            <Campo id={idCampo('zona')} etiqueta="Zona" error={errores.zona}>
-              {(p) => (
-                <select
-                  {...p}
-                  value={borrador.zona ?? ''}
-                  onChange={(e) =>
-                    actualizar((b) => ({
-                      ...b,
-                      zona: e.target.value ? Number(e.target.value) : null,
-                    }))
-                  }
-                  className={claseEntrada}
-                >
-                  <option value="">Sin zona</option>
-                  {ZONAS.map((z) => (
-                    <option key={z} value={z}>
-                      Zona {z}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Campo>
-          )}
+    <section
+      aria-labelledby="titulo-guardar"
+      className="grid gap-4 rounded-card border border-line bg-white p-5"
+    >
+      <h2 id="titulo-guardar" className="sr-only">
+        {DIRECCION_EN_SOLICITUD.guardar}
+      </h2>
+      <div className="flex gap-3">
+        <input
+          id={id}
+          type="checkbox"
+          checked={borrador.guardarDireccion}
+          onChange={(e) => actualizar((b) => ({ ...b, guardarDireccion: e.target.checked }))}
+          aria-describedby={`${id}-detalle`}
+          className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-anil"
+        />
+        <div className="text-[15px]">
+          <label htmlFor={id} className="cursor-pointer font-semibold text-ink">
+            {DIRECCION_EN_SOLICITUD.guardar}
+          </label>
+          <p id={`${id}-detalle`} className="mt-0.5 text-sm text-mut">
+            {DIRECCION_EN_SOLICITUD.guardarAyuda}
+          </p>
         </div>
+      </div>
 
-        <Campo id={idCampo('direccion')} etiqueta="Dirección" error={errores.direccion}>
-          {(p) => (
-            <input
-              {...p}
-              type="text"
-              value={borrador.direccion}
-              onChange={(e) => actualizar((b) => ({ ...b, direccion: e.target.value }))}
-              placeholder="Calle, avenida, número de casa"
-              autoComplete="street-address"
-              maxLength={200}
-              className={claseEntrada}
-            />
-          )}
-        </Campo>
-
+      {borrador.guardarDireccion && (
         <Campo
-          id={idCampo('referencias')}
-          etiqueta="Referencias"
-          opcional
-          error={errores.referencias}
+          id={idCampo('aliasDireccion')}
+          etiqueta={DIRECCION_EN_SOLICITUD.alias}
+          ayuda={DIRECCION_EN_SOLICITUD.aliasAyuda}
+          error={errores.aliasDireccion}
         >
           {(p) => (
             <input
               {...p}
               type="text"
-              value={borrador.referencias}
-              onChange={(e) => actualizar((b) => ({ ...b, referencias: e.target.value }))}
-              placeholder="Portón negro, frente al parque"
-              maxLength={200}
+              value={borrador.aliasDireccion}
+              onChange={(e) => actualizar((b) => ({ ...b, aliasDireccion: e.target.value }))}
+              maxLength={40}
               className={claseEntrada}
             />
           )}
         </Campo>
-      </section>
-
-      <section
-        aria-labelledby="titulo-inmueble"
-        className="grid gap-5 rounded-card border border-line bg-white p-5"
-      >
-        <h2 id="titulo-inmueble" className="font-ui text-lg font-bold tracking-tight">
-          Tu casa
-        </h2>
-
-        <Segmento
-          id={idCampo('inmueble.tipo')}
-          leyenda="Tipo"
-          nombre="tipo-inmueble"
-          opciones={[
-            { valor: 'casa', etiqueta: 'Casa' },
-            { valor: 'apartamento', etiqueta: 'Apartamento' },
-          ]}
-          valor={inmueble.tipo}
-          onCambiar={(v) => cambiarInmueble('tipo', v)}
-        />
-
-        <div className="-my-1 divide-y divide-line">
-          <Contador
-            id={idCampo('inmueble.habitaciones')}
-            etiqueta="Habitaciones"
-            unidad="una habitación"
-            valor={inmueble.habitaciones}
-            min={0}
-            max={20}
-            onCambiar={(v) => cambiarInmueble('habitaciones', v)}
-          />
-          <Contador
-            id={idCampo('inmueble.banos')}
-            etiqueta="Baños"
-            unidad="un baño"
-            valor={inmueble.banos}
-            min={0}
-            max={20}
-            onCambiar={(v) => cambiarInmueble('banos', v)}
-          />
-          <Contador
-            id={idCampo('inmueble.niveles')}
-            etiqueta="Niveles"
-            unidad="un nivel"
-            valor={inmueble.niveles}
-            min={1}
-            max={6}
-            onCambiar={(v) => cambiarInmueble('niveles', v)}
-          />
-        </div>
-
-        <Segmento
-          id={idCampo('inmueble.mascotas')}
-          leyenda="¿Hay mascotas?"
-          nombre="mascotas"
-          opciones={[
-            { valor: 'no', etiqueta: 'No' },
-            { valor: 'si', etiqueta: 'Sí' },
-          ]}
-          valor={inmueble.mascotas ? 'si' : 'no'}
-          onCambiar={(v) => cambiarInmueble('mascotas', v === 'si')}
-        />
-
-        <Campo
-          id={idCampo('inmueble.notas')}
-          etiqueta="Notas para el personal"
-          opcional
-          error={errores['inmueble.notas']}
-        >
-          {(p) => (
-            <textarea
-              {...p}
-              rows={3}
-              value={inmueble.notas}
-              onChange={(e) => cambiarInmueble('notas', e.target.value)}
-              placeholder="Un perro tranquilo, no tocar el estudio…"
-              maxLength={500}
-              className={`${claseEntrada} resize-y`}
-            />
-          )}
-        </Campo>
-      </section>
-    </div>
+      )}
+    </section>
   )
 }

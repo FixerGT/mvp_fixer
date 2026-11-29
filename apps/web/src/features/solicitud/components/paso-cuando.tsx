@@ -1,8 +1,14 @@
 'use client'
 
-import { FECHA_RE, TURNOS, formatoFechaServicio, type TurnoId } from '@fixer/domain'
+import {
+  FECHA_RE,
+  TURNOS,
+  formatoFechaServicio,
+  formatoTelefono,
+  type TurnoId,
+} from '@fixer/domain'
 import Link from 'next/link'
-import { PRIVACIDAD } from '../content/textos'
+import { PRIVACIDAD, TUS_DATOS_CUENTA } from '../content/textos'
 import {
   fechaMinima,
   formatearTelefonoEntrada,
@@ -17,12 +23,15 @@ export function PasoCuando({
   errores,
   hoy,
   actualizar,
+  cuenta = null,
 }: {
   borrador: Borrador
   errores: Errores
   /** Hoy en Guatemala, 'YYYY-MM-DD'. */
   hoy: string
   actualizar: (cambio: (b: Borrador) => Borrador) => void
+  /** Con cuenta, el nombre y el teléfono salen de ella y no se vuelven a pedir. */
+  cuenta?: { nombre: string; telefono: string } | null
 }) {
   const idTurno = idCampo('turno')
   const idPrivacidad = idCampo('aceptaPrivacidad')
@@ -95,49 +104,63 @@ export function PasoCuando({
         className="grid gap-5 rounded-card border border-line bg-white p-5"
       >
         <h2 id="titulo-quien" className="font-ui text-lg font-bold tracking-tight">
-          Tus datos
+          {cuenta ? TUS_DATOS_CUENTA.titulo : 'Tus datos'}
         </h2>
 
-        <Campo id={idCampo('cliente.nombre')} etiqueta="Nombre" error={errores['cliente.nombre']}>
-          {(p) => (
-            <input
-              {...p}
-              type="text"
-              value={borrador.nombre}
-              onChange={(e) => actualizar((b) => ({ ...b, nombre: e.target.value }))}
-              autoComplete="name"
-              maxLength={80}
-              className={claseEntrada}
-            />
-          )}
-        </Campo>
+        {cuenta && (
+          <p className="-mt-2 text-[15px] text-ink">
+            {cuenta.nombre && <span className="font-semibold">{cuenta.nombre}. </span>}
+            {TUS_DATOS_CUENTA.texto(formatoTelefono(cuenta.telefono))}
+          </p>
+        )}
 
-        <Campo
-          id={idCampo('cliente.telefono')}
-          etiqueta="WhatsApp"
-          ayuda="8 dígitos. Te confirmamos el precio por aquí."
-          error={errores['cliente.telefono']}
-        >
-          {(p) => (
-            <div className="flex items-stretch">
-              <span className="flex items-center rounded-l-control border border-r-0 border-line bg-soft px-3 text-base font-semibold text-mut">
-                +502
-              </span>
+        {(!cuenta || !cuenta.nombre) && (
+          <Campo id={idCampo('cliente.nombre')} etiqueta="Nombre" error={errores['cliente.nombre']}>
+            {(p) => (
               <input
                 {...p}
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                placeholder="5555 1234"
-                value={borrador.telefono}
-                onChange={(e) =>
-                  actualizar((b) => ({ ...b, telefono: formatearTelefonoEntrada(e.target.value) }))
-                }
-                className={`${claseEntrada} rounded-l-none tabular-nums`}
+                type="text"
+                value={borrador.nombre}
+                onChange={(e) => actualizar((b) => ({ ...b, nombre: e.target.value }))}
+                autoComplete="name"
+                maxLength={80}
+                className={claseEntrada}
               />
-            </div>
-          )}
-        </Campo>
+            )}
+          </Campo>
+        )}
+
+        {!cuenta && (
+          <Campo
+            id={idCampo('cliente.telefono')}
+            etiqueta="WhatsApp"
+            ayuda="8 dígitos. Te confirmamos el precio por aquí."
+            error={errores['cliente.telefono']}
+          >
+            {(p) => (
+              <div className="flex items-stretch">
+                <span className="flex items-center rounded-l-control border border-r-0 border-line bg-soft px-3 text-base font-semibold text-mut">
+                  +502
+                </span>
+                <input
+                  {...p}
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  placeholder="5555 1234"
+                  value={borrador.telefono}
+                  onChange={(e) =>
+                    actualizar((b) => ({
+                      ...b,
+                      telefono: formatearTelefonoEntrada(e.target.value),
+                    }))
+                  }
+                  className={`${claseEntrada} rounded-l-none tabular-nums`}
+                />
+              </div>
+            )}
+          </Campo>
+        )}
 
         <div>
           <div

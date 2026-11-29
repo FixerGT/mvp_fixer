@@ -14,6 +14,7 @@ import { EncabezadoEstado } from './encabezado-estado'
 import { LineaTiempo } from './linea-tiempo'
 import { ResumenSolicitud } from './resumen-solicitud'
 import { TarjetaCotizacion } from './tarjeta-cotizacion'
+import { TarjetaLlegada } from './tarjeta-llegada'
 import { TarjetaPago } from './tarjeta-pago'
 
 /** Seguimiento privado. Lee el token con useParams (va dentro de <Suspense> en la página). */
@@ -69,6 +70,7 @@ function Detalle({
         <div className="grid min-w-0 gap-4">
           <EncabezadoEstado solicitud={s} nombreServicio={nombreServicio} />
           <div className="mt-2 grid gap-4">
+            <TarjetaLlegada solicitud={s} proveedores={proveedores} />
             <TarjetaCotizacion solicitud={s} principal={principal === 'aceptar_cotizacion'} />
             <TarjetaPago solicitud={s} principal={principal === 'subir_comprobante'} />
             {(puedeEvaluar || s.evaluacion) && (

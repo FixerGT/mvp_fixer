@@ -73,6 +73,28 @@ export function guardarSesion(sesion: SesionFixer) {
   avisar()
 }
 
+/**
+ * Cambio de sesión con navegación (p. ej. el recorrido pasa del panel a Mi hogar).
+ * Mientras la ruta no llega a `ruta`, las protecciones no redirigen a /ingresar.
+ */
+let destinoPendiente: string | null = null
+
+export function cambiarSesionHacia(sesion: SesionFixer, ruta: string, navegar: (ruta: string) => void) {
+  destinoPendiente = ruta
+  navegar(ruta)
+  guardarSesion(sesion)
+}
+
+/** true si hay que esperar: estamos saliendo hacia otra ruta tras un cambio de sesión. */
+export function enTransicionDeSesion(pathname: string): boolean {
+  if (!destinoPendiente) return false
+  if (pathname === destinoPendiente || pathname.startsWith(`${destinoPendiente}/`)) {
+    destinoPendiente = null
+    return false
+  }
+  return true
+}
+
 export function cerrarSesion() {
   respaldo = null
   cacheCrudo = null

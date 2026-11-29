@@ -3,7 +3,7 @@
 import type { AllowedButtons } from 'driver.js'
 import { useCallback, useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { guardarSesion, type SesionFixer } from '@/features/acceso/hooks/use-sesion'
+import { cambiarSesionHacia, type SesionFixer } from '@/features/acceso/hooks/use-sesion'
 import { guardarClienteDemo } from '@/features/hogar/hooks/use-cliente-demo'
 import { PASOS_RECORRIDO, type PasoRecorrido } from '../content/pasos'
 import { elementoVisible, primerAnclaVisible } from '../model/dom'
@@ -62,8 +62,10 @@ function leerSesionActual(): SesionFixer | null {
   }
 }
 
+const sinNavegar = () => {}
+
 /** Mi hogar necesita sesión de cliente: guardamos la del equipo para devolverla al salir de Mi hogar. */
-function activarSesionClienteDemo() {
+function irComoClienteDemo(ruta: string, navegar: (ruta: string) => void) {
   const actual = leerSesionActual()
   try {
     if (actual?.tipo === 'equipo' && !window.sessionStorage.getItem(CLAVE_SESION_PREVIA)) {
@@ -72,17 +74,17 @@ function activarSesionClienteDemo() {
   } catch {
     /* sin almacenamiento */
   }
-  guardarSesion({ tipo: 'cliente', id: ID_CLIENTE_DEMO_RECORRIDO })
   guardarClienteDemo(ID_CLIENTE_DEMO_RECORRIDO)
+  cambiarSesionHacia({ tipo: 'cliente', id: ID_CLIENTE_DEMO_RECORRIDO }, ruta, navegar)
 }
 
-/** Devuelve la sesión del equipo si el recorrido la cambió. true si hubo que restaurarla. */
-function restaurarSesionEquipo(): boolean {
+/** Devuelve la sesión del equipo (y navega a `ruta`) si el recorrido la cambió. true si lo hizo. */
+function volverComoEquipo(ruta: string, navegar: (ruta: string) => void): boolean {
   try {
     const crudo = window.sessionStorage.getItem(CLAVE_SESION_PREVIA)
     if (!crudo) return false
     window.sessionStorage.removeItem(CLAVE_SESION_PREVIA)
-    guardarSesion(JSON.parse(crudo) as SesionFixer)
+    cambiarSesionHacia(JSON.parse(crudo) as SesionFixer, ruta, navegar)
     return true
   } catch {
     return false
@@ -95,9 +97,9 @@ async function irSiHaceFalta(
   navegar: ((ruta: string) => void) | undefined,
 ): Promise<string> {
   if (!paso.ruta || paso.ruta === rutaActual) return rutaActual
-  if (paso.requiereSesionCliente) activarSesionClienteDemo()
-  else if (paso.ruta.startsWith('/panel')) restaurarSesionEquipo()
-  navegar?.(paso.ruta)
+  const nav = navegar ?? sinNavegar
+  if (paso.requiereSesionCliente) irComoClienteDemo(paso.ruta, nav)
+  else if (!(paso.ruta.startsWith('/panel') && volverComoEquipo(paso.ruta, nav))) nav(paso.ruta)
   const sel = selectorActivo(paso)
   await esperarAnclaVisible(sel)
   await new Promise<void>((r) => requestAnimationFrame(() => r()))
@@ -140,7 +142,9 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void)
       closeBtnLabel: 'Saltar',
       showButtons: BOTONES_RECORRIDO,
       waitForElement: ESPERA_ANCLA_MS,
-      skipMissingElement: true,
+      // Los pasos viven en rutas distintas: el salto lo hace `avanzar`. Con `true`, driver.js
+      // daría el recorrido por terminado si el siguiente ancla aún no está en esta página.
+      skipMissingElement: false,
       smoothScroll: true,
       stagePadding: 8,
       stageRadius: 12,
@@ -154,7 +158,7 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void)
       },
       onDestroyed: () => {
         marcarRecorridoVisto()
-        if (restaurarSesionEquipo()) navegar?.('/panel/resumen')
+        volverComoEquipo('/panel/resumen', navegar ?? sinNavegar)
       },
       onNextClick: (_el, _step, opts) => {
         void avanzar((opts.index ?? 0) + 1, 1)

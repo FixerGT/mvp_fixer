@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, type ReactNode } from 'react'
 import { useEnCliente } from '@/shared/lib/repositorio'
-import { useSesion } from '../hooks/use-sesion'
+import { enTransicionDeSesion, useSesion } from '../hooks/use-sesion'
 
 /** /mi-hogar y subrutas exigen sesión de cliente. */
 export function ProtegerCliente({ children }: { children: ReactNode }) {
@@ -16,6 +16,7 @@ export function ProtegerCliente({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!enCliente || !protegida || autorizado) return
+    if (enTransicionDeSesion(pathname)) return
     router.replace(`/ingresar?siguiente=${encodeURIComponent(pathname)}`)
   }, [enCliente, protegida, autorizado, router, pathname])
 

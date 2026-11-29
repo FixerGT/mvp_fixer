@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, type ReactNode } from 'react'
 import { useEnCliente } from '@/shared/lib/repositorio'
-import { useSesion } from '../hooks/use-sesion'
+import { enTransicionDeSesion, useSesion } from '../hooks/use-sesion'
 
 /**
  * Protege rutas del panel: exige sesión de equipo.
@@ -17,6 +17,7 @@ export function RequiereSesionEquipo({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!enCliente || autorizado) return
+    if (enTransicionDeSesion(window.location.pathname)) return
     const destino =
       typeof window !== 'undefined'
         ? `/ingresar?equipo=1&siguiente=${encodeURIComponent(window.location.pathname)}`

@@ -52,7 +52,10 @@ export function BarraSuperior({
         </nav>
       </div>
 
-      <AvisoDemo className="hidden shrink-0 px-2 py-0.5 text-[11px] lg:inline-flex" />
+      {/* AvisoDemo ya trae inline-flex: el envoltorio lo oculta en móvil sin pelear clases. */}
+      <span className="hidden shrink-0 lg:block">
+        <AvisoDemo className="px-2 py-0.5 text-[11px]" />
+      </span>
 
       <div className="flex shrink-0 items-center gap-1">
         <div data-tour="buscador" className="hidden min-w-0 sm:block">

@@ -115,6 +115,8 @@ export const PASOS_RECORRIDO: PasoRecorrido[] = [
     descripcion: `Desde aquí cotizas, confirmas y cierras. El flujo va: ${FLUJO_SOLICITUD}.`,
     ancla: '[data-tour="detalle-solicitud"]',
     ruta: '/panel',
+    abrirPrimero: '[data-tour="lista-solicitudes"] a[href^="/panel/solicitud/"]',
+    abiertoSi: '[data-detalle]',
   },
   {
     id: 'etapas-postulacion',
@@ -142,6 +144,8 @@ export const PASOS_RECORRIDO: PasoRecorrido[] = [
     ancla: '[data-tour="detalle-postulacion"]',
     acento: 'sol',
     ruta: '/panel/postulaciones',
+    abrirPrimero: '[data-tour="lista-postulaciones"] ul button',
+    abiertoSi: '[data-detalle-post]',
   },
   {
     id: 'proveedores',

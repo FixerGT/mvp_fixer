@@ -83,3 +83,13 @@ describe('marcar recorrido visto', () => {
     expect(puedeAutoArrancarRecorrido('/panel', true)).toBe(false)
   })
 })
+describe('pasos de detalle', () => {
+  it('abren el primer registro de su propia lista (solicitud ≠ postulación)', () => {
+    const sol = PASOS_RECORRIDO.find((p) => p.id === 'detalle-solicitud')
+    const post = PASOS_RECORRIDO.find((p) => p.id === 'detalle-postulacion')
+    expect(sol?.abrirPrimero).toContain('lista-solicitudes')
+    expect(sol?.abiertoSi).toBe('[data-detalle]')
+    expect(post?.abrirPrimero).toContain('lista-postulaciones')
+    expect(post?.abiertoSi).toBe('[data-detalle-post]')
+  })
+})

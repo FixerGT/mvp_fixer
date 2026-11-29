@@ -106,6 +106,17 @@ async function irSiHaceFalta(
   return paso.ruta
 }
 
+/** Para los pasos de detalle: abre el primer registro si no hay ninguno abierto. */
+async function abrirPrimeroSiHaceFalta(paso: PasoRecorrido) {
+  if (!paso.abrirPrimero) return
+  if (paso.abiertoSi && document.querySelector(paso.abiertoSi)) return
+  const primero = await esperarAnclaVisible(paso.abrirPrimero)
+  if (primero instanceof HTMLElement) {
+    primero.click()
+    if (paso.abiertoSi) await esperarAnclaVisible(paso.abiertoSi)
+  }
+}
+
 function clasePopover(paso: PasoRecorrido): string {
   const base = 'fixer-recorrido'
   return paso.acento === 'sol' ? `${base} fixer-recorrido--sol` : base
@@ -187,6 +198,7 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void)
           d.moveTo(i)
           return
         }
+        await abrirPrimeroSiHaceFalta(paso)
 
         const el = await esperarAnclaVisible(selectorActivo(paso))
         if (el && elementoVisible(el)) {
@@ -212,6 +224,7 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void)
           d.drive(i)
           return
         }
+        await abrirPrimeroSiHaceFalta(paso)
         const el = await esperarAnclaVisible(selectorActivo(paso))
         if (el && elementoVisible(el)) {
           d.drive(i)

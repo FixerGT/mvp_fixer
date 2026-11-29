@@ -21,4 +21,8 @@ export interface PasoRecorrido {
   acento?: AcentoRecorrido
   /** Al ir a esta ruta, activa sesión demo de cliente (Mi hogar). */
   requiereSesionCliente?: boolean
+  /** Antes del paso, abre el primer registro de la lista (clic en este selector)… */
+  abrirPrimero?: string
+  /** …salvo que ya haya uno abierto (este selector existe). */
+  abiertoSi?: string
 }

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useCallback, useId, useState } from 'react'
 import { claseCampo, claseEtiqueta } from '@/features/panel-shell/components/ui'
 import { useConsulta } from '@/shared/lib/repositorio'
+import { Vacio } from '@/shared/ui/vacio'
 import { ETIQUETA_ENTIDAD, cambiosLegibles, etiquetaAccion, etiquetaActor } from '../model/cambios'
 import { filtrarEventos, type FiltroEntidad } from '../model/filtro'
 import { DetalleCambios, useNombres } from './cambios'
@@ -158,7 +159,7 @@ export function TablaBitacora() {
             </tbody>
           </table>
           {visibles.length === 0 && (
-            <p className="p-4 text-mut">No hay registros con ese filtro.</p>
+            <Vacio titulo="Sin registros" texto="No hay registros con ese filtro." />
           )}
         </div>
       )}

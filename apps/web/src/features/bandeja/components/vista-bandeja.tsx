@@ -1,7 +1,9 @@
 'use client'
 
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { Suspense, type ReactNode } from 'react'
+import { Vacio } from '@/shared/ui/vacio'
+import { FILTROS, type Filtro } from '../model/bandeja'
 import { ListaBandeja } from './lista-bandeja'
 
 /**
@@ -24,16 +26,18 @@ export function VistaBandeja({ children }: { children: ReactNode }) {
 
 function ListaConSeleccion() {
   const { id } = useParams<{ id?: string }>()
-  return <ListaBandeja seleccionada={id} esTitulo={!id} />
+  const estado = useSearchParams().get('estado')
+  const filtroUrl = FILTROS.find((f): f is Filtro => f === estado)
+  return <ListaBandeja seleccionada={id} esTitulo={!id} filtroUrl={filtroUrl} />
 }
 
 export function SinSeleccion() {
   return (
-    <div className="grid h-full place-items-center p-8 text-center text-mut max-lg:hidden">
-      <div>
-        <p className="text-[15px] font-semibold text-ink">Elige una solicitud</p>
-        <p className="mt-1">Su detalle, historial y siguiente paso aparecen aquí.</p>
-      </div>
+    <div className="grid h-full place-items-center max-lg:hidden">
+      <Vacio
+        titulo="Elige una solicitud"
+        texto="Su detalle, historial y siguiente paso aparecen aquí."
+      />
     </div>
   )
 }

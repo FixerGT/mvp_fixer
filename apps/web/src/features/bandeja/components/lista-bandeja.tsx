@@ -8,6 +8,7 @@ import { EstadoChip } from '@/features/panel-shell/components/ui'
 import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
 import { nombreServicio, useServicios } from '@/features/panel-shell/hooks/use-panel'
 import { useConsulta } from '@/shared/lib/repositorio'
+import { Vacio } from '@/shared/ui/vacio'
 import {
   FILTROS,
   contarPorFiltro,
@@ -27,11 +28,19 @@ const ETIQUETA_FILTRO = (f: Filtro) =>
 export function ListaBandeja({
   seleccionada,
   esTitulo,
+  filtroUrl,
 }: {
   seleccionada?: string
   esTitulo: boolean
+  /** Filtro que pide el enlace (p. ej. desde el resumen). Al cambiar, se aplica. */
+  filtroUrl?: Filtro
 }) {
-  const [filtro, setFiltro] = useState<Filtro>('activas')
+  const [filtro, setFiltro] = useState<Filtro>(filtroUrl ?? 'activas')
+  const [filtroUrlPrevio, setFiltroUrlPrevio] = useState(filtroUrl)
+  if (filtroUrl !== filtroUrlPrevio) {
+    setFiltroUrlPrevio(filtroUrl)
+    if (filtroUrl) setFiltro(filtroUrl)
+  }
   const [texto, setTexto] = useState('')
   const busqueda = normalizarBusqueda(texto)
   const solicitudes = useConsulta(`bandeja:${busqueda}`, (r) =>
@@ -106,11 +115,14 @@ export function ListaBandeja({
       {!visibles ? (
         <p className="p-4 text-mut">Cargando solicitudes…</p>
       ) : visibles.length === 0 ? (
-        <p className="p-4 text-mut">
-          {texto
-            ? 'No encontramos solicitudes con esa búsqueda.'
-            : 'No hay solicitudes con este filtro.'}
-        </p>
+        <Vacio
+          titulo={texto ? 'Sin resultados' : 'Nada por aquí'}
+          texto={
+            texto
+              ? 'No encontramos solicitudes con esa búsqueda.'
+              : 'No hay solicitudes con este filtro.'
+          }
+        />
       ) : (
         <ul className="min-h-0 flex-1 lg:overflow-y-auto" aria-label="Solicitudes">
           {visibles.map((s) => (

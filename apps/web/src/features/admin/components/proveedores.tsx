@@ -24,6 +24,7 @@ import {
 } from '@/features/panel-shell/components/ui'
 import { usePanel } from '@/features/panel-shell/hooks/use-panel'
 import { useConsulta } from '@/shared/lib/repositorio'
+import { Vacio } from '@/shared/ui/vacio'
 import { nuevoId, useGuardar } from '../hooks/use-guardar'
 
 /** Servicios por delante de una persona: asignados o en curso, por fecha. */
@@ -65,6 +66,15 @@ export function Proveedores() {
 
       {!proveedores || !solicitudes ? (
         <p className="mt-4 text-mut">Cargando…</p>
+      ) : proveedores.length === 0 ? (
+        <div className="mt-4 rounded-card border border-line bg-white">
+          <Vacio
+            titulo="Aún no hay proveedores"
+            texto={
+              esAdmin ? 'Agrega a la primera persona del equipo.' : 'Un admin puede agregarlos.'
+            }
+          />
+        </div>
       ) : (
         <div className="mt-4 rounded-card border border-line bg-white">
           <table className="w-full border-collapse text-left">

@@ -1,5 +1,19 @@
-// Marcador: se reemplaza por src/features/seguimiento (rama feat/demo-cliente).
-// Nota (cacheComponents): leer el token en un componente cliente con useParams() dentro de <Suspense>.
-export default function Seguimiento() {
-  return <main className="p-6 font-ui">Seguimiento</main>
+import type { Metadata } from 'next'
+import { Suspense } from 'react'
+import { CargandoSeguimiento, Seguimiento } from '@/features/seguimiento/components/seguimiento'
+
+export const metadata: Metadata = {
+  title: 'Tu solicitud',
+  // Enlace privado: no debe aparecer en buscadores.
+  robots: { index: false, follow: false },
+  referrer: 'no-referrer',
+}
+
+// cacheComponents: el token solo se conoce al abrir el enlace. Se lee con useParams() en el cliente.
+export default function PaginaSeguimiento() {
+  return (
+    <Suspense fallback={<CargandoSeguimiento />}>
+      <Seguimiento />
+    </Suspense>
+  )
 }

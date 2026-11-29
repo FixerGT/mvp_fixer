@@ -7,6 +7,8 @@ export interface Cliente {
   nombre: string
   telefono: string
   correo: string | null
+  /** Demo: hash SHA-256 de la contraseña; no se muestra en pantalla. */
+  contrasenaHash: string
 }
 
 /** "Mi hogar": cada lugar que el cliente registra para pedir limpiezas. */

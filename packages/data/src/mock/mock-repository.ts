@@ -4,6 +4,7 @@ import {
   aplicar,
   crearSolicitud,
   diferencias,
+  hoyEnGuatemala,
   nuevaSolicitudSchema,
   type AccionInput,
   type Actor,
@@ -22,6 +23,8 @@ import type { Almacen } from './almacen'
 
 export interface EstadoDemo {
   version: 1
+  /** Día (hora de Guatemala) en que se armó la semilla; si pasa un día, la demo se renueva para que "hoy" nunca quede vacío. */
+  semillaFecha?: string
   contador: number
   solicitudes: Solicitud[]
   proveedores: Proveedor[]
@@ -82,7 +85,7 @@ export class MockRepository implements FixerRepository {
     if (crudo) {
       try {
         const e = JSON.parse(crudo) as EstadoDemo
-        if (e.version === 1) return e
+        if (e.version === 1 && (!e.semillaFecha || e.semillaFecha === hoyEnGuatemala(this.reloj()))) return e
       } catch {
         /* estado dañado: se regenera */
       }

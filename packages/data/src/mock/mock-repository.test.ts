@@ -7,8 +7,14 @@ import { crearSemilla } from './semilla'
 const agente: Actor = { tipo: 'agente', id: 'u-lucia', nombre: 'Lucía Pérez' }
 const admin: Actor = { tipo: 'admin', id: 'u-andrea', nombre: 'Andrea Ramírez' }
 
+const AHORA = new Date('2026-11-28T15:00:00Z')
+
 function repo() {
-  return new MockRepository({ almacen: almacenEnMemoria(), semilla: () => crearSemilla(new Date('2026-11-28T15:00:00Z')) })
+  return new MockRepository({
+    almacen: almacenEnMemoria(),
+    semilla: () => crearSemilla(AHORA),
+    reloj: () => AHORA,
+  })
 }
 
 const input = (): NuevaSolicitudInput => ({
@@ -29,7 +35,7 @@ describe('MockRepository', () => {
   it('la semilla es consistente y ordenada por antigüedad', async () => {
     const r = repo()
     const lista = await r.listarSolicitudes()
-    expect(lista).toHaveLength(10)
+    expect(lista).toHaveLength(18)
     expect(lista[0]!.estado).toBe('cerrada')
     for (let i = 1; i < lista.length; i++) expect(lista[i - 1]!.creadaEn <= lista[i]!.creadaEn).toBe(true)
   })
@@ -40,7 +46,7 @@ describe('MockRepository', () => {
     const b = await r.crearSolicitud(input())
     expect(a.ok && b.ok).toBe(true)
     if (a.ok && b.ok) expect(a.valor.id).toBe(b.valor.id)
-    expect(await r.listarSolicitudes()).toHaveLength(11)
+    expect(await r.listarSolicitudes()).toHaveLength(19)
   })
 
   it('valida datos y devuelve los campos con error', async () => {
@@ -64,8 +70,8 @@ describe('MockRepository', () => {
   it('detecta el choque de horario sembrado para la demo', async () => {
     const r = repo()
     const lista = await r.listarSolicitudes()
-    const lista6 = lista.find((s) => s.codigo === 'FX-0006')!
-    const res = await r.ejecutar(lista6.id, { tipo: 'asignar', proveedorId: 'p-rosa' }, agente)
+    const hector = lista.find((s) => s.cliente.nombre === 'Héctor Gómez')!
+    const res = await r.ejecutar(hector.id, { tipo: 'asignar', proveedorId: 'p-rosa' }, agente)
     expect(!res.ok && res.error.codigo).toBe('CHOQUE_DE_HORARIO')
   })
 
@@ -89,5 +95,28 @@ describe('MockRepository', () => {
     const r = repo()
     expect(await r.listarSolicitudes({ texto: 'fx-0003' })).toHaveLength(1)
     expect(await r.listarSolicitudes({ texto: 'castillo' })).toHaveLength(1)
+  })
+
+  it('si pasa un día, la demo se renueva para que "hoy" no quede vacío', async () => {
+    const almacen = almacenEnMemoria()
+    let ahora = AHORA
+    const r = new MockRepository({
+      almacen,
+      semilla: () => crearSemilla(ahora),
+      reloj: () => ahora,
+    })
+    const [primera] = await r.listarSolicitudes()
+    await r.crearSolicitud(input())
+    expect(await r.listarSolicitudes()).toHaveLength(19)
+
+    // El mismo día se conserva lo que se hizo.
+    expect(await r.listarSolicitudes()).toHaveLength(19)
+
+    // Al día siguiente vuelve la semilla fresca.
+    ahora = new Date('2026-11-29T15:00:00Z')
+    const lista = await r.listarSolicitudes()
+    expect(lista).toHaveLength(18)
+    expect(lista[0]!.id).toBe(primera!.id)
+    expect(lista.some((s) => s.fecha === '2026-11-29' && s.estado === 'en_curso')).toBe(true)
   })
 })

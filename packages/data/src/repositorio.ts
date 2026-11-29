@@ -1,5 +1,10 @@
 import type {
   AccionInput,
+  Cliente,
+  EtapaPostulacion,
+  NuevaPostulacionInput,
+  Postulacion,
+  Propiedad,
   Actor,
   ErrorRegla,
   Estado,
@@ -17,6 +22,11 @@ export type ErrorRepo =
   | { codigo: 'NO_ENCONTRADA'; mensaje: string }
 
 export type ResultadoRepo<T> = { ok: true; valor: T } | { ok: false; error: ErrorRepo }
+
+export interface FiltroPostulaciones {
+  etapas?: EtapaPostulacion[]
+  texto?: string
+}
 
 export interface FiltroSolicitudes {
   estados?: Estado[]
@@ -48,6 +58,30 @@ export interface FixerRepository {
 
   /** Bitácora de solo lectura, la más reciente primero. */
   bitacora(filtro?: { entidadId?: string }): Promise<EventoBitacora[]>
+
+  // ---------- postulaciones (personas que quieren trabajar con Fixer) ----------
+  /** Pública (sin sesión). Idempotente por `idempotencyKey`. Devuelve la postulación con su `referencia`. */
+  crearPostulacion(input: NuevaPostulacionInput): Promise<ResultadoRepo<Postulacion>>
+  /** La más reciente primero. */
+  listarPostulaciones(filtro?: FiltroPostulaciones): Promise<Postulacion[]>
+  obtenerPostulacion(id: string): Promise<Postulacion | null>
+  /** Mueve de etapa según las reglas del dominio. Al pasar a "aprobada" crea el Proveedor y llena `proveedorId`. */
+  moverPostulacion(
+    id: string,
+    etapa: EtapaPostulacion,
+    actor: Actor,
+    opciones?: { nota?: string; motivoRechazo?: string },
+  ): Promise<ResultadoRepo<Postulacion>>
+  agregarNotaPostulacion(id: string, texto: string, actor: Actor): Promise<ResultadoRepo<Postulacion>>
+
+  // ---------- clientes y "Mi hogar" ----------
+  listarClientes(): Promise<Cliente[]>
+  obtenerCliente(id: string): Promise<Cliente | null>
+  /** Propiedades del cliente, la más antigua primero. */
+  listarPropiedades(clienteId: string): Promise<Propiedad[]>
+  guardarPropiedad(p: Propiedad, actor: Actor): Promise<ResultadoRepo<Propiedad>>
+  /** Solicitudes del cliente (por su teléfono), la más reciente primero. */
+  listarSolicitudesDeCliente(clienteId: string): Promise<Solicitud[]>
 
   /** Avisa cuando cambian los datos (también desde otra pestaña en la demo). */
   suscribir(cb: () => void): () => void

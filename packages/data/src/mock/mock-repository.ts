@@ -8,6 +8,11 @@ import {
   nuevaSolicitudSchema,
   type AccionInput,
   type Actor,
+  type Cliente,
+  type EtapaPostulacion,
+  type NuevaPostulacionInput,
+  type Postulacion,
+  type Propiedad,
   type EventoBitacora,
   type EventoNuevo,
   type FixoConfig,
@@ -18,7 +23,7 @@ import {
   type UsuarioInterno,
 } from '@fixer/domain'
 import type { ZodError } from 'zod'
-import type { FiltroSolicitudes, FixerRepository, ResultadoRepo } from '../repositorio'
+import type { FiltroPostulaciones, FiltroSolicitudes, FixerRepository, ResultadoRepo } from '../repositorio'
 import type { Almacen } from './almacen'
 
 export interface EstadoDemo {
@@ -34,6 +39,11 @@ export interface EstadoDemo {
   bitacora: EventoBitacora[]
   /** idempotencyKey → id de la solicitud creada. */
   idempotencia: Record<string, string>
+  /** Postulaciones de personas que quieren trabajar con Fixer (frente "postulaciones"). */
+  postulaciones?: Postulacion[]
+  /** Clientes y sus propiedades (frente "hogar"). */
+  clientes?: Cliente[]
+  propiedades?: Propiedad[]
 }
 
 export interface OpcionesMock {
@@ -266,5 +276,55 @@ export class MockRepository implements FixerRepository {
       .bitacora.filter((ev) => !filtro.entidadId || ev.entidadId === filtro.entidadId)
       .slice()
       .reverse()
+  }
+
+  // ---------- postulaciones (frente "postulaciones": reemplaza estos cuerpos) ----------
+
+  async crearPostulacion(_input: NuevaPostulacionInput): Promise<ResultadoRepo<Postulacion>> {
+    throw new Error('Pendiente: crearPostulacion')
+  }
+  async listarPostulaciones(_filtro: FiltroPostulaciones = {}): Promise<Postulacion[]> {
+    return this.leer().postulaciones ?? []
+  }
+  async obtenerPostulacion(id: string): Promise<Postulacion | null> {
+    return (this.leer().postulaciones ?? []).find((x) => x.id === id) ?? null
+  }
+  async moverPostulacion(
+    _id: string,
+    _etapa: EtapaPostulacion,
+    _actor: Actor,
+    _opciones?: { nota?: string; motivoRechazo?: string },
+  ): Promise<ResultadoRepo<Postulacion>> {
+    throw new Error('Pendiente: moverPostulacion')
+  }
+  async agregarNotaPostulacion(_id: string, _texto: string, _actor: Actor): Promise<ResultadoRepo<Postulacion>> {
+    throw new Error('Pendiente: agregarNotaPostulacion')
+  }
+
+
+
+
+
+
+
+
+
+
+  // ---------- clientes y "Mi hogar" (frente "hogar": reemplaza estos cuerpos) ----------
+
+  async listarClientes(): Promise<Cliente[]> {
+    return this.leer().clientes ?? []
+  }
+  async obtenerCliente(id: string): Promise<Cliente | null> {
+    return (this.leer().clientes ?? []).find((c) => c.id === id) ?? null
+  }
+  async listarPropiedades(clienteId: string): Promise<Propiedad[]> {
+    return (this.leer().propiedades ?? []).filter((p) => p.clienteId === clienteId)
+  }
+  async guardarPropiedad(_p: Propiedad, _actor: Actor): Promise<ResultadoRepo<Propiedad>> {
+    throw new Error('Pendiente: guardarPropiedad')
+  }
+  async listarSolicitudesDeCliente(_clienteId: string): Promise<Solicitud[]> {
+    return []
   }
 }

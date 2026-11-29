@@ -1,0 +1,74 @@
+import type { MunicipioId } from '../catalogo/municipios'
+import type { Actor } from '../solicitud/tipos'
+
+/**
+ * Postulaciones de personas que quieren trabajar con Fixer.
+ * Flujo: nueva → en_revision → entrevista → aprobada (se vuelve proveedora) | rechazada.
+ */
+export const ETAPAS_POSTULACION = ['nueva', 'en_revision', 'entrevista', 'aprobada', 'rechazada'] as const
+export type EtapaPostulacion = (typeof ETAPAS_POSTULACION)[number]
+
+export const ETIQUETA_ETAPA: Record<EtapaPostulacion, string> = {
+  nueva: 'Nueva',
+  en_revision: 'En revisión',
+  entrevista: 'Entrevista',
+  aprobada: 'Aprobada',
+  rechazada: 'Rechazada',
+}
+
+/** Metadatos del CV. El archivo vive en almacenamiento privado (fase 2). */
+export interface ArchivoAdjunto {
+  nombreArchivo: string
+  tipoMime: string
+  tamanoBytes: number
+}
+
+export interface NotaPostulacion {
+  texto: string
+  por: Actor
+  en: string
+}
+
+export interface PasoPostulacion {
+  etapa: EtapaPostulacion
+  en: string
+  por: Actor
+}
+
+export interface Postulacion {
+  id: string
+  /** Código que ve la persona al postularse, p. ej. "PO-261129-EONJ". */
+  referencia: string
+  creadaEn: string
+  actualizadaEn: string
+  etapa: EtapaPostulacion
+  nombre: string
+  telefono: string
+  correo: string | null
+  municipioId: MunicipioId
+  /** Texto libre corto o una opción del formulario (p. ej. "Más de 5 años"). */
+  experiencia: string
+  /** Turnos o días en que puede trabajar. */
+  disponibilidad: string[]
+  sobreTi: string
+  cv: ArchivoAdjunto | null
+  privacidadAceptadaEn: string
+  notas: NotaPostulacion[]
+  historial: PasoPostulacion[]
+  motivoRechazo: string | null
+  /** Se llena al aprobar: id del proveedor creado. */
+  proveedorId: string | null
+}
+
+export interface NuevaPostulacionInput {
+  idempotencyKey: string
+  nombre: string
+  telefono: string
+  correo?: string | null
+  municipioId: MunicipioId
+  experiencia: string
+  disponibilidad: string[]
+  sobreTi: string
+  cv?: ArchivoAdjunto | null
+  aceptaPrivacidad: true
+}

@@ -40,6 +40,8 @@ export function TablaBitacora() {
           return usuarios?.find((u) => u.id === ev.entidadId)?.nombre ?? ev.entidadId
         case 'servicio':
           return nombres.servicios[ev.entidadId] ?? ev.entidadId
+        default:
+          return ev.entidadId
       }
     },
     [solicitudes, usuarios, nombres],

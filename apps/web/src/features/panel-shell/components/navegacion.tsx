@@ -40,6 +40,12 @@ const ITEMS: Item[] = [
     activo: (r) => r.startsWith('/panel/proveedores'),
   },
   {
+    href: '/panel/postulaciones',
+    texto: 'Postulaciones',
+    Icono: IconoPersonas,
+    activo: (r) => r.startsWith('/panel/postulaciones'),
+  },
+  {
     href: '/panel/equipo',
     texto: 'Agenda',
     Icono: IconoAgenda,

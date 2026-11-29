@@ -144,7 +144,7 @@ export interface UsuarioInterno {
   activo: boolean
 }
 
-export type EntidadBitacora = 'solicitud' | 'proveedor' | 'usuario' | 'servicio'
+export type EntidadBitacora = 'solicitud' | 'proveedor' | 'usuario' | 'servicio' | 'postulacion' | 'propiedad'
 
 /** Registro inmutable: quién, qué, cuándo, y cómo estaba antes y después. */
 export interface EventoBitacora {

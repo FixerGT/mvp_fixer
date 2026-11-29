@@ -7,7 +7,7 @@ import { Suspense, useState } from 'react'
 import { repositorio } from '@/shared/lib/repositorio'
 import { Alerta } from '@/shared/ui/alerta'
 import { Boton } from '@/shared/ui/boton'
-import { cerrarSesion, guardarSesion } from '../hooks/use-sesion'
+import { guardarSesion } from '../hooks/use-sesion'
 import { rutaSiguientePara } from '../lib/siguiente'
 
 export function VistaIngresar() {

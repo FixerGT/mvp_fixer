@@ -4,7 +4,7 @@ import { ASI_FUNCIONA, ENLACES, PASOS } from '../content/textos'
 /** Cuatro pasos para quien pide limpieza en casa. */
 export function AsiFunciona() {
   return (
-    <section id="como-funciona" aria-labelledby="como-titulo" className="py-24 md:py-36">
+    <section id="como-funciona" aria-labelledby="como-titulo" className="py-24 md:py-32">
       <div className="mx-auto max-w-[1200px] px-4 md:px-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <h2 id="como-titulo" className="text-[clamp(2.25rem,6vw,4.5rem)] text-ink">
@@ -18,7 +18,7 @@ export function AsiFunciona() {
           </Link>
         </div>
 
-        <ol className="relative mt-14 grid gap-12 md:mt-20 md:grid-cols-4 md:gap-8">
+        <ol className="relative mt-12 grid gap-6 md:mt-16 md:grid-cols-4 md:gap-8">
           <span aria-hidden className="absolute top-7 left-7 hidden h-[3px] w-[calc(100%-3.5rem)] rounded-full bg-anil-l md:block" />
           <span aria-hidden className="absolute top-14 bottom-14 left-[27px] w-[3px] rounded-full bg-anil-l md:hidden" />
           {PASOS.map((p, i) => (

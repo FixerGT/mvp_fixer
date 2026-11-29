@@ -19,11 +19,7 @@ export function Nav() {
             <li
               key={n.href}
               className={
-                n.href === '#oficios' || n.href === '/trabaja'
-                  ? 'hidden lg:block'
-                  : n.href === '#que-es-fixer'
-                    ? 'hidden sm:block'
-                    : undefined
+                n.href === '#oficios' || n.href === '/trabaja' ? 'hidden lg:block' : undefined
               }
             >
               {'interno' in n && n.interno ? (
@@ -46,8 +42,8 @@ export function Nav() {
         </ul>
         <div className="hidden items-center gap-3 md:flex lg:ml-4">
           <EnlaceNavSesion />
-          <CrearCuenta estilo="secundario" className="min-h-[46px] px-5" />
-          <Ingresar estilo="principal" className="min-h-[46px] px-6" />
+          <Ingresar estilo="secundario" className="min-h-[46px] px-5" />
+          <CrearCuenta estilo="principal" className="min-h-[46px] px-6" />
         </div>
       </nav>
     </header>

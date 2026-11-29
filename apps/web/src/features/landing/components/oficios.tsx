@@ -9,7 +9,7 @@ import { Inclinacion3D } from './inclinacion-3d'
 export function Oficios() {
   const [principal, ...proximos] = OFICIOS
   return (
-    <section id="oficios" aria-labelledby="oficios-titulo" className="bg-soft py-24 md:py-36">
+    <section id="oficios" aria-labelledby="oficios-titulo" className="bg-soft py-24 md:py-32">
       <div className="mx-auto max-w-[1200px] px-4 md:px-8">
         <h2 id="oficios-titulo" className="max-w-[16ch] text-[clamp(2.25rem,6vw,4.5rem)] text-ink">
           {OFICIOS_TEXTO.titulo}

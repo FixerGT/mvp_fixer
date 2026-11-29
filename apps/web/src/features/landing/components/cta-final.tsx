@@ -5,7 +5,7 @@ import { CrearCuenta, Ingresar } from './botones-cuenta'
 /** Cierre con los botones invertidos: "Crear cuenta" es el principal. */
 export function CtaFinal() {
   return (
-    <section id="empezar" aria-labelledby="cta-titulo" className="relative overflow-hidden bg-anil py-24 text-white md:py-36">
+    <section id="empezar" aria-labelledby="cta-titulo" className="relative overflow-hidden bg-anil py-24 text-white md:py-32">
       <svg aria-hidden viewBox="0 0 700 320" className="pointer-events-none absolute -right-24 -bottom-10 w-[640px] opacity-[0.14] md:right-0 md:w-[820px]">
         <path d="M65 255L408 15L683 245" fill="none" stroke="#fff" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M250 125V62H312V96" fill="none" stroke="#fff" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" />

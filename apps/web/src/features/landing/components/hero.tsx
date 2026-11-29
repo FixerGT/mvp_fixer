@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import { ASI_FUNCIONA, ENLACES, HERO } from '../content/textos'
+import { CrearCuenta, Ingresar } from './botones-cuenta'
 import { Portada } from './ilustraciones/portada'
 
 export function Hero() {
   return (
     <section aria-labelledby="hero-titulo" className="overflow-hidden">
-      <div className="mx-auto grid max-w-[1200px] items-center gap-10 px-4 pt-8 pb-16 md:grid-cols-[1.05fr_0.95fr] md:gap-6 md:px-8 md:pt-16 md:pb-28">
+      <div className="mx-auto grid max-w-[1200px] items-center gap-10 px-4 pt-10 pb-24 md:grid-cols-[1.05fr_0.95fr] md:gap-6 md:px-8 md:pt-20 md:pb-32">
         <div>
           <div className="mt-0 md:mt-0">
             <h1
@@ -15,6 +16,10 @@ export function Hero() {
               {HERO.titulo}
             </h1>
             <p className="mt-6 max-w-[34ch] text-lg leading-relaxed text-mut md:mt-8 md:text-xl">{HERO.texto}</p>
+          </div>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <CrearCuenta estilo="principal" className="min-h-[52px] px-8" />
+            <Ingresar estilo="secundario" className="min-h-[52px] px-6" />
           </div>
           <p className="mt-6">
             <Link

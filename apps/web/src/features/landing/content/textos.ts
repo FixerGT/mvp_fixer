@@ -24,7 +24,7 @@ export const WHATSAPP_VISIBLE = `${tel.slice(0, 4)}-${tel.slice(4)}`
 
 export const NAV = [
   { href: '#como-funciona', texto: 'Cómo funciona' },
-  { href: '#que-es-fixer', texto: 'Qué es Fixer' },
+  { href: '#confianza', texto: 'Por qué confiar' },
   { href: '#oficios', texto: 'Oficios' },
   { href: ENLACES.trabaja, texto: 'Trabaja con Fixer', interno: true },
   { href: '#preguntas', texto: 'Preguntas' },
@@ -119,22 +119,29 @@ export const EQUIPO = {
 } as const
 
 const [manana, tarde] = TURNOS
-const hora = (h: string) => String(Number(h.slice(0, 2)))
 
 export const CONFIANZA = {
-  titulo: 'Reglas claras para los dos lados.',
-  datos: [
-    { cifra: 'Q0', texto: 'en efectivo. Pagas por transferencia, con comprobante.' },
+  titulo: 'Sabes qué pasa en tu casa.',
+  puntos: [
     {
-      cifra: `${FIXO_CONFIG.retencionDpiDias} días`,
-      texto: 'y tu DPI se borra. Solo lo usamos para validar el pago.',
+      titulo: 'Sabes quién llega',
+      texto: 'Nombre, foto e identidad verificada antes del servicio.',
     },
+    {
+      titulo: 'Fotos de antes y después',
+      texto: 'Mínimo tres de cada una, con hora. Solo tú y nuestro equipo las ven.',
+    },
+    {
+      titulo: 'Tienes 24 horas para confirmar',
+      texto: 'Si no respondes, damos el servicio por bueno. Si algo falló, abres un reclamo.',
+    },
+  ],
+  reglas: [
     { cifra: 'Verificado', texto: 'Todo el personal pasa por la revisión de nuestro equipo.' },
-    { cifra: '40+', texto: 'Contratamos a personas de 40 años o más y a migrantes retornados.' },
     { cifra: String(MUNICIPIOS.length), texto: 'municipios del departamento de Guatemala.' },
     {
       cifra: `${TURNOS.length} turnos`,
-      texto: `${manana.nombre}, de ${hora(manana.inicio)} a ${hora(manana.fin)}. ${tarde.nombre}, de ${hora(tarde.inicio)} a ${hora(tarde.fin)}.`,
+      texto: `${manana.nombre} y ${tarde.nombre}, de mañana a tarde.`,
     },
   ],
 } as const
@@ -181,14 +188,6 @@ export const PREGUNTAS = {
     {
       p: '¿Puedo cancelar?',
       r: 'Sí, antes de que empiece el servicio. Fixer te confirma la política final al agendar.',
-    },
-    {
-      p: '¿Cómo me asignan servicios si ofrezco mi oficio?',
-      r: 'Según tu perfil, tu zona y tu horario. Compartir tu perfil no garantiza servicios, pero te llamamos cuando hay uno cerca.',
-    },
-    {
-      p: '¿Qué oficios vienen después?',
-      r: 'Plomería, electricidad y albañilería. Si tienes otro oficio, cuéntanos en tu perfil.',
     },
   ],
 } as const

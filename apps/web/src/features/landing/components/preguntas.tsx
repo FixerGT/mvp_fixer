@@ -3,7 +3,7 @@ import { PREGUNTAS } from '../content/textos'
 /** Preguntas frecuentes con <details>: funcionan sin JavaScript. */
 export function Preguntas() {
   return (
-    <section id="preguntas" aria-labelledby="preguntas-titulo" className="py-24 md:py-36">
+    <section id="preguntas" aria-labelledby="preguntas-titulo" className="py-24 md:py-32">
       <div className="mx-auto grid max-w-[1200px] gap-10 px-4 md:grid-cols-[0.8fr_1.2fr] md:gap-16 md:px-8">
         <h2 id="preguntas-titulo" className="text-[clamp(2.25rem,6vw,4.5rem)] text-ink md:sticky md:top-32 md:self-start">
           {PREGUNTAS.titulo}

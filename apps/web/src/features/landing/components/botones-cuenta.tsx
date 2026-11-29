@@ -18,7 +18,7 @@ function clase(estilo: Estilo, extra = '') {
 
 function claveCta(tipo: TipoSesion | undefined): keyof typeof CTA_POR_SESION {
   if (!tipo) return 'sin_sesion'
-  if (tipo === 'cliente' || tipo === 'equipo') return tipo
+  if (tipo === 'cliente' || tipo === 'equipo' || tipo === 'proveedor') return tipo
   return 'sin_sesion'
 }
 

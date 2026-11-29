@@ -4,15 +4,13 @@ import { AsiFunciona } from './asi-funciona'
 import { BarraMovil } from './barra-movil'
 import { Confianza } from './confianza'
 import { CtaFinal } from './cta-final'
-import { Equipo } from './equipo'
 import { Hero } from './hero'
-import { Historia } from './historia'
+import { HistoriaFranja } from './historia-franja'
 import { LoaderMarca } from './loader-marca'
 import { Nav } from './nav'
 import { Oficios } from './oficios'
 import { Pie } from './pie'
 import { Preguntas } from './preguntas'
-import { QueEsFixer } from './que-es-fixer'
 import { DialogoIngresar } from './dialogo-ingresar'
 
 /** Landing de Fixer. Las secciones animadas son componentes cliente; el resto, de servidor. */
@@ -30,12 +28,10 @@ export function Landing() {
         <Nav />
         <main id="contenido">
           <Hero />
-          <Historia />
           <AsiFunciona />
-          <Equipo />
           <Confianza />
+          <HistoriaFranja />
           <Oficios />
-          <QueEsFixer />
           <Preguntas />
           <CtaFinal />
         </main>

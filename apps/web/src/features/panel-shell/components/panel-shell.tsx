@@ -1,14 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { Suspense, useMemo, useSyncExternalStore, type ReactNode } from 'react'
+import { Suspense, useSyncExternalStore, type ReactNode } from 'react'
 import { PaletaComandos, usePaletaComandos } from '@/features/buscador/components/paleta-comandos'
 import { useRecorridoInicial } from '@/features/recorrido/hooks/use-recorrido'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { Logo } from '@/shared/ui/logo'
 import { AvisosProvider } from '../hooks/use-avisos'
-import { PanelContexto, useUsuarioGuardado, type ContextoPanel } from '../hooks/use-panel'
-import { elegirActor } from '../model/actor'
+import { PanelContexto, useActorPanel, type ContextoPanel } from '../hooks/use-panel'
 import { BarraSuperior } from './barra-superior'
 import { IconoPanelColapsar, IconoPanelExpandir } from './iconos'
 import { Navegacion } from './navegacion'
@@ -54,14 +53,8 @@ function useSidebarColapsado() {
 export function PanelShell({ children }: { children: ReactNode }) {
   const enCliente = useEnCliente()
   const usuarios = useConsulta('usuarios', (r) => r.listarUsuarios())
-  const guardado = useUsuarioGuardado()
   const colapsado = useSidebarColapsado()
-
-  const ctx = useMemo<ContextoPanel | null>(() => {
-    if (!usuarios) return null
-    const actor = elegirActor(usuarios, guardado)
-    return actor ? { actor, esAdmin: actor.tipo === 'admin', usuarios } : null
-  }, [usuarios, guardado])
+  const ctx = useActorPanel(usuarios) as ContextoPanel | null
 
   const listo = enCliente && ctx
   const paleta = usePaletaComandos()

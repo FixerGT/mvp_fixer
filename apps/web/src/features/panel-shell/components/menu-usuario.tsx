@@ -3,7 +3,7 @@
 import type { Actor, UsuarioInterno } from '@fixer/domain'
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
-import { guardarUsuarioActivo } from '../hooks/use-panel'
+import { guardarSesion } from '@/features/acceso/hooks/use-sesion'
 import { ETIQUETA_ROL } from '../model/actor'
 import { ReiniciarDemo } from './reiniciar-demo'
 
@@ -82,7 +82,7 @@ export function MenuUsuario({
           <select
             value={actor.id}
             onChange={(e) => {
-              guardarUsuarioActivo(e.target.value)
+              guardarSesion({ tipo: 'equipo', id: e.target.value })
               setAbierto(false)
             }}
             className="h-10 w-full rounded-control border border-line bg-white px-2 text-[13px] font-medium"

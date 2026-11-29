@@ -54,7 +54,6 @@ function Asistente() {
   const params = useSearchParams()
   const sesion = useSesion()
   const prefillListo = useRef(false)
-  const sesionPrefill = useRef(false)
   const servicios = useConsulta('servicios:activos', async (r) =>
     (await r.listarServicios()).filter((s) => s.activo),
   )
@@ -68,21 +67,6 @@ function Asistente() {
   /** Campo que debe recibir el foco después de pintar los errores. */
   const enfocar = useRef<string | null>(null)
 
-  useEffect(() => {
-    if (sesionPrefill.current || sesion?.tipo !== 'cliente') return
-    sesionPrefill.current = true
-    void repositorio()
-      .obtenerCliente(sesion.id)
-      .then((c) => {
-        if (!c) return
-        f.actualizar((b) => ({
-          ...b,
-          nombre: b.nombre.trim() ? b.nombre : c.nombre,
-          telefono: b.telefono.trim() ? b.telefono : c.telefono,
-        }))
-      })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez con la sesión
-  }, [sesion])
 
   useEffect(() => {
     if (prefillListo.current || params.size === 0) return

@@ -11,6 +11,10 @@ export interface SesionFixer {
 
 const CLAVE = 'fixer-sesion'
 const EVENTO = 'fixer-sesion-cambio'
+
+/** Claves de navegador que no se borran al cerrar sesión ni al cambiar de cuenta. */
+export const CLAVES_DEL_NAVEGADOR = ['fixer-demo-v3', 'fixer-panel-sidebar', 'fx-intro'] as const
+
 let respaldo: SesionFixer | null = null
 let cacheCrudo: string | null | undefined
 let cacheSesion: SesionFixer | null = null
@@ -60,7 +64,31 @@ function avisar() {
   window.dispatchEvent(new Event(EVENTO))
 }
 
+function conservarClave(k: string) {
+  return (CLAVES_DEL_NAVEGADOR as readonly string[]).includes(k)
+}
+
+function limpiarAlmacenajes() {
+  for (const almacen of [window.localStorage, window.sessionStorage]) {
+    const borrar: string[] = []
+    for (let i = 0; i < almacen.length; i++) {
+      const k = almacen.key(i)
+      if (k?.startsWith('fixer-') && !conservarClave(k)) borrar.push(k)
+    }
+    for (const k of borrar) almacen.removeItem(k)
+  }
+}
+
+export function claveDeCuenta(base: string, sesion: SesionFixer | null = leer()): string {
+  if (!sesion) return base
+  return `${base}:${sesion.tipo}:${sesion.id}`
+}
+
 export function guardarSesion(sesion: SesionFixer) {
+  const actual = leer()
+  if (actual && (actual.id !== sesion.id || actual.tipo !== sesion.tipo)) {
+    cerrarSesion()
+  }
   respaldo = sesion
   try {
     const crudo = JSON.stringify(sesion)
@@ -100,9 +128,8 @@ export function cerrarSesion() {
   cacheCrudo = null
   cacheSesion = null
   try {
+    limpiarAlmacenajes()
     window.localStorage.removeItem(CLAVE)
-    window.localStorage.removeItem('fixer-panel-usuario')
-    window.localStorage.removeItem('fixer-cliente-demo-id')
   } catch {
     /* sin almacenamiento */
   }

@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { claveDeCuenta, useSesion } from '@/features/acceso/hooks/use-sesion'
 import { borradorVacio, type Borrador, type Paso } from '../model/borrador'
 
-const CLAVE = 'fixer-solicitud-borrador'
+const BASE_CLAVE = 'fixer-solicitud-borrador'
 
 export interface SolicitudEnviada {
   codigo: string
@@ -16,7 +17,6 @@ interface EstadoFormulario {
   paso: Paso
   /** Se genera una sola vez por formulario: reintentar el envío no duplica la solicitud. */
   idempotencyKey: string
-  enviada: SolicitudEnviada | null
 }
 
 function nuevo(): EstadoFormulario {
@@ -25,13 +25,12 @@ function nuevo(): EstadoFormulario {
     borrador: borradorVacio(),
     paso: 1,
     idempotencyKey: crypto.randomUUID(),
-    enviada: null,
   }
 }
 
-function leer(): EstadoFormulario | null {
+function leer(clave: string): EstadoFormulario | null {
   try {
-    const crudo = window.sessionStorage.getItem(CLAVE)
+    const crudo = window.sessionStorage.getItem(clave)
     if (!crudo) return null
     const e = JSON.parse(crudo) as Partial<EstadoFormulario>
     if (e.version !== 1 || typeof e.idempotencyKey !== 'string' || !e.borrador) return null
@@ -41,7 +40,6 @@ function leer(): EstadoFormulario | null {
       borrador: { ...base, ...e.borrador, inmueble: { ...base.inmueble, ...e.borrador.inmueble } },
       paso: e.paso === 2 || e.paso === 3 ? e.paso : 1,
       idempotencyKey: e.idempotencyKey,
-      enviada: e.enviada ?? null,
     }
   } catch {
     return null
@@ -50,26 +48,40 @@ function leer(): EstadoFormulario | null {
 
 /**
  * Estado del asistente guardado en sessionStorage: si el cliente recarga, no pierde lo escrito.
- * Debe montarse solo en el navegador (ver `useEnCliente`).
+ * La clave depende de la cuenta; `enviada` no se persiste.
  */
 export function useBorrador() {
-  const [estado, setEstado] = useState<EstadoFormulario>(() => leer() ?? nuevo())
+  const sesion = useSesion()
+  const clave = claveDeCuenta(BASE_CLAVE, sesion)
+  const [estado, setEstado] = useState<EstadoFormulario>(() => leer(clave) ?? nuevo())
+
+  useEffect(() => {
+    const guardado = leer(clave)
+    setEstado(guardado ?? nuevo())
+  }, [clave])
 
   useEffect(() => {
     try {
-      window.sessionStorage.setItem(CLAVE, JSON.stringify(estado))
+      window.sessionStorage.setItem(clave, JSON.stringify(estado))
     } catch {
-      /* sin almacenamiento: el formulario sigue funcionando en memoria */
+      /* sin almacenamiento */
     }
-  }, [estado])
+  }, [estado, clave])
 
   return {
     ...estado,
+    enviada: null as SolicitudEnviada | null,
     actualizar: (cambio: (b: Borrador) => Borrador) =>
       setEstado((e) => ({ ...e, borrador: cambio(e.borrador) })),
     irAPaso: (paso: Paso) => setEstado((e) => ({ ...e, paso })),
-    marcarEnviada: (enviada: SolicitudEnviada) => setEstado((e) => ({ ...e, enviada })),
-    /** Empieza un formulario nuevo, con su propia clave de idempotencia. */
+    marcarEnviada: (_enviada: SolicitudEnviada) => {
+      try {
+        window.sessionStorage.removeItem(clave)
+      } catch {
+        /* sin almacenamiento */
+      }
+      setEstado(nuevo())
+    },
     reiniciar: () => setEstado(nuevo()),
   }
 }

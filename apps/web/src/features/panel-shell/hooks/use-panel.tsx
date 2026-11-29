@@ -2,47 +2,10 @@
 
 import type { Actor, ServicioCatalogo, UsuarioInterno } from '@fixer/domain'
 import { SERVICIOS_INICIALES } from '@fixer/domain'
-import { createContext, useContext, useSyncExternalStore } from 'react'
+import { createContext, useContext } from 'react'
+import { useSesion } from '@/features/acceso/hooks/use-sesion'
 import { useConsulta } from '@/shared/lib/repositorio'
-
-const CLAVE = 'fixer-panel-usuario'
-const EVENTO = 'fixer-panel-usuario'
-let respaldo: string | null = null
-
-function leerGuardado(): string | null {
-  try {
-    return window.localStorage.getItem(CLAVE) ?? respaldo
-  } catch {
-    return respaldo
-  }
-}
-
-function suscribirGuardado(cb: () => void) {
-  const h = (e: Event) => {
-    if (e.type === EVENTO || (e as StorageEvent).key === CLAVE) cb()
-  }
-  window.addEventListener('storage', h)
-  window.addEventListener(EVENTO, h)
-  return () => {
-    window.removeEventListener('storage', h)
-    window.removeEventListener(EVENTO, h)
-  }
-}
-
-/** Id del usuario con el que se entró, guardado en este navegador. */
-export function useUsuarioGuardado(): string | null {
-  return useSyncExternalStore(suscribirGuardado, leerGuardado, () => null)
-}
-
-export function guardarUsuarioActivo(id: string) {
-  respaldo = id
-  try {
-    window.localStorage.setItem(CLAVE, id)
-  } catch {
-    /* sin almacenamiento: queda en memoria */
-  }
-  window.dispatchEvent(new Event(EVENTO))
-}
+import { elegirActor } from '../model/actor'
 
 export interface ContextoPanel {
   actor: Actor
@@ -66,4 +29,12 @@ export function useServicios(): ServicioCatalogo[] {
 
 export function nombreServicio(id: string, servicios: readonly ServicioCatalogo[]): string {
   return servicios.find((s) => s.id === id)?.nombre ?? id
+}
+
+/** Resuelve el actor del panel a partir de la sesión de equipo. */
+export function useActorPanel(usuarios: UsuarioInterno[] | undefined): ContextoPanel | null {
+  const sesion = useSesion()
+  if (!usuarios || sesion?.tipo !== 'equipo') return null
+  const actor = elegirActor(usuarios, sesion.id)
+  return actor ? { actor, esAdmin: actor.tipo === 'admin', usuarios } : null
 }

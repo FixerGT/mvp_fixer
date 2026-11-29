@@ -26,11 +26,6 @@ export function Pie() {
             </Link>
           </li>
           <li>
-            <Link href={`${ENLACES.ingresar}?equipo=1`} className="rounded text-ink hover:text-anil">
-              Panel del equipo
-            </Link>
-          </li>
-          <li>
             <a
               href={ENLACES.whatsapp}
               target="_blank"

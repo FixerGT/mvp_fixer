@@ -20,8 +20,8 @@ export function RequiereSesionEquipo({ children }: { children: ReactNode }) {
     if (enTransicionDeSesion(window.location.pathname)) return
     const destino =
       typeof window !== 'undefined'
-        ? `/ingresar?equipo=1&siguiente=${encodeURIComponent(window.location.pathname)}`
-        : '/ingresar?equipo=1'
+        ? `/equipo/entrar?siguiente=${encodeURIComponent(window.location.pathname)}`
+        : '/equipo/entrar'
     router.replace(destino)
   }, [enCliente, autorizado, router])
 

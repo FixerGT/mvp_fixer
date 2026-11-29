@@ -3,7 +3,8 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, type ReactNode } from 'react'
 import { useEnCliente } from '@/shared/lib/repositorio'
-import { enTransicionDeSesion, useSesion } from '../hooks/use-sesion'
+import { Boton } from '@/shared/ui/boton'
+import { cerrarSesion, enTransicionDeSesion, useSesion } from '../hooks/use-sesion'
 
 /** /mi-hogar y subrutas exigen sesión de cliente. */
 export function ProtegerCliente({ children }: { children: ReactNode }) {
@@ -13,14 +14,38 @@ export function ProtegerCliente({ children }: { children: ReactNode }) {
   const enCliente = useEnCliente()
   const protegida = pathname.startsWith('/mi-hogar')
   const autorizado = sesion?.tipo === 'cliente'
+  const sesionEquipo = sesion?.tipo === 'equipo'
 
   useEffect(() => {
     if (!enCliente || !protegida || autorizado) return
     if (enTransicionDeSesion(pathname)) return
+    if (sesionEquipo) return
     router.replace(`/ingresar?siguiente=${encodeURIComponent(pathname)}`)
-  }, [enCliente, protegida, autorizado, router, pathname])
+  }, [enCliente, protegida, autorizado, sesionEquipo, router, pathname])
 
   if (!protegida) return children
+
+  if (sesionEquipo) {
+    return (
+      <main className="mx-auto max-w-lg px-4 py-12 text-center">
+        <h1 className="font-head text-[24px] font-bold text-ink">Entraste como equipo Fixer</h1>
+        <p className="mt-4 text-[15px] text-mut">
+          Mi hogar es para clientes. Cierra esta sesión si quieres entrar con tu cuenta de cliente.
+        </p>
+        <Boton
+          type="button"
+          className="mt-8 w-full max-w-sm"
+          onClick={() => {
+            cerrarSesion()
+            router.push(`/ingresar?siguiente=${encodeURIComponent(pathname)}`)
+          }}
+        >
+          Cerrar sesión y entrar como cliente
+        </Boton>
+      </main>
+    )
+  }
+
   if (!enCliente || !autorizado) {
     return (
       <div className="grid min-h-[40vh] place-items-center text-mut" aria-busy="true">

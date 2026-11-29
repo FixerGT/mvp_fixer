@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
+import { ProtegerCliente } from '@/features/acceso/components/proteger-cliente'
 import { AvisoDemo } from '@/shared/ui/aviso-demo'
 import { Logo } from '@/shared/ui/logo'
 
@@ -19,7 +20,15 @@ export default function LayoutCliente({ children }: { children: ReactNode }) {
           <AvisoDemo />
         </div>
       </header>
-      {children}
+      <Suspense
+        fallback={
+          <div className="grid min-h-[40vh] place-items-center text-mut" aria-busy="true">
+            <p>Cargando…</p>
+          </div>
+        }
+      >
+        <ProtegerCliente>{children}</ProtegerCliente>
+      </Suspense>
     </div>
   )
 }

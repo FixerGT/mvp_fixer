@@ -1,0 +1,152 @@
+# Preguntas para Edgar
+
+Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo que hoy hace la propuesta, para que solo tenga que confirmar o cambiar. Todo queda configurable: cambiar una respuesta no obliga a rehacer pantallas.
+
+---
+
+## 1. Modelo de negocio
+
+1. **¿Cómo gana Fixer?**
+   - Opciones: comisión por servicio (¿qué %?), un margen sobre el precio del personal, o una cuota mensual para el personal.
+   - Hoy la propuesta cobra al cliente un precio y le paga al personal aparte.
+2. **¿Quién fija el precio?**
+   - Hoy: precio "desde" por servicio, más extras (refrigerador, horno, ventanas por dentro, planchado), y el equipo cotiza el final.
+   - ¿O quiere precio cerrado y automático según casa y servicio?
+3. **¿Qué servicios lanzamos primero?** Hoy hay limpieza básica, profunda, de mudanza y recurrente. ¿Entran otros oficios (plomería, electricidad, jardinería) y cuándo?
+4. **Servicios recurrentes:**
+   - ¿Hay descuento?
+   - ¿Se cobra por visita o por mes?
+   - ¿Va siempre la misma persona?
+5. **¿En qué municipios arrancamos?** Hoy: Guatemala, Mixco, Villa Nueva, Santa Catarina Pinula, Fraijanes, San Miguel Petapa y otros cercanos.
+
+## 2. Pagos
+
+1. **¿Cuándo paga el cliente?**
+   - Hoy: antes de asignar al personal.
+   - Alternativas: después del servicio, o anticipo + saldo.
+2. **¿Cómo paga?**
+   - Hoy: transferencia con comprobante y efectivo con contraste de montos.
+   - ¿Quiere tarjeta? Implica una pasarela con costo por transacción.
+3. **Efectivo:**
+   - ¿Se permite?
+   - ¿Quién recibe el dinero?
+   - ¿Cómo lo entrega el personal a Fixer?
+4. **¿Factura?** ¿Fixer emite factura electrónica (FEL) por cada servicio? ¿A nombre de quién?
+5. **¿Cuándo se le paga al personal?**
+   - Hoy: cuando el cliente confirma el servicio o pasan 24 horas sin reclamo.
+   - ¿Cada cuánto (diario, semanal) y por qué medio?
+
+## 3. Cancelaciones y ausencias
+
+1. **¿Hasta cuándo se cancela sin cargo?** Por ejemplo, 24 horas antes.
+2. **Si el cliente cancela tarde, ¿se cobra algo?** ¿Cuánto recibe el personal?
+3. **Si el cliente no está en casa:**
+   - ¿cuánto espera el personal?
+   - ¿se cobra la visita?
+4. **Si el personal no llega o cancela:**
+   - ¿se reasigna automáticamente?
+   - ¿hay compensación para el cliente?
+   - ¿qué consecuencia tiene para el personal?
+5. **¿Se puede reprogramar?** ¿Cuántas veces y con cuánta anticipación?
+
+## 4. Llegada y verificación
+
+1. **¿Cómo confirmamos que llegó la persona correcta y que el cliente estaba?** Propuesta:
+   - el cliente muestra un QR o dicta un código de 4 dígitos;
+   - además se guardan la hora y la distancia a la casa;
+   - si no hay nadie en casa, se marca igual con foto de la fachada y el cliente recibe "¿No es así?".
+2. **Fotos antes y después:** hoy son mínimo 3 de cada una. ¿Le parece bien? ¿Las ve el cliente?
+3. **¿Cuánto tiempo tiene el cliente para reclamar?** Hoy son 24 horas; si no responde, el servicio se confirma solo.
+4. **¿Quién resuelve los reclamos y con qué criterio?** Repetir el servicio, devolver el pago o una parte.
+5. **¿Qué pasa con el personal que acumula reclamos?** ¿Cuántos antes de salir de Fixer?
+6. **¿Verificamos que la dirección existe antes del primer servicio?** Propuesta:
+   - verificarla una vez, por llamada, foto de la fachada o pin en el mapa;
+   - no asignar personal a una dirección sin verificar.
+7. **¿Puede el equipo marcar una llegada a mano?** Propuesta: sí, con un motivo obligatorio. ¿Solo el día del servicio?
+
+## 5. Ubicación, mapa y tiempo de llegada
+
+1. **¿Pedimos al cliente marcar su casa en el mapa?** Propuesta:
+   - sí, con un pin, además de la dirección y las referencias;
+   - el pin le sirve al personal para llegar (botón "Abrir en Waze o Google Maps") y para medir la llegada.
+2. **¿Desde cuándo ve el personal la dirección exacta?**
+   - Propuesta: desde el día anterior al servicio.
+   - Se oculta 2 horas después de terminar.
+3. **"Voy en camino":** propuesta:
+   - el personal comparte su ubicación solo desde que sale hasta que llega;
+   - el cliente ve en cuánto llega;
+   - la ubicación no se guarda.
+
+   ¿Le parece?
+4. **Mapas:**
+   - Propuesta: mapas abiertos (MapLibre), sin costo al inicio.
+   - Alternativa: Google Maps, con mejor búsqueda de direcciones pero cobro por uso al crecer.
+
+## 6. Comunicación
+
+1. **Chat entre cliente y personal:** propuesta:
+   - chat dentro de Fixer, sin intercambiar números de teléfono;
+   - abierto desde la asignación hasta 24 horas después;
+   - el equipo lo revisa si hay un reclamo.
+
+   ¿Está de acuerdo?
+2. **WhatsApp:**
+   - ¿qué avisos manda Fixer? Por ejemplo: código de acceso, cotización lista, persona asignada, en camino, "¿todo bien?";
+   - ¿con qué número?
+   - La versión automática (WhatsApp Business API) tiene costo por conversación.
+3. **Atención al cliente:**
+   - ¿horario?
+   - ¿quién contesta?
+   - ¿por llamada, WhatsApp o ambos?
+
+## 7. Personal (proveedores)
+
+1. **Requisitos para entrar:**
+   - ¿DPI?
+   - ¿antecedentes penales y policiacos?
+   - ¿referencias?
+   - ¿experiencia mínima?
+   - ¿entrevista?
+2. **¿Quién aprueba las postulaciones y en cuánto tiempo?**
+3. **¿Capacitación?** ¿Uniforme o algo que lo identifique como Fixer?
+4. **¿Foto y "identidad verificada" visibles para el cliente?** Propuesta: sí, para que sepa quién llega.
+5. **Relación laboral:** ¿son empleados, contratistas o independientes? Esto cambia contratos, pagos y responsabilidad.
+6. **Materiales:** ¿quién pone los productos de limpieza, el cliente o el personal? ¿Cambia el precio?
+7. **Disponibilidad:**
+   - ¿el personal elige sus horarios y zonas?
+   - ¿o Fixer asigna?
+   - ¿puede rechazar un servicio?
+
+## 8. Procedimientos del equipo
+
+1. **¿Quiénes usan el panel y con qué permisos?** Por ejemplo: administrador, agentes, finanzas.
+2. **¿El equipo crea solicitudes a nombre del cliente** cuando llama por teléfono? Propuesta: sí, desde el panel.
+3. **Llamada de cierre:** ¿siempre, o solo si la evaluación es baja?
+4. **¿Qué reportes necesita ver Edgar?** Por ejemplo: ingresos, servicios por día, reclamos, calificación promedio, personal más solicitado.
+
+## 9. Datos y legal
+
+1. **Aviso de privacidad y términos:**
+   - ¿quién los redacta y revisa (asesor legal)?
+   - hoy usamos los de fixer.gt.
+2. **¿Cuánto tiempo guardamos fotos, comprobantes y DPI?**
+   - Propuesta: fotos 30 días si no hay reclamo, DPI 30 días.
+   - Comprobantes, según la ley contable.
+3. **¿Seguro o garantía** por daños durante el servicio?
+
+## 10. Lanzamiento
+
+1. **¿Fecha objetivo para clientes reales?**
+2. **¿Piloto cerrado** con pocos clientes y personal conocido, o abierto?
+3. **¿Dominio?** ¿fixer.gt para todo?
+4. **¿Presupuesto mensual** para servicios externos? Por ejemplo: base de datos, mensajes de WhatsApp o SMS, mapas, almacenamiento de fotos.
+
+---
+
+**Lo que no necesita a Edgar** porque es de plataforma ya está aplicado o propuesto en el plan técnico:
+
+- acceso con teléfono + código, sin contraseñas;
+- bitácora que no se puede editar;
+- códigos fuera de la bitácora;
+- datos mínimos;
+- copia de seguridad de la base.

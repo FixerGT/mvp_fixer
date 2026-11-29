@@ -1,35 +1,15 @@
-import type { Inmueble, Propiedad } from '@fixer/domain'
-import { estimarServicio, formatoQ, nombreMunicipio, type ServicioCatalogo } from '@fixer/domain'
+import type { Hogar } from '@fixer/domain'
+import { nombreMunicipio } from '@fixer/domain'
 
-export function resumenInmueble(inmueble: Inmueble, metros: number | null): string {
-  const m2 = metros ? ` · ${metros} m²` : ''
-  return `${inmueble.habitaciones} hab · ${inmueble.banos} baños${m2}`
+export function resumenHogar(h: Hogar): string {
+  const cuartos = `${h.habitaciones} ${h.habitaciones === 1 ? 'cuarto' : 'cuartos'}`
+  const banos = `${h.banos} ${h.banos === 1 ? 'baño' : 'baños'}`
+  const zona = h.ubicacion.zona ? `Zona ${h.ubicacion.zona}` : nombreMunicipio(h.ubicacion.municipioId)
+  return `${cuartos} · ${banos} · ${zona}`
 }
 
-export function direccionCorta(p: Propiedad): string {
-  const mun = nombreMunicipio(p.municipioId)
-  const zona = p.zona ? `, z. ${p.zona}` : ''
-  return `${mun}${zona} · ${p.direccion}`
-}
-
-export function textoEstimacion(
-  inmueble: Inmueble,
-  _metros: number | null,
-  servicio: ServicioCatalogo,
-): { lineaHoras: string; lineaPrecio: string } {
-  const e = estimarServicio(
-    {
-      tipo: inmueble.tipo,
-      habitaciones: inmueble.habitaciones,
-      banos: inmueble.banos,
-      niveles: inmueble.niveles,
-      mascotas: inmueble.mascotas,
-      municipioId: 'guatemala',
-      zona: null,
-    },
-    servicio,
-  )
-  const lineaHoras = `${e.horas.min}–${e.horas.max} h · ${e.personas} ${e.personas === 1 ? 'persona' : 'personas'}`
-  const lineaPrecio = e.montoDesdeCentavos != null ? `Desde ${formatoQ(e.montoDesdeCentavos)}` : 'Precio por confirmar con FIXER'
-  return { lineaHoras, lineaPrecio }
+export function direccionCortaHogar(h: Hogar): string {
+  const mun = nombreMunicipio(h.ubicacion.municipioId)
+  const zona = h.ubicacion.zona ? `, z. ${h.ubicacion.zona}` : ''
+  return `${h.alias} · ${mun}${zona}`
 }

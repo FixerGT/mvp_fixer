@@ -12,9 +12,11 @@ const ACTIVAS = new Set(['solicitada', 'cotizada', 'confirmada', 'asignada', 'en
 export function ListaSolicitudesCliente({
   solicitudes,
   ocultarNueva,
+  titulo = 'Tus solicitudes',
 }: {
   solicitudes: Solicitud[]
   ocultarNueva?: boolean
+  titulo?: string
 }) {
   const [pestaña, setPestaña] = useState<'activas' | 'historial'>('activas')
   const lista = solicitudes.filter((s) =>
@@ -24,7 +26,7 @@ export function ListaSolicitudesCliente({
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-ui text-[18px] font-semibold">Tus solicitudes</h2>
+        <h2 className="font-ui text-[18px] font-semibold">{titulo}</h2>
         {!ocultarNueva && (
           <Link href="/solicitar" className={claseBoton('principal', 'min-h-11 px-4 text-[13px]')}>
             Nueva limpieza
@@ -67,6 +69,10 @@ export function ListaSolicitudesCliente({
   )
 }
 
+function rutaSeguimiento(s: Solicitud): string {
+  return `/mi-hogar/servicios/${s.id}`
+}
+
 function FilaSolicitud({ s }: { s: Solicitud }) {
   const cot = cotizacionVigente(s)
   const puedeAceptar = s.estado === 'cotizada' && cot
@@ -80,20 +86,19 @@ function FilaSolicitud({ s }: { s: Solicitud }) {
       <p className="text-[13px] text-mut">
         {formatoFechaServicio(s.fecha)} · {turno(s.turno).nombre}
       </p>
-      <p className="text-[13.5px]">{s.direccion ?? ''}</p>
       <div className="flex flex-wrap gap-2">
         {puedeAceptar && (
-          <Link href={`/s/${s.token}`} className={claseBoton('principal', 'min-h-11 px-4 text-[13px]')}>
+          <Link href={rutaSeguimiento(s)} className={claseBoton('principal', 'min-h-11 px-4 text-[13px]')}>
             Ver y aceptar cotización
           </Link>
         )}
         {!puedeAceptar && s.estado !== 'cancelada' && (
-          <Link href={`/s/${s.token}`} className={claseBoton('secundario', 'min-h-11 px-4 text-[13px]')}>
+          <Link href={rutaSeguimiento(s)} className={claseBoton('secundario', 'min-h-11 px-4 text-[13px]')}>
             Ver detalle
           </Link>
         )}
         {puedeCalificar && (
-          <Link href={`/s/${s.token}`} className={claseBoton('fantasma', 'min-h-11 px-4 text-[13px]')}>
+          <Link href={rutaSeguimiento(s)} className={claseBoton('fantasma', 'min-h-11 px-4 text-[13px]')}>
             Calificar servicio
           </Link>
         )}

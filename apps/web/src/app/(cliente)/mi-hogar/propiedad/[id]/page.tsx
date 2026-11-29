@@ -1,13 +1,10 @@
-import type { Metadata } from 'next'
-import { Suspense } from 'react'
-import { EditorPropiedadExistente } from '@/features/hogar/components/editor-propiedad'
+import { redirect } from 'next/navigation'
 
-export const metadata: Metadata = { title: 'Editar propiedad' }
-
-export default function EditarPropiedad() {
-  return (
-    <Suspense fallback={<p className="p-6 text-mut">Cargando…</p>}>
-      <EditorPropiedadExistente />
-    </Suspense>
-  )
+export default async function RedirigirPropiedad({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  redirect(`/mi-hogar/casas/${id}`)
 }

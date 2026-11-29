@@ -1,10 +1,9 @@
 import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
 import { ProtegerCliente } from '@/features/acceso/components/proteger-cliente'
-import { AvisoDemo } from '@/shared/ui/aviso-demo'
 import { Logo } from '@/shared/ui/logo'
 
-/** Barra simple de las pantallas del cliente: marca y aviso de datos de ejemplo. */
+/** Barra simple de las pantallas del cliente. */
 export default function LayoutCliente({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-bg font-ui">
@@ -17,7 +16,6 @@ export default function LayoutCliente({ children }: { children: ReactNode }) {
           >
             <Logo />
           </Link>
-          <AvisoDemo />
         </div>
       </header>
       <Suspense

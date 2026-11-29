@@ -1,7 +1,8 @@
 'use client'
 
+import Link from 'next/link'
 import { useRef, type KeyboardEvent } from 'react'
-import { HERO, type Rol } from '../content/textos'
+import { ENLACES, HERO, type Rol } from '../content/textos'
 import { useLanding } from '../model/rol'
 import { Portada } from './ilustraciones/portada'
 
@@ -78,9 +79,19 @@ export function Hero() {
               </h1>
               <p className="mt-6 max-w-[34ch] text-lg leading-relaxed text-mut md:mt-8 md:text-xl">{t.texto}</p>
             </div>
+            {rol === 'cliente' && (
+              <p className="mt-6">
+                <Link
+                  href={ENLACES.ingresar}
+                  className="inline-flex min-h-11 items-center font-bold text-anil underline decoration-anil/30 decoration-2 underline-offset-[6px] hover:decoration-anil"
+                >
+                  ¿Ya eres cliente? Entra a Mi hogar
+                </Link>
+              </p>
+            )}
             <a
               href="#historia"
-              className="mt-8 inline-flex items-center gap-2 rounded-full py-2 font-bold text-anil underline decoration-anil/30 decoration-2 underline-offset-[6px] transition-colors hover:decoration-anil"
+              className="mt-6 inline-flex items-center gap-2 rounded-full py-2 font-bold text-anil underline decoration-anil/30 decoration-2 underline-offset-[6px] transition-colors hover:decoration-anil"
             >
               Conoce a Don Neto
               <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

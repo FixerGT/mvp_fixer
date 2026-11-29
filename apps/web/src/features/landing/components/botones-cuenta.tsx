@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { claseBoton } from '@/shared/ui/boton'
 import { BOTONES, ENLACES } from '../content/textos'
+import { useSesion } from '@/features/acceso/hooks/use-sesion'
 import { useLanding } from '../model/rol'
 
 type Estilo = 'principal' | 'secundario' | 'sol' | 'contorno-claro'
@@ -16,9 +17,23 @@ function clase(estilo: Estilo, extra = '') {
   return estilo === 'contorno-claro' ? `${CONTORNO_CLARO} ${extra}` : claseBoton(estilo, extra)
 }
 
-/** "Crear cuenta": el cliente va a /solicitar; quien ofrece su oficio, a /trabaja. */
 export function CrearCuenta({ estilo, className }: { estilo: Estilo; className?: string }) {
   const { rol } = useLanding()
+  const sesion = useSesion()
+  if (sesion?.tipo === 'cliente') {
+    return (
+      <Link href={ENLACES.solicitar} className={clase(estilo, className)}>
+        Pide una limpieza
+      </Link>
+    )
+  }
+  if (sesion?.tipo === 'equipo') {
+    return (
+      <Link href={ENLACES.trabaja} className={clase(estilo, className)}>
+        Trabaja con Fixer
+      </Link>
+    )
+  }
   if (rol === 'oficio') {
     return (
       <Link href={ENLACES.trabaja} className={clase(estilo, className)}>
@@ -27,18 +42,34 @@ export function CrearCuenta({ estilo, className }: { estilo: Estilo; className?:
     )
   }
   return (
-    <Link href={ENLACES.solicitar} className={clase(estilo, className)}>
+    <Link href={ENLACES.ingresarCrear} className={clase(estilo, className)}>
       {BOTONES.crearCuenta}
     </Link>
   )
 }
 
-/** "Ingresar": abre el diálogo para buscar tu servicio con tu número de WhatsApp. */
 export function Ingresar({ estilo, className }: { estilo: Estilo; className?: string }) {
-  const { abrirIngresar } = useLanding()
+  const sesion = useSesion()
+  const { rol } = useLanding()
+  if (sesion?.tipo === 'cliente') {
+    return (
+      <Link href={ENLACES.miHogar} className={clase(estilo, className)}>
+        Mi hogar
+      </Link>
+    )
+  }
+  if (sesion?.tipo === 'equipo') {
+    return (
+      <Link href={ENLACES.panelResumen} className={clase(estilo, className)}>
+        Ir al panel
+      </Link>
+    )
+  }
+  const destino =
+    rol === 'oficio' ? `${ENLACES.ingresar}?equipo=0` : ENLACES.ingresar
   return (
-    <button type="button" aria-haspopup="dialog" onClick={abrirIngresar} className={clase(estilo, className)}>
+    <Link href={destino} className={clase(estilo, className)}>
       {BOTONES.ingresar}
-    </button>
+    </Link>
   )
 }

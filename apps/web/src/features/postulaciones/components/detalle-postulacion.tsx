@@ -24,15 +24,18 @@ import {
 import { useGuardar } from '@/features/admin/hooks/use-guardar'
 import { repositorio } from '@/shared/lib/repositorio'
 import { formatoTamano } from '@/features/seguimiento/model/seguimiento'
+import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
 import { EtapaChip } from './etapa-chip'
 import { ETIQUETA_ACCION, destinosDesde } from '../model/acciones'
 
 export function DetallePostulacion({
   postulacion,
   alCerrar,
+  variante = 'cajon',
 }: {
   postulacion: Postulacion
   alCerrar?: () => void
+  variante?: 'cajon' | 'panel'
 }) {
   const { guardar, error, ocupado } = useGuardar()
   const [nota, setNota] = useState('')
@@ -68,8 +71,8 @@ export function DetallePostulacion({
     <div className="flex h-full min-h-0 flex-col bg-white">
       <header className="flex items-start justify-between gap-3 border-b border-line px-4 py-4 lg:px-5">
         <div className="min-w-0">
-          <p className="font-mono text-sm font-semibold text-anil">{p.referencia}</p>
-          <h2 className="mt-1 font-ui text-lg font-semibold text-ink">{p.nombre}</h2>
+          <TipoRegistro tipo="postulacion" codigo={p.referencia ?? `PO-${p.id}`} className="mb-1" />
+          <h2 className="font-ui text-lg font-semibold text-ink">{p.nombre}</h2>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <EtapaChip etapa={p.etapa} />
             <span className="text-sm text-mut">{nombreMunicipio(p.municipioId)}</span>
@@ -85,7 +88,7 @@ export function DetallePostulacion({
             <IconoWhatsApp className="text-ok" />
             WhatsApp
           </a>
-          {alCerrar && (
+          {alCerrar && variante === 'cajon' && (
             <button
               type="button"
               onClick={alCerrar}

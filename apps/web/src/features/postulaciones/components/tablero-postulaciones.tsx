@@ -16,7 +16,7 @@ import { claseCampo } from '@/features/panel-shell/components/ui'
 import { EtapaChip } from './etapa-chip'
 import { DetallePostulacion } from './detalle-postulacion'
 
-export function TableroPostulaciones() {
+export function TableroPostulaciones({ embebido = false }: { embebido?: boolean }) {
   const [texto, setTexto] = useState('')
   const [municipio, setMunicipio] = useState<MunicipioId | ''>('')
   const [etapaMovil, setEtapaMovil] = useState<EtapaPostulacion>('nueva')
@@ -97,7 +97,8 @@ export function TableroPostulaciones() {
   }, [seleccionada, cerrar])
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-col">
+      {!embebido && (
       <header className="shrink-0 border-b border-line bg-white px-4 py-4 lg:px-6">
         <h1 className="font-ui text-[20px] font-semibold">Postulaciones</h1>
         <p className="mt-0.5 text-mut">Personas que quieren sumarse al equipo de limpieza.</p>
@@ -129,6 +130,36 @@ export function TableroPostulaciones() {
           </label>
         </div>
       </header>
+      )}
+      {embebido && (
+        <div className="flex shrink-0 flex-wrap items-end gap-3 border-b border-line px-4 py-3">
+          <label className="min-w-0 flex-1 sm:min-w-[200px]">
+            <span className="mb-1 block text-[12px] font-semibold text-mut">Buscar</span>
+            <input
+              type="search"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              placeholder="Nombre, teléfono, referencia…"
+              className={claseCampo}
+            />
+          </label>
+          <label className="min-w-0 sm:min-w-[180px]">
+            <span className="mb-1 block text-[12px] font-semibold text-mut">Municipio</span>
+            <select
+              value={municipio}
+              onChange={(e) => setMunicipio(e.target.value as MunicipioId | '')}
+              className={claseCampo}
+            >
+              <option value="">Todos</option>
+              {MUNICIPIOS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
 
       {!filtrada ? (
         <p className="p-6 text-mut">Cargando…</p>

@@ -5,15 +5,23 @@ export const ID_CLIENTE_DEMO_RECORRIDO = 'cli-gabriela'
 export const ANCHO_ESCRITORIO_MIN = 768
 export const ESPERA_ANCLA_MS = 3000
 
-export function recorridoYaVisto(almacen: Pick<Storage, 'getItem'> = memoriaVacia()): boolean {
+export function recorridoYaVisto(almacen: Pick<Storage, 'getItem'> = almacenPorDefecto()): boolean {
   return almacen.getItem(CLAVE_RECORRIDO_VISTO) === '1'
 }
 
-export function marcarRecorridoVisto(almacen: Pick<Storage, 'setItem'> = memoriaVacia()): void {
+export function marcarRecorridoVisto(almacen: Pick<Storage, 'setItem'> = almacenPorDefecto()): void {
   almacen.setItem(CLAVE_RECORRIDO_VISTO, '1')
 }
 
-function memoriaVacia(): Storage {
+/** localStorage en el navegador; memoria vacía en servidor o pruebas. */
+function almacenPorDefecto(): Storage {
+  if (typeof window !== 'undefined') {
+    try {
+      return window.localStorage
+    } catch {
+      /* sin almacenamiento: memoria vacía */
+    }
+  }
   return { getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {}, key: () => null, length: 0 }
 }
 

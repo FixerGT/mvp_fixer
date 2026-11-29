@@ -57,6 +57,25 @@ describe('marcar recorrido visto', () => {
     expect(store.get(CLAVE_RECORRIDO_VISTO)).toBe('1')
   })
 
+  it('sin almacén explícito usa window.localStorage (no se repite al recargar)', () => {
+    const store = new Map<string, string>()
+    const ls = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    }
+    const g = globalThis as unknown as { window?: unknown }
+    const previo = g.window
+    g.window = { localStorage: ls }
+    try {
+      expect(recorridoYaVisto()).toBe(false)
+      marcarRecorridoVisto()
+      expect(recorridoYaVisto()).toBe(true)
+      expect(store.get(CLAVE_RECORRIDO_VISTO)).toBe('1')
+    } finally {
+      g.window = previo
+    }
+  })
+
   it('auto-arranque solo en /panel o /panel/resumen', () => {
     expect(puedeAutoArrancarRecorrido('/panel', false)).toBe(true)
     expect(puedeAutoArrancarRecorrido('/panel/resumen', false)).toBe(true)

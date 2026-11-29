@@ -17,7 +17,7 @@ export function TarjetaPropiedad({
   return (
     <article className="flex flex-col gap-3 rounded-card border border-line bg-white p-4 shadow-sm">
       <div className="flex justify-center rounded-card bg-bg py-3">
-        <CasaIsometrica inmueble={propiedad.inmueble} />
+        <CasaIsometrica inmueble={propiedad.inmueble} metrosCuadrados={propiedad.metrosCuadrados} />
       </div>
       <div>
         <h2 className="font-ui text-[17px] font-semibold">{propiedad.alias}</h2>

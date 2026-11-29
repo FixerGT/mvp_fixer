@@ -1,131 +1,176 @@
 'use client'
 
 import type { Inmueble } from '@fixer/domain'
+import { useId, useMemo, type CSSProperties } from 'react'
+import {
+  H,
+  TRAZO,
+  VIEW_H,
+  VIEW_W,
+  destello4p,
+  planHogar,
+  type VentanaPlan,
+} from '../model/isometria'
 
-/** Ilustración isométrica parametrizada; SVG puro con colores de marca. */
+/** Ilustración isométrica parametrizada; SVG plano con colores de marca. */
 export function CasaIsometrica({
   inmueble,
+  metrosCuadrados = null,
   className = '',
   animar = true,
 }: {
   inmueble: Inmueble
+  metrosCuadrados?: number | null
   className?: string
-  /** Respeta prefers-reduced-motion en el contenedor padre. */
+  /** Animación sutil de ventanas; respeta prefers-reduced-motion vía motion-safe. */
   animar?: boolean
 }) {
-  const ventanas = Math.min(8, Math.max(1, inmueble.habitaciones))
-  const pisos = inmueble.tipo === 'apartamento' ? 3 : Math.min(4, inmueble.niveles)
-  const esApto = inmueble.tipo === 'apartamento'
+  const plan = useMemo(() => planHogar(inmueble, metrosCuadrados), [inmueble, metrosCuadrados])
+  const rawId = useId().replace(/[^a-zA-Z0-9-]/g, '')
+  const kf = `ventana-${rawId}`
   const hover = animar ? 'motion-safe:transition-transform motion-safe:duration-500 motion-safe:hover:scale-[1.02]' : ''
 
   return (
     <svg
-      viewBox="0 0 320 220"
+      viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
       role="img"
-      aria-label={`Vista de tu ${esApto ? 'apartamento' : 'casa'}`}
+      aria-label={plan.ariaLabel}
       className={`block w-full max-w-[280px] ${hover} ${className}`}
     >
-      <defs>
-        <linearGradient id="techo" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--anil)" />
-          <stop offset="100%" stopColor="var(--anil-d)" />
-        </linearGradient>
-        <linearGradient id="pared" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--soft)" />
-          <stop offset="100%" stopColor="#e8e8f8" />
-        </linearGradient>
-      </defs>
-      <rect width="320" height="220" fill="var(--bg)" rx="16" />
-      {esApto ? (
-        <Edificio ventanas={ventanas} pisos={pisos} banos={inmueble.banos} mascotas={inmueble.mascotas} />
-      ) : (
-        <Casa ventanas={ventanas} niveles={inmueble.niveles} banos={inmueble.banos} mascotas={inmueble.mascotas} />
+      {animar && (
+        <style>{`
+          @keyframes ${kf} {
+            from { opacity: 0.2; }
+            to { opacity: 1; }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .hogar-ventana-${rawId} { animation: none !important; opacity: 1 !important; }
+          }
+        `}</style>
       )}
+      <rect width={VIEW_W} height={VIEW_H} fill={H.fondo} rx="16" />
+
+      {plan.extras
+        .filter((e) => e.tipo === 'base')
+        .map((e, i) => (
+          <polygon key={`base-${i}`} points={e.datos.points as string} fill={e.datos.fill as string} {...TRAZO} />
+        ))}
+
+      <g>
+        {plan.poligonos.map((p, i) => (
+          <polygon key={`pol-${i}`} points={p.points} fill={p.fill} {...(p.trazo ? TRAZO : { stroke: 'none' })} />
+        ))}
+
+        {plan.ventanas.map((v) => (
+          <VentanaSvg key={v.id} ventana={v} animar={animar} kf={kf} clase={`hogar-ventana-${rawId}`} />
+        ))}
+
+        {plan.puerta && <polygon points={plan.puerta.points} fill={plan.puerta.fill} {...TRAZO} />}
+
+        {plan.extras.map((e, i) => {
+          if (e.tipo === 'destello') {
+            const cx = e.datos.cx as number
+            const cy = e.datos.cy as number
+            const r = e.datos.r as number
+            return (
+              <path
+                key={`ex-${i}`}
+                d={destello4p(cx, cy, r)}
+                fill={e.datos.fill as string}
+                stroke={H.tinta}
+                strokeWidth={1.4}
+                strokeLinejoin="round"
+              />
+            )
+          }
+          if (e.tipo === 'pin') {
+            const cx = e.datos.cx as number
+            const cy = e.datos.cy as number
+            return (
+              <g key={`ex-${i}`}>
+                <path
+                  d={`M${cx} ${cy - 10} C${cx - 4} ${cy - 2} ${cx - 4} ${cy + 4} ${cx} ${cy + 8} C${cx + 4} ${cy + 4} ${cx + 4} ${cy - 2} ${cx} ${cy - 10}Z`}
+                  fill={H.anil}
+                  {...TRAZO}
+                />
+                <circle cx={cx} cy={cy + 1} r={3.5} fill={H.paredLuz} {...TRAZO} />
+              </g>
+            )
+          }
+          if (e.tipo === 'arbusto') {
+            const cx = e.datos.cx as number
+            const cy = e.datos.cy as number
+            return (
+              <g key={`ex-${i}`}>
+                <ellipse cx={cx} cy={cy - 6} rx={11} ry={9} fill={H.planta} {...TRAZO} />
+                <ellipse cx={cx + 6} cy={cy - 4} rx={8} ry={7} fill={H.plantaSombra} {...TRAZO} />
+                <path d={`M${cx - 7} ${cy + 2} L${cx + 7} ${cy + 2} L${cx + 5} ${cy + 10} L${cx - 5} ${cy + 10}Z`} fill={H.maceta} {...TRAZO} />
+              </g>
+            )
+          }
+          if (e.tipo === 'casita') {
+            const cx = e.datos.cx as number
+            const cy = e.datos.cy as number
+            return (
+              <g key={`ex-${i}`}>
+                <rect x={cx - 12} y={cy - 4} width={24} height={14} rx={3} fill={H.coral} {...TRAZO} />
+                <path d={`M${cx - 14} ${cy - 4} L${cx} ${cy - 14} L${cx + 14} ${cy - 4}Z`} fill={H.sol} {...TRAZO} />
+                <ellipse cx={cx + 10} cy={cy + 2} rx={5} ry={4} fill={H.perro} {...TRAZO} />
+                <circle cx={cx + 12} cy={cy} r={1.2} fill={H.tinta} />
+              </g>
+            )
+          }
+          return null
+        })}
+      </g>
     </svg>
   )
 }
 
-function Casa({
-  ventanas,
-  niveles,
-  banos,
-  mascotas,
+function VentanaSvg({
+  ventana,
+  animar,
+  kf,
+  clase,
 }: {
-  ventanas: number
-  niveles: number
-  banos: number
-  mascotas: boolean
+  ventana: VentanaPlan
+  animar: boolean
+  kf: string
+  clase: string
 }) {
-  const alto = niveles >= 2 ? 70 : 0
-  return (
-    <g transform="translate(40, 30)">
-      <polygon points="120,40 240,90 120,140 0,90" fill="url(#techo)" />
-      {niveles >= 2 && (
-        <>
-          <polygon points="80,90 200,140 200,70 80,20" fill="url(#pared)" stroke="var(--line)" />
-          <polygon points="80,20 200,70 120,100 0,50" fill="url(#techo)" opacity="0.85" />
-          <Ventanas x={95} y={45} n={Math.ceil(ventanas / 2)} piso="arriba" />
-        </>
-      )}
-      <polygon points="40,140 160,190 160,120 40,70" fill="url(#pared)" stroke="var(--line)" />
-      <polygon points="160,120 280,70 280,140 160,190" fill="#f0f0fa" stroke="var(--line)" />
-      <Ventanas x={55} y={alto + 95} n={ventanas} piso="abajo" />
-      {banos >= 2 && (
-        <rect x="175" y={alto + 125} width="22" height="28" rx="4" fill="var(--anil-l)" stroke="var(--anil)" />
-      )}
-      <rect x="130" y={alto + 150} width="36" height="42" rx="6" fill="var(--anil-l)" stroke="var(--anil)" />
-      {mascotas && (
-        <circle cx="250" cy={alto + 165} r="7" fill="var(--sol)" stroke="var(--sol-d)" strokeWidth="2" />
-      )}
-    </g>
-  )
-}
+  const esBano = ventana.tipo === 'bano'
+  const tenue = ventana.tipo === 'apartamentoTenue'
+  const destacado = ventana.tipo === 'apartamento'
+  const fillVidrio = destacado ? H.vidrioSol : tenue ? H.paredMedio : H.vidrio
+  const strokeMarco = destacado ? H.anil : H.tinta
+  const anim: CSSProperties | undefined =
+    animar ?
+      {
+        animation: `${kf} 600ms ease-out ${ventana.indiceAnimacion * 80}ms both`,
+        opacity: tenue ? 0.5 : undefined,
+      }
+    : undefined
 
-function Edificio({
-  ventanas,
-  pisos,
-  banos,
-  mascotas,
-}: {
-  ventanas: number
-  pisos: number
-  banos: number
-  mascotas: boolean
-}) {
-  const h = 120
-  return (
-    <g transform="translate(70, 35)">
-      <polygon points="40,60 180,10 180,130 40,180" fill="url(#pared)" stroke="var(--line)" />
-      <polygon points="180,10 280,60 280,180 180,130" fill="#f0f0fa" stroke="var(--line)" />
-      {Array.from({ length: Math.min(pisos, 4) }).map((_, i) => (
-        <Ventanas key={i} x={200} y={40 + i * 32} n={Math.max(1, Math.ceil(ventanas / pisos))} piso={`p${i}`} />
-      ))}
-      <rect x="55" y={h - 20} width="50" height="55" rx="6" fill="var(--anil-l)" stroke="var(--anil)" />
-      {banos >= 2 && <rect x="120" y={h} width="20" height="24" rx="3" fill="var(--coral-l)" stroke="var(--coral-d)" />}
-      {mascotas && <circle cx="95" cy={h + 8} r="6" fill="var(--sol)" />}
-    </g>
-  )
-}
-
-function Ventanas({ x, y, n, piso }: { x: number; y: number; n: number; piso: string }) {
-  const cols = Math.min(4, n)
-  const items = []
-  for (let i = 0; i < n; i++) {
-    const col = i % cols
-    const fila = Math.floor(i / cols)
-    items.push(
-      <rect
-        key={`${piso}-${i}`}
-        x={x + col * 26}
-        y={y + fila * 22}
-        width="18"
-        height="14"
-        rx="2"
-        fill="var(--anil-l)"
-        stroke="var(--anil)"
-        strokeWidth="1.5"
-      />,
+  if (esBano) {
+    const [cx, cy] = ventana.points.split(' r')[0].split(',').map(Number)
+    const r = Number(ventana.points.split(' r')[1])
+    return (
+      <g className={clase} style={anim}>
+        <circle cx={cx} cy={cy} r={r} fill={H.vidrio} {...TRAZO} />
+      </g>
     )
   }
-  return <g>{items}</g>
+
+  return (
+    <g className={clase} style={anim}>
+      <polygon
+        points={ventana.points}
+        fill={fillVidrio}
+        stroke={strokeMarco}
+        strokeWidth={1.75}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </g>
+  )
 }

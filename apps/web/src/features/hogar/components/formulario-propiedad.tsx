@@ -223,7 +223,7 @@ export function FormularioPropiedad({
       <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start">
         <p className="text-[13px] font-semibold text-mut">Vista previa</p>
         <div className="rounded-card border border-line bg-white p-3">
-          <CasaIsometrica inmueble={datos.inmueble} />
+          <CasaIsometrica inmueble={datos.inmueble} metrosCuadrados={datos.metrosCuadrados} />
         </div>
         <div className="rounded-card border border-line bg-soft p-3 text-[13.5px]">
           <p>

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createElement } from 'react'
 import {
+  ALTO_NIVEL_CASA,
   H,
   VIEW_H,
   VIEW_W,
@@ -142,7 +143,7 @@ describe('planHogar', () => {
   it('ninguna ventana supera la altura del muro', () => {
     for (const niveles of [1, 2, 4]) {
       const plan = planHogar(inmueble({ tipo: 'casa', niveles, habitaciones: 3, banos: 2 }))
-      const altoTotal = niveles * 9
+      const altoTotal = niveles * ALTO_NIVEL_CASA
       for (const v of plan.ventanas) expect(v.cz).toBeLessThanOrEqual(altoTotal)
     }
   })

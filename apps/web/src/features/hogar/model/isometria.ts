@@ -36,6 +36,8 @@ export const TRAZO = {
 }
 
 export const VIEW_W = 320
+/** Alto de un nivel de casa en unidades del plano. */
+export const ALTO_NIVEL_CASA = 15
 export const VIEW_H = 240
 const MARGEN = 12
 
@@ -268,7 +270,7 @@ export function planHogar(inmueble: Inmueble, m2?: number | null): PlanHogar {
   const ventanasHab = Math.min(8, Math.max(1, inmueble.habitaciones))
   const ventanasBan = Math.min(6, Math.max(0, inmueble.banos))
   const escala = 1.35
-  const alturaCumbrera = 10
+  const alturaCumbrera = 13
   const poligonos: PoligonoPlan[] = []
   const ventanas: VentanaPlan[] = []
   const extras: ExtraPlan[] = []
@@ -289,7 +291,7 @@ export function planHogar(inmueble: Inmueble, m2?: number | null): PlanHogar {
     niveles = Math.min(4, Math.max(1, inmueble.niveles))
     W = anchoPorM2(m2)
     D = W * 0.7
-    altoTotal = niveles * 9
+    altoTotal = niveles * ALTO_NIVEL_CASA
   }
 
   const bloque: CajaPlan = { x: 0, y: 0, z: 0, ancho: W, fondo: D, alto: altoTotal, conTecho: !esApto }
@@ -373,15 +375,15 @@ export function planHogar(inmueble: Inmueble, m2?: number | null): PlanHogar {
       const posY = distribuir(n, D, D * 0.1)
       const pz = altoNivel * (nivel + 0.52)
       posY.forEach((py, vi) => {
-        const ptsV = ventanaEnCara(bloque, escala, 'derecha', py, pz, 3.2, altoNivel * 0.32)
+        const ptsV = ventanaEnCara(bloque, escala, 'derecha', py, pz, 5.5, altoNivel * 0.4)
         ventanas.push({
           id: `vh-${nivel}-${vi}`,
           cara: 'derecha',
           cx: W,
           cy: py,
           cz: pz,
-          ancho: 3.2,
-          alto: altoNivel * 0.32,
+          ancho: 5.5,
+          alto: altoNivel * 0.4,
           tipo: 'habitacion',
           cajaIndex: 0,
           indiceAnimacion: anim++,
@@ -410,7 +412,7 @@ export function planHogar(inmueble: Inmueble, m2?: number | null): PlanHogar {
       })
     })
 
-    puertaPoints = ventanaEnCara(bloque, escala, 'izquierda', W * 0.62, altoNivel * 0.44, 5, altoNivel * 0.55)
+    puertaPoints = ventanaEnCara(bloque, escala, 'izquierda', W * 0.62, altoNivel * 0.36, 7, altoNivel * 0.66)
 
     const techo = prismaTecho(W, D, altoTotal, alturaCumbrera, escala)
     poligonos.push({ points: techo.faldonTrasero, fill: H.techoSombra, trazo: true, capa: 20 })

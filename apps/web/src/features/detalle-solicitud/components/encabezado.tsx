@@ -6,7 +6,7 @@ import { IconoAtras } from '@/features/panel-shell/components/iconos'
 import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
 import { EstadoChip } from '@/features/panel-shell/components/ui'
 import { BotonWhatsApp } from '@/features/whatsapp/components/boton-whatsapp'
-import { clienteVista } from '@/shared/lib/solicitud-vista'
+import { clienteDe, useMapaClientes } from '@/features/panel-shell/hooks/use-clientes'
 
 export function Encabezado({
   s,
@@ -17,7 +17,8 @@ export function Encabezado({
   proveedor: string | null
   whatsappPrincipal: boolean
 }) {
-  const cliente = clienteVista(s)
+  const mapa = useMapaClientes()
+  const cliente = clienteDe(mapa, s.clienteId) ?? { nombre: 'Cliente', telefono: '' }
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-white px-4 py-3 lg:px-5">
       <Link

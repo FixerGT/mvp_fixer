@@ -1,8 +1,15 @@
-import type { MunicipioId, Solicitud } from '@fixer/domain'
+import type { MunicipioId, ServicioCatalogo, Solicitud } from '@fixer/domain'
 
-/** Datos de contacto que el mock rellena al leer; fallback para pantallas en transición. */
+/** Datos de contacto legacy en solicitud (solo si aún existen en datos viejos). */
 export function clienteVista(s: Solicitud): { nombre: string; telefono: string } {
   return s.cliente ?? { nombre: 'Cliente', telefono: '' }
+}
+
+export function servicioBaseId(s: Solicitud, catalogo: readonly ServicioCatalogo[]): string {
+  const mapa = new Map(catalogo.map((sv) => [sv.id, sv]))
+  return (
+    s.items.find((i) => mapa.get(i.servicioId)?.tipo === 'base')?.servicioId ?? s.servicioId ?? ''
+  )
 }
 
 export function municipioSolicitud(s: Solicitud): MunicipioId {

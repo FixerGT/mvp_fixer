@@ -5,11 +5,12 @@ import { buscar, type FiltrosBusqueda } from './buscar'
 const solicitud = {
   id: 's1',
   codigo: 'FX-0001',
-  cliente: { nombre: 'María López', telefono: '55550001' },
-  direccion: 'Zona 10',
+  clienteId: 'c1',
   estado: 'solicitada',
   fecha: '2026-11-28',
 } as Solicitud
+
+const clientes = [{ id: 'c1', nombre: 'María López', telefono: '55550001', correo: null, contrasenaHash: '' }]
 
 const filtrosBase = (texto: string): FiltrosBusqueda => ({
   texto,
@@ -23,6 +24,7 @@ describe('buscar', () => {
   it('ignora acentos y mayúsculas', () => {
     const r = buscar(filtrosBase('maria'), {
       solicitudes: [solicitud],
+      clientes,
       proveedores: [],
       postulaciones: [],
       paginas: [],
@@ -36,6 +38,7 @@ describe('buscar', () => {
       { ...filtrosBase('FX'), tipos: new Set(['solicitud']), estados: new Set(), rango: 'hoy', hoy: '2026-11-28' },
       {
         solicitudes: [solicitud, { ...solicitud, id: 's2', codigo: 'FX-0002', fecha: '2026-10-01' }],
+        clientes,
         proveedores: [],
         postulaciones: [],
         paginas: [],

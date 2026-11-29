@@ -18,7 +18,20 @@ export const ESTADOS_ACTIVOS: readonly Estado[] = ESTADOS.filter(
 )
 
 /** Estados en los que la solicitud espera algo del equipo (o un seguimiento al cliente). */
-const ESPERAN_AL_EQUIPO: readonly Estado[] = ['solicitada', 'cotizada', 'confirmada', 'finalizada']
+const ESPERAN_AL_EQUIPO: readonly Estado[] = [
+  'solicitada',
+  'cotizada',
+  'confirmada',
+  'finalizada',
+  'en_disputa',
+]
+
+/** Llegada marcada con poca confianza: conviene revisar antes de que cierre. */
+export function requiereAtencionVerificacion(s: Solicitud): boolean {
+  const l = s.verificacion?.llegada
+  if (!l || l.confianza !== 'baja') return false
+  return s.estado !== 'cerrada' && s.estado !== 'cancelada'
+}
 
 export const FILTROS: readonly Filtro[] = ['activas', 'todas', ...ESTADOS]
 
@@ -66,6 +79,7 @@ export type NivelEspera = 'normal' | 'atencion' | 'urgente'
  * 4 h sin cambios llama la atención; 24 h ya es urgente.
  */
 export function nivelEspera(s: Solicitud, ahora: Date): NivelEspera {
+  if (requiereAtencionVerificacion(s)) return 'atencion'
   if (!ESPERAN_AL_EQUIPO.includes(s.estado)) return 'normal'
   const horas = (ahora.getTime() - Date.parse(s.actualizadaEn)) / 3_600_000
   if (horas >= 24) return 'urgente'

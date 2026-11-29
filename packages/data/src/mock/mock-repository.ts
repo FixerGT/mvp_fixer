@@ -23,7 +23,6 @@ import {
   requiereBitacoraDireccion,
   vistaHogar,
   iniciarSesionProveedorSchema,
-  solicitudConVistaLegacy,
   type AccionInput,
   type Actor,
   type Cliente,
@@ -143,12 +142,6 @@ export class MockRepository implements FixerRepository {
     return this.reloj()
   }
 
-  private vistaSolicitud(s: Solicitud, e: EstadoDemo): Solicitud {
-    const cliente = (e.clientes ?? []).find((c) => c.id === s.clienteId)
-    const hogar = (e.hogares ?? []).find((h) => h.id === s.hogarId)
-    return solicitudConVistaLegacy(s, { cliente, hogar, servicios: e.servicios })
-  }
-
   private aplicarVencimientosPerezosos(e: EstadoDemo): EstadoDemo {
     const ahora = this.ahora()
     const ids = pendientesDeVencer(e.solicitudes, ahora).map((s) => s.id)
@@ -257,36 +250,39 @@ export class MockRepository implements FixerRepository {
       bitacora: [...e.bitacora, this.evento(evento)],
       idempotencia: { ...e.idempotencia, [p.data.idempotencyKey]: solicitud.id },
     })
-    return { ok: true, valor: this.vistaSolicitud(solicitud, e) }
+    return { ok: true, valor: solicitud }
   }
 
   async obtenerSolicitud(id: string) {
     const e = this.estadoLectura()
     const s = e.solicitudes.find((x) => x.id === id)
-    return s ? this.vistaSolicitud(s, e) : null
+    return s ?? null
   }
 
   async obtenerPorToken(token: string) {
     const e = this.estadoLectura()
     const s = e.solicitudes.find((x) => x.token === token)
-    return s ? this.vistaSolicitud(s, e) : null
+    return s ?? null
   }
 
   async listarSolicitudes(filtro: FiltroSolicitudes = {}) {
     const texto = filtro.texto?.trim().toLowerCase()
-    const clientes = this.leer().clientes ?? []
+    const crudo = this.leer()
+    const clientes = crudo.clientes ?? []
+    const hogares = crudo.hogares ?? []
     const e = this.estadoLectura()
     return e.solicitudes
       .filter((s) => !filtro.estados?.length || filtro.estados.includes(s.estado))
       .filter((s) => {
         if (!texto) return true
         const cli = clientes.find((c) => c.id === s.clienteId)
-        return [s.codigo, cli?.nombre, cli?.telefono, s.hogarSnapshot.municipioId]
+        const hogar = hogares.find((h) => h.id === s.hogarId)
+        const dir = hogar?.privado.direccion ?? ''
+        return [s.codigo, cli?.nombre, cli?.telefono, dir, s.hogarSnapshot.municipioId]
           .join(' ')
           .toLowerCase()
           .includes(texto)
       })
-      .map((s) => this.vistaSolicitud(s, e))
       .sort((a, b) => a.creadaEn.localeCompare(b.creadaEn))
   }
 
@@ -317,7 +313,7 @@ export class MockRepository implements FixerRepository {
       bitacora: [...e.bitacora, this.evento(r.valor.evento)],
     })
     const e2 = this.leer()
-    return { ok: true, valor: this.vistaSolicitud(r.valor.solicitud, { ...e2, solicitudes: e.solicitudes.map((x) => (x.id === id ? r.valor.solicitud : x)) }) }
+    return { ok: true, valor: r.valor.solicitud }
   }
 
   // ---------- catálogos ----------
@@ -710,7 +706,6 @@ export class MockRepository implements FixerRepository {
     const e = this.estadoLectura()
     return e.solicitudes
       .filter((s) => s.clienteId === clienteId)
-      .map((s) => this.vistaSolicitud(s, e))
       .sort((a, b) => b.creadaEn.localeCompare(a.creadaEn))
   }
 

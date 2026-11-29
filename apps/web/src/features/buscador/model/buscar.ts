@@ -1,4 +1,11 @@
-import { ETIQUETA_ESTADO, type Estado, type Postulacion, type Proveedor, type Solicitud } from '@fixer/domain'
+import {
+  ETIQUETA_ESTADO,
+  type Cliente,
+  type Estado,
+  type Postulacion,
+  type Proveedor,
+  type Solicitud,
+} from '@fixer/domain'
 
 function normalizarBusqueda(texto: string): string {
   const t = texto.trim()
@@ -77,6 +84,7 @@ export function buscar(
   filtros: FiltrosBusqueda,
   datos: {
     solicitudes: readonly Solicitud[]
+    clientes: readonly Cliente[]
     proveedores: readonly Proveedor[]
     postulaciones: readonly Postulacion[]
     paginas: readonly PaginaPanel[]
@@ -90,21 +98,20 @@ export function buscar(
     for (const s of datos.solicitudes) {
       if (estados.size && !estados.has(s.estado)) continue
       if (!cumpleRango(s.fecha, rango, hoy)) continue
-      const cliente = s.cliente ?? { nombre: 'Cliente', telefono: '' }
-      const direccion = s.direccion ?? ''
-      const blob = [s.codigo, cliente.nombre, cliente.telefono, direccion, ETIQUETA_ESTADO[s.estado]].join(' ')
+      const cliente =
+        datos.clientes.find((c) => c.id === s.clienteId) ?? ({ nombre: 'Cliente', telefono: '' } as Cliente)
+      const blob = [s.codigo, cliente.nombre, cliente.telefono, ETIQUETA_ESTADO[s.estado]].join(' ')
       if (!coincide(blob, texto)) continue
       const puntaje = Math.max(
         puntajeTexto(s.codigo, texto),
         puntajeTexto(cliente.nombre, texto),
         puntajeTexto(cliente.telefono, texto),
-        puntajeTexto(direccion, texto),
       )
       resultados.push({
         id: `sol-${s.id}`,
         tipo: 'solicitud',
         titulo: `${s.codigo} · ${cliente.nombre}`,
-        subtitulo: direccion,
+        subtitulo: ETIQUETA_ESTADO[s.estado],
         href: `/panel/solicitud/${s.id}`,
         estado: s.estado,
         fecha: s.fecha,

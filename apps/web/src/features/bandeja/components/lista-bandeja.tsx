@@ -7,7 +7,9 @@ import { IconoBuscar, IconoReloj } from '@/features/panel-shell/components/icono
 import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
 import { EstadoChip, FilaConScroll } from '@/features/panel-shell/components/ui'
 import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
+import { clienteDe, useMapaClientes } from '@/features/panel-shell/hooks/use-clientes'
 import { nombreServicio, useServicios } from '@/features/panel-shell/hooks/use-panel'
+import { servicioBaseId } from '@/shared/lib/solicitud-vista'
 import { useConsulta } from '@/shared/lib/repositorio'
 import { Vacio } from '@/shared/ui/vacio'
 import {
@@ -52,6 +54,7 @@ export function ListaBandeja({
     r.listarSolicitudes({ texto: busqueda || undefined }),
   )
   const servicios = useServicios()
+  const mapaClientes = useMapaClientes()
   const ahora = useAhora()
   const hoy = hoyEnGuatemala(ahora)
   const idBusqueda = useId()
@@ -165,7 +168,8 @@ export function ListaBandeja({
               key={s.id}
               s={s}
               actual={s.id === seleccionada}
-              servicio={nombreServicio(s.servicioId ?? '', servicios)}
+              nombre={clienteDe(mapaClientes, s.clienteId)?.nombre ?? 'Cliente'}
+              servicio={nombreServicio(servicioBaseId(s, servicios), servicios)}
               espera={haceCuanto(s.actualizadaEn, ahora)}
               nivel={nivelEspera(s, ahora)}
             />
@@ -185,12 +189,14 @@ const COLOR_ESPERA: Record<NivelEspera, string> = {
 function FilaSolicitud({
   s,
   actual,
+  nombre,
   servicio,
   espera,
   nivel,
 }: {
   s: Solicitud
   actual: boolean
+  nombre: string
   servicio: string
   espera: string
   nivel: NivelEspera
@@ -212,7 +218,7 @@ function FilaSolicitud({
           />
         )}
         <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate font-semibold">{s.cliente?.nombre ?? 'Cliente'}</span>
+          <span className="truncate font-semibold">{nombre}</span>
           <span
             className={`inline-flex shrink-0 items-center gap-1 text-[12px] tabular-nums ${COLOR_ESPERA[nivel]}`}
           >

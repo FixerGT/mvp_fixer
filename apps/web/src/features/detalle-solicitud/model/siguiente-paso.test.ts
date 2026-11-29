@@ -1,6 +1,6 @@
 import { FIXO_CONFIG, type Solicitud } from '@fixer/domain'
 import { describe, expect, it } from 'vitest'
-import { describirPaso, siguientePaso } from './siguiente-paso'
+import { siguientePaso } from './siguiente-paso'
 
 const cot = { version: 1, montoCentavos: 30_000, detalle: 'x', vigente: true, aceptadaEn: null }
 const comp = (estado: string) => ({ nombreArchivo: 'b.jpg', estado })
@@ -33,13 +33,14 @@ describe('siguiente paso', () => {
     expect(paso(sol({ estado: 'en_curso' }))).toBe('whatsapp')
   })
 
-  it('en finalizada puede registrar llamada o dar seguimiento', () => {
+  it('en finalizada el cliente confirma; el equipo da seguimiento', () => {
     const fin = { estado: 'finalizada' as const, comprobantes: [comp('verificado')] as never }
-    expect(['registrar_llamada', 'whatsapp']).toContain(paso(sol(fin)))
-    const noContesta = sol({ ...fin, llamadaCierre: { resultado: 'no_contesta' } as never })
-    expect(describirPaso('registrar_llamada', noContesta)).toMatch(/no contestó/)
-    expect(['registrar_llamada', 'whatsapp']).toContain(
-      paso(sol({ ...fin, llamadaCierre: { resultado: 'conforme' } as never })),
+    expect(paso(sol(fin))).toBe('whatsapp')
+  })
+
+  it('en disputa toca resolver', () => {
+    expect(paso(sol({ estado: 'en_disputa', disputa: { abiertaPor: { tipo: 'cliente', id: 'c', nombre: 'Ana' }, en: '', motivo: 'no_llego', detalle: 'x', resolucion: null } as never }))).toBe(
+      'resolver_disputa',
     )
   })
 

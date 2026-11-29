@@ -5,9 +5,7 @@ import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
 import { guardarSesion } from '@/features/acceso/hooks/use-sesion'
 import { ETIQUETA_ROL } from '../model/actor'
-import { ReiniciarDemo } from './reiniciar-demo'
-
-/** Menú de usuario: rol, modo demo y cierre de sesión. */
+/** Menú de usuario: rol y cierre de sesión. */
 export function MenuUsuario({
   actor,
   usuarios,
@@ -96,9 +94,6 @@ export function MenuUsuario({
               ))}
           </select>
         </label>
-        <div className="mt-3 border-t border-line pt-3">
-          <ReiniciarDemo />
-        </div>
         <Link
           role="menuitem"
           href="/ingresar"

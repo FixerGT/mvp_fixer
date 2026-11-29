@@ -98,8 +98,18 @@ export function Proveedores() {
                     aria-current={actual ? 'true' : undefined}
                     className={`block w-full px-4 py-3 text-left hover:bg-soft ${actual ? 'bg-sol-l' : ''}`}
                   >
-                    <span className={`block font-semibold ${p.activo ? 'text-ink' : 'text-mut'}`}>
-                      {p.nombre}
+                    <span className="flex items-center gap-2">
+                      {p.foto && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={p.foto}
+                          alt=""
+                          className="size-8 rounded-full object-cover"
+                        />
+                      )}
+                      <span className={`block font-semibold ${p.activo ? 'text-ink' : 'text-mut'}`}>
+                        {p.nombre}
+                      </span>
                     </span>
                     <span className="text-[12.5px] text-mut tabular-nums">
                       {formatoTelefono(p.telefono)}
@@ -184,9 +194,24 @@ function DetalleProveedor({
   return (
     <div className="flex-1 space-y-4 overflow-y-auto p-4 lg:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="font-ui text-[18px] font-semibold text-ink">{p.nombre}</h2>
-          <p className="mt-0.5 text-[13px] text-mut tabular-nums">{formatoTelefono(p.telefono)}</p>
+        <div className="flex items-start gap-3">
+          {p.foto && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={p.foto} alt="" className="size-14 rounded-full object-cover" />
+          )}
+          <div>
+            <h2 className="font-ui text-[18px] font-semibold text-ink">{p.nombre}</h2>
+            <p className="mt-0.5 text-[13px] text-mut tabular-nums">{formatoTelefono(p.telefono)}</p>
+            {p.identidadVerificadaEn && (
+              <p className="mt-1 text-[12.5px] font-semibold text-ok">Identidad verificada</p>
+            )}
+            {p.reclamosPerdidos > 0 && (
+              <p className="mt-0.5 text-[12.5px] text-coral-d">
+                {p.reclamosPerdidos} reclamo{p.reclamosPerdidos === 1 ? '' : 's'} perdido
+                {p.reclamosPerdidos === 1 ? '' : 's'}
+              </p>
+            )}
+          </div>
         </div>
         <span
           className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${p.activo ? 'bg-ok-l text-ok' : 'bg-soft text-mut'}`}

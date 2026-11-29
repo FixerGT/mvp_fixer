@@ -53,22 +53,25 @@ export function PaletaComandos({ abierta, cerrar }: { abierta: boolean; cerrar: 
   const [indice, setIndice] = useState(0)
 
   const solicitudes = useConsulta('buscador:solicitudes', (r) => r.listarSolicitudes())
+  const clientes = useConsulta('buscador:clientes', (r) => r.buscarClientes())
   const proveedores = useConsulta('buscador:proveedores', (r) => r.listarProveedores())
   const postulaciones = useConsulta('buscador:postulaciones', (r) => r.listarPostulaciones())
 
   const resultados = useMemo(() => {
-    if (!solicitudes || !proveedores || postulaciones === undefined) return []
+    if (!solicitudes || clientes === undefined || !proveedores || postulaciones === undefined)
+      return []
     return buscar(
       { texto, tipos, estados, rango, hoy },
       {
         solicitudes,
+        clientes,
         proveedores,
         postulaciones,
         paginas: PAGINAS_PANEL,
         ayuda: PREGUNTAS_FAQ,
       },
     )
-  }, [texto, tipos, estados, rango, hoy, solicitudes, proveedores, postulaciones])
+  }, [texto, tipos, estados, rango, hoy, solicitudes, clientes, proveedores, postulaciones])
 
   const agrupados = useMemo(() => agrupar(resultados), [resultados])
   const indiceActivo = resultados.length ? Math.min(indice, resultados.length - 1) : 0

@@ -3,10 +3,15 @@ import { comprobanteActual, type Estado, type Postulacion, type Solicitud } from
 /** La solicitud espera algo concreto del equipo (cotizar, revisar pago, etc.). */
 export function solicitudRequiereAccion(s: Solicitud): boolean {
   if (s.estado === 'solicitada') return true
+  if (s.estado === 'en_disputa') return true
   const c = comprobanteActual(s)
   if (c?.estado === 'en_revision') return true
   if (s.estado === 'finalizada') return true
   return false
+}
+
+export function contarReclamos(solicitudes: readonly Solicitud[]): number {
+  return solicitudes.filter((s) => s.estado === 'en_disputa').length
 }
 
 export function contarSolicitudesRequierenAccion(solicitudes: readonly Solicitud[]): number {

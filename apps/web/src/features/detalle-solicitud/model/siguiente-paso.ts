@@ -11,6 +11,7 @@ export type Paso =
   | 'cotizar'
   | 'verificar_comprobante'
   | 'asignar'
+  | 'resolver_disputa'
   | 'registrar_llamada'
   /** Lo siguiente depende del cliente: escribirle por WhatsApp. */
   | 'whatsapp'
@@ -18,10 +19,10 @@ export type Paso =
 export function siguientePaso(s: Solicitud, actor: TipoActor, config: FixoConfig): Paso | null {
   if (s.estado === 'cerrada' || s.estado === 'cancelada') return null
   const ok = (t: Parameters<typeof puede>[1]) => puede(s, t, actor, config).ok
+  if (s.estado === 'en_disputa' && ok('resolver_disputa')) return 'resolver_disputa'
   if (ok('verificar_comprobante')) return 'verificar_comprobante'
   if (s.estado === 'solicitada' && ok('cotizar')) return 'cotizar'
   if (s.estado === 'confirmada' && ok('asignar')) return 'asignar'
-  if (s.estado === 'finalizada' && ok('registrar_llamada')) return 'registrar_llamada'
   return 'whatsapp'
 }
 
@@ -30,6 +31,7 @@ export const SECCION_DEL_PASO: Partial<Record<Paso, string>> = {
   cotizar: 'cotizacion',
   verificar_comprobante: 'pago',
   asignar: 'asignacion',
+  resolver_disputa: 'reclamo',
   registrar_llamada: 'cierre',
 }
 
@@ -46,6 +48,8 @@ export function describirPaso(paso: Paso | null, s: Solicitud): string {
       return 'Revisa el comprobante de pago: verifícalo o recházalo con motivo.'
     case 'asignar':
       return 'Asigna a una persona disponible para la fecha y turno.'
+    case 'resolver_disputa':
+      return 'Revisa la verificación y decide el reclamo.'
     case 'registrar_llamada':
       return s.llamadaCierre?.resultado === 'no_contesta'
         ? 'El cliente no contestó. Vuelve a llamar y registra el resultado.'

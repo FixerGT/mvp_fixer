@@ -16,13 +16,25 @@ export function Nav() {
         </Link>
         <ul className="flex items-center text-[14px] whitespace-nowrap min-[400px]:text-[15px] md:text-base">
           {NAV.map((n) => (
-            <li key={n.href} className={n.href === '#oficios' ? 'hidden lg:block' : undefined}>
-              <a
-                href={n.href}
-                className="block rounded-full px-2 py-2.5 font-semibold text-ink/80 transition-colors hover:bg-anil-l hover:text-anil md:px-4"
-              >
-                {n.texto}
-              </a>
+            <li
+              key={n.href}
+              className={n.href === '#oficios' || n.href === '/trabaja' ? 'hidden lg:block' : undefined}
+            >
+              {'interno' in n && n.interno ? (
+                <Link
+                  href={n.href}
+                  className="block rounded-full px-2 py-2.5 font-semibold text-ink/80 transition-colors hover:bg-anil-l hover:text-anil md:px-4"
+                >
+                  {n.texto}
+                </Link>
+              ) : (
+                <a
+                  href={n.href}
+                  className="block rounded-full px-2 py-2.5 font-semibold text-ink/80 transition-colors hover:bg-anil-l hover:text-anil md:px-4"
+                >
+                  {n.texto}
+                </a>
+              )}
             </li>
           ))}
         </ul>

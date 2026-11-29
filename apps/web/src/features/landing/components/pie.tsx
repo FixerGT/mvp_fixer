@@ -33,6 +33,11 @@ export function Pie() {
             </a>
           </li>
           <li>
+            <Link href={ENLACES.trabaja} className="rounded text-ink hover:text-anil">
+              Trabaja con Fixer
+            </Link>
+          </li>
+          <li>
             <Link href={ENLACES.terminos} className="rounded text-ink hover:text-anil">
               {PIE.terminos}
             </Link>

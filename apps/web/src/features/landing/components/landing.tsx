@@ -13,6 +13,7 @@ import { Nav } from './nav'
 import { Oficios } from './oficios'
 import { Pie } from './pie'
 import { Preguntas } from './preguntas'
+import { QueEsFixer } from './que-es-fixer'
 
 /** Landing de Fixer. Las secciones animadas son componentes cliente; el resto, de servidor. */
 export function Landing() {
@@ -34,6 +35,7 @@ export function Landing() {
           <Equipo />
           <Confianza />
           <Oficios />
+          <QueEsFixer />
           <Preguntas />
           <CtaFinal />
         </main>

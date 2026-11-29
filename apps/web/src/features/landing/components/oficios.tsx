@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
+import Link from 'next/link'
 import { OFICIOS } from '@fixer/domain'
-import { DESCRIPCION_OFICIO, ENLACES, OFICIOS_TEXTO, BOTONES } from '../content/textos'
+import { DESCRIPCION_OFICIO, ENLACES, OFICIOS_TEXTO } from '../content/textos'
 import { IconoOficio } from './ilustraciones/iconos-oficio'
 import { Inclinacion3D } from './inclinacion-3d'
 
@@ -69,15 +70,12 @@ export function Oficios() {
                 <IconoOficio oficio="otro" className="oficio-capa h-12 w-12 text-anil/70 md:h-14 md:w-14" />
                 <div className="oficio-capa" style={{ '--z': '24px' } as CSSProperties}>
                   <h3 className="text-2xl text-ink md:text-[1.75rem]">{OFICIOS_TEXTO.otro}</h3>
-                  <a
-                    href={ENLACES.oportunidades}
-                    target="_blank"
-                    rel="noopener"
+                  <Link
+                    href={ENLACES.trabaja}
                     className="mt-1 inline-block rounded font-bold text-anil underline decoration-anil/30 decoration-2 underline-offset-4 hover:decoration-anil"
                   >
                     {OFICIOS_TEXTO.otroEnlace}
-                    <span className="sr-only"> {BOTONES.otraPestana}</span>
-                  </a>
+                  </Link>
                 </div>
               </article>
             </li>

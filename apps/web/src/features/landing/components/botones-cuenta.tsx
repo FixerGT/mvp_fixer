@@ -16,24 +16,14 @@ function clase(estilo: Estilo, extra = '') {
   return estilo === 'contorno-claro' ? `${CONTORNO_CLARO} ${extra}` : claseBoton(estilo, extra)
 }
 
-function IconoExterno() {
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 3h4v4M13 3 7 9M11 9.5V13H3V5h3.5" />
-    </svg>
-  )
-}
-
-/** "Crear cuenta": el cliente va a /solicitar; quien ofrece su oficio, a fixer.gt/oportunidades. */
+/** "Crear cuenta": el cliente va a /solicitar; quien ofrece su oficio, a /trabaja. */
 export function CrearCuenta({ estilo, className }: { estilo: Estilo; className?: string }) {
   const { rol } = useLanding()
   if (rol === 'oficio') {
     return (
-      <a href={ENLACES.oportunidades} target="_blank" rel="noopener" className={clase(estilo, className)}>
+      <Link href={ENLACES.trabaja} className={clase(estilo, className)}>
         {BOTONES.crearCuenta}
-        <IconoExterno />
-        <span className="sr-only">{BOTONES.otraPestana}</span>
-      </a>
+      </Link>
     )
   }
   return (

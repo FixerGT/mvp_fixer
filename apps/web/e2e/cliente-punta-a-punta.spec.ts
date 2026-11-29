@@ -40,7 +40,6 @@ test('flujo cliente → equipo → proveedor → confirmación', async ({ page, 
   await context.grantPermissions(['geolocation'])
   await entrarProveedor(page, '55550101')
   await page.getByRole('link', { name: /Zona|servicio/i }).first().click().catch(() => {})
-  const codigo = await page.locator('input[type="text"]').first()
   await page.setInputFiles('input[type="file"]', fotoFalsa())
   await page.getByRole('button', { name: /Llegué/i }).click().catch(() => {})
   expect(await page.title()).toBeTruthy()

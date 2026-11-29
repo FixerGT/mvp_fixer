@@ -4,7 +4,7 @@ import { ETIQUETA_ESTADO, hoyEnGuatemala, nombreMunicipio, turno, type Solicitud
 import Link from 'next/link'
 import { useId, useState } from 'react'
 import { IconoBuscar, IconoReloj } from '@/features/panel-shell/components/iconos'
-import { EstadoChip } from '@/features/panel-shell/components/ui'
+import { EstadoChip, FilaConScroll } from '@/features/panel-shell/components/ui'
 import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
 import { nombreServicio, useServicios } from '@/features/panel-shell/hooks/use-panel'
 import { useConsulta } from '@/shared/lib/repositorio'
@@ -92,11 +92,7 @@ export function ListaBandeja({
             className="h-9 w-full rounded-full border border-line bg-soft pr-3 pl-9 text-[13.5px] placeholder:text-mut focus-visible:bg-white"
           />
         </div>
-        <div
-          role="group"
-          aria-label="Filtrar por estado"
-          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]"
-        >
+        <FilaConScroll role="group" aria-label="Filtrar por estado">
           {FILTROS.map((f) => {
             const activo = filtro === f
             return (
@@ -105,7 +101,7 @@ export function ListaBandeja({
                 type="button"
                 aria-pressed={activo}
                 onClick={() => setFiltro(f)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] font-semibold ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold ${
                   activo ? 'bg-anil text-white' : 'bg-soft text-mut hover:text-ink'
                 }`}
               >
@@ -118,15 +114,15 @@ export function ListaBandeja({
               </button>
             )
           })}
-        </div>
-        <div role="group" aria-label="Filtrar por fecha de servicio" className="-mx-4 flex flex-wrap gap-1.5 px-4">
+        </FilaConScroll>
+        <FilaConScroll role="group" aria-label="Filtrar por fecha de servicio">
           {(['hoy', '7d', '30d'] as const).map((f) => (
             <button
               key={f}
               type="button"
               aria-pressed={fecha === f}
               onClick={() => setFecha(fecha === f ? 'cualquiera' : f)}
-              className={`inline-flex min-h-9 items-center rounded-full px-2.5 text-[12px] font-semibold ${
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-[12px] font-semibold ${
                 fecha === f ? 'bg-ink text-white' : 'bg-soft text-mut hover:text-ink'
               }`}
             >
@@ -137,13 +133,13 @@ export function ListaBandeja({
             <button
               type="button"
               onClick={() => setFecha('cualquiera')}
-              className="inline-flex min-h-9 items-center gap-1 rounded-full bg-anil-l px-2.5 text-[12px] font-semibold text-anil-d"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-anil-l px-3 text-[12px] font-semibold text-anil-d"
             >
               Fecha: {ETIQUETA_FECHA[fecha]}
               <span aria-hidden>×</span>
             </button>
           )}
-        </div>
+        </FilaConScroll>
       </div>
 
       <p className="sr-only" aria-live="polite">

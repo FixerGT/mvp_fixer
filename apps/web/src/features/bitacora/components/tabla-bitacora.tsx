@@ -101,8 +101,8 @@ export function TablaBitacora() {
       </p>
 
       {visibles && (
-        <div className="mt-2 rounded-card border border-line bg-white">
-          <table className="w-full border-collapse text-left">
+        <div className="mt-2 rounded-card border border-line bg-white max-md:border-0 max-md:bg-transparent">
+          <table className="w-full border-collapse text-left max-md:block">
             <caption className="sr-only">Registros de la bitácora, el más reciente primero</caption>
             <thead className="border-b border-line text-[12px] text-mut max-md:sr-only">
               <tr>
@@ -120,11 +120,11 @@ export function TablaBitacora() {
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block max-md:space-y-3 max-md:px-1 max-md:py-1">
               {visibles.map((ev) => (
                 <tr
                   key={ev.id}
-                  className="border-b border-line align-top last:border-0 max-md:block max-md:px-4 max-md:py-3"
+                  className="border-b border-line align-top last:border-0 max-md:block max-md:rounded-card max-md:border max-md:border-line max-md:bg-white max-md:p-4 max-md:shadow-sm"
                 >
                   <td className="px-4 py-2.5 whitespace-nowrap text-mut tabular-nums max-md:inline max-md:p-0 max-md:text-[12.5px]">
                     <time dateTime={ev.en}>{formatoFechaHora(ev.en)}</time>

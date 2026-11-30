@@ -1,12 +1,9 @@
 # Estado de Fixer — 29 nov 2026
 
 Informe para retomar el trabajo a mano. Hora de Guatemala (UTC−6).  
-Worktree: `/workspace/panel-control/worktrees/fixer-flujos`  
-Rama: `feat/flujos-reales` @ `e64be6e` (`test(e2e): flujos reales`)  
-Base: `feat/crm-layout-l` @ `b8ab897`  
-24 commits en la rama. Sin push ni deploy.
+Rama: `feat/e2e-verde` (fase 1C), sobre `feat/producto-real` @ `c315d0f` (integración 1A + 1B: acceso por código y llegada con QR). Sin merge ni deploy.
 
-La sesión de Cursor que endurecía los e2e del bloque G se detuvo a las **11:56**. El log `agentes-logs/cursor-ronda4.*` es de otra rama (`fixer-crm`, 28 nov) y no corresponde a este worktree. Hay cambios **sin commitear**: no se tocáron, no se descartaron.
+Fase 1 cerrada: los e2e están en verde en Chromium 1440 y Pixel 7 390, incluidos los 4 flujos largos. No quedan cambios sin commitear.
 
 ---
 
@@ -60,7 +57,7 @@ E2e de acceso separado y de estado (landing + cuentas) **pasan** en la última c
 | C1 contrato | `506b7b1` `feat(data): contrato para hogares, verificación y proveedores` |
 | C2 mock + vencimiento perezoso | `1b20658` `feat(data): mock con verificación y vencimiento perezoso` |
 
-Semilla en `fixer-demo-v3`. Reloj inyectable en el mock; el cable e2e (`__FIXER_RELOJ`) está **sin commitear**.
+Semilla en `fixer-demo-v3`. Reloj inyectable en el mock (`__FIXER_RELOJ` en `repositorio.ts`), usado por los e2e.
 
 ### D · Web cliente — **hecho** (D1 sin commit propio)
 
@@ -73,7 +70,7 @@ Semilla en `fixer-demo-v3`. Reloj inyectable en el mock; el cable e2e (`__FIXER_
 | chore isométrica sin m² | Hecho | `f4b7c0f` |
 
 Rutas viejas `/mi-hogar/propiedad/*` redirigen a `/mi-hogar/casas/*`.  
-Sin commitear: `detalle-seguimiento.tsx` también muestra «¿Todo bien?» / reclamo si `puede('abrir_disputa')`, no solo si `puede('confirmar_servicio')`.
+`detalle-seguimiento.tsx` también muestra «¿Todo bien?» / reclamo si `puede('abrir_disputa')`, no solo si `puede('confirmar_servicio')`.
 
 ### E · Web proveedor — **hecho**
 
@@ -85,84 +82,50 @@ Sin commitear: `detalle-seguimiento.tsx` también muestra «¿Todo bien?» / rec
 
 El código mock de 6 dígitos **solo se muestra** si `NEXT_PUBLIC_FIXER_MOCK=1`. `pnpm dev` no lo exporta hoy (sí el e2e).
 
-### F · CRM y landing — **casi hecho**
+### F · CRM y landing — **hecho**
 
 | Paso | Estado | Commit |
 |---|---|---|
-| F1 verificación y reclamos en el panel | Hecho, con restos | `20f0c68` |
-| F2 landing de 6 secciones | Hecho en código usado; no se borraron 2 archivos | `e923a3f` |
+| F1 verificación y reclamos en el panel | Hecho | `20f0c68` |
+| F2 landing de 6 secciones | Hecho | `e923a3f` |
 
-Restos de F1: `AvisoDemo` sigue en la barra del panel y en el diálogo Ingresar de la landing (el plan lo dejaba solo en `/proveedor/entrar`). `reiniciar-demo.tsx` quedó muerto; en Ajustes ya está «Borrar datos de prueba».  
-Restos de F2: `equipo.tsx` y `que-es-fixer.tsx` siguen en HEAD; el working tree los borra (ya no los importa `landing.tsx`).
+Restos cerrados en 1C: `equipo.tsx` y `que-es-fixer.tsx` ya no existen; `AvisoDemo` («Datos de ejemplo») se quitó de la barra del panel y se borró el componente (el diálogo Ingresar ya no lo tenía). El único aviso de prueba que queda es «Modo de prueba» junto al código de 6 dígitos, y solo con `NEXT_PUBLIC_FIXER_MOCK=1`. Se borró `reiniciar-demo.tsx` (y su ícono): en Ajustes está «Borrar datos de prueba».
 
-### G · E2e Playwright — **a medias**
+### G · E2e Playwright — **hecho**
 
-| Paso | Estado | Commit |
-|---|---|---|
-| G1 infra (config, `test:e2e`, utils, puerto 3455, Chromium 1440 + Pixel 7 390) | Hecho | `e2d1236` `test(e2e): Playwright` |
-| G2 specs de flujos reales | Esqueleto commiteado (el commit `e64be6e` solo borra 1 línea). El endurecimiento está sin commitear y los flujos largos **no pasan**. | `e64be6e` + working tree |
+| Paso | Estado |
+|---|---|
+| G1 infra (config, `test:e2e`, utils, puerto 3455, Chromium 1440 + Pixel 7 390) | Hecho. La ruta fija de Chromium solo se usa si existe (o con `FIXER_E2E_CHROME`); si no, el que instala Playwright. |
+| G2 flujos reales | Hecho en 1C (`feat/e2e-verde`). |
 
-Docs previos al código: `c46f19d`, `d3042bc`, `4d42275`.
+Cómo están armados los flujos largos (`e2e/flujo-helpers.ts`, `e2e/utils.ts`):
 
----
-
-## Cambios sin commitear
-
-`git status` / `git diff --stat` al momento del informe (nada staged):
-
-```
- M apps/web/e2e/cliente-punta-a-punta.spec.ts
- M apps/web/e2e/postulacion.spec.ts
- M apps/web/e2e/utils.ts
- M apps/web/e2e/ventana-auto.spec.ts
- M apps/web/e2e/verificacion-sin-cliente.spec.ts
- D apps/web/src/features/landing/components/equipo.tsx
- D apps/web/src/features/landing/components/que-es-fixer.tsx
- M apps/web/src/features/seguimiento/components/detalle-seguimiento.tsx
- M apps/web/src/shared/lib/repositorio.ts
-?? apps/web/e2e/flujo-helpers.ts          (247 líneas, helpers del flujo largo)
-```
-
-9 archivos tracked: **160 inserciones, 130 borrados**. Más el helper sin trackear.
-
-Qué es cada cambio:
-
-- **E2e:** helpers compartidos, reloj inyectable (`fijarReloj` + `repositorio.ts` lee `globalThis.__FIXER_RELOJ` para no congelar los timers de Playwright), selectores más robustos, `test.skip` solo por proyecto (móvil vs escritorio).
-- **App:** el seguimiento permite reclamar aunque el estado no sea «confirmar»; se borran dos componentes de landing que F2 ya no usa.
-
-No commitear a ciegas: los flujos largos todavía fallan.
+- **Reloj fijo que sobrevive a recargas.** `fijarReloj` usa `page.clock.setFixedTime` (cambia `Date` en todas las pantallas sin congelar temporizadores) y registra `__FIXER_RELOJ` con `addInitScript` para el mock. Línea de tiempo fija: solicitud el sáb 28 a las 10:00, día anterior dom 29, servicio lun 30 a las 9:00, salida a las 12:30 (mínimo 3 h), ventana vencida el mié 2. No dependen del día en que se corren.
+- **Una entrada por cuenta.** Con el reloj fijo, cada teléfono solo puede pedir 3 códigos; los helpers guardan la sesión de cada cuenta y la retoman en vez de pedir otro código.
+- **Fotos del momento.** Fixer rechaza fotos que no son de ahora; `subirFotosDelMomento` las crea en el navegador con la hora fijada.
+- **Alta sin contraseña** (teléfono → código → nombre → primera casa) y **casa verificada en el panel** antes de asignar.
+- **Llegada:** con código de 4 dígitos (escritorio y ventana de 24 h), con QR (móvil) y sin nadie en casa (reclamo). Para el QR, el contenido se arma con los datos del mock en el navegador del cliente y se comprueba que el dibujo en pantalla es exactamente ese QR; la cámara y `BarcodeDetector` del personal se simulan (Chromium de escritorio no trae lector de QR).
+- Casillas de privacidad por su nombre accesible real; tarjetas de opción (radio `sr-only`) se tocan por la tarjeta.
 
 ---
 
-## Checks (corridos el 29 nov ~12:08–12:10, **sin arreglar nada**, con los cambios sin commitear)
+## Checks (29 nov, rama `feat/e2e-verde`)
 
 | Comando | Resultado |
 |---|---|
-| `pnpm lint` | **Pasa.** 1 tarea, 10.8 s. Sin warnings. |
-| `pnpm typecheck` | **Pasa.** 4 paquetes, 4.1 s. |
-| `pnpm test` | **Pasa.** 200 tests en 37 archivos: domain 66 (8 archivos), data 31 (6), web 103 (23). 0 fallos. |
-| `pnpm build` | **Pasa.** 6.2 s. Rutas listadas abajo, sin error. |
-| `pnpm --filter web test:e2e` | **No está en verde.** No lo volví a correr completo (tarda y deja el puerto 3455 ocupado). |
+| `pnpm lint` | Pasa, sin warnings. |
+| `pnpm typecheck` | Pasa. |
+| `pnpm test` | Pasa. |
+| `pnpm build` | Pasa. |
+| `pnpm --filter @fixer/web test:e2e` | **27 pasan, 7 saltadas, 0 fallan** (34 en total, ~6 min). |
 
-### Última corrida e2e (11:27–11:39, interrumpida con SIGTERM al detener la sesión)
+Saltadas, todas por proyecto y con razón escrita en la prueba:
 
-34 tests, 1 worker, timeout 120 s. Exit 143. Conteo hasta el corte:
+- `movil-layout` (4) solo corre en `mobile-chrome`: revisa el scroll horizontal a 390 px.
+- `estado-landing` «CTA de equipo» no corre en `mobile-chrome`: en móvil el botón principal está en la barra de abajo.
+- `cliente-punta-a-punta`: el flujo con código corre en Chromium y la variante con QR en `mobile-chrome`, para no repetir el recorrido completo dos veces en un mismo proyecto (2 saltadas, una por proyecto).
 
-- **Pasan (23):** a11y, acceso-separado (2), estado-cuentas, estado-landing (hero; CTA de equipo en Chromium), privacidad, postulacion «muestra formulario», movil-layout en `mobile-chrome` (`/`, `/ingresar`, `/trabaja`, `/equipo/entrar`). Lo mismo en ambos proyectos salvo donde hay skip.
-- **Fallan (5), todos por timeout de 2.0 min:**
-  1. `cliente-punta-a-punta` — flujo cliente → equipo → proveedor → confirmación (Chromium y mobile-chrome)
-  2. `postulacion` — postulación aprobada puede entrar como proveedor (Chromium; skip en móvil: «aprobación en panel, layout de escritorio»)
-  3. `ventana-auto` — la ventana de 24 h vence sola (Chromium; no alcanzó a correr en móvil)
-  4. `verificacion-sin-cliente` — reclamo por llegada con baja confianza (Chromium; no alcanzó a correr en móvil)
-- **Skip intencional (por proyecto):** variante móvil del flujo largo (está escrita, se salta en Chromium), CTA de equipo en mobile-chrome, postulación aprobada en mobile-chrome, movil-layout en Chromium.
-
-Un reintento posterior de `cliente-punta-a-punta` con timeout de 300 s **también falló**. Motivo: espera `getByRole('checkbox').filter({ hasText: /privacidad/i })` y no lo encuentra, aunque en la página sí está el checkbox «Acepto el aviso de privacidad» (el nombre accesible incluye el enlace «Leer el aviso»; el texto no está en el checkbox). El flujo sí llega al paso 4 «Revisa y envía» con casa, base y extra en el resumen.
-
-Al generar este informe quedaba un Playwright huérfano: `playwright test e2e/cliente-punta-a-punta.spec.ts:19 --project=chromium --timeout=300000` con `next dev --port 3455`, arrancado a las **12:05**. Si lo ves vivo, es de la sesión detenida, no un encargo nuevo.
-
-Criterios globales del plan (grep): `metrosCuadrados` = 0; `equipo=1|0`, `CONTRASENA_DEMO_CLIENTES`, `PIN de demostración`, `use-cliente-demo`, `SelectorCliente` = 0; `useState<Rol>` = 0.
-
----
+`postulacion` («postulación aprobada…»), `ventana-auto` y `verificacion-sin-cliente` corren en los dos proyectos (antes la postulación se saltaba en móvil; en 390 px también pasa).
 
 ## Feedback tuyo vs estado
 
@@ -170,12 +133,12 @@ Criterios globales del plan (grep): `metrosCuadrados` = 0; `equipo=1|0`, `CONTRA
 |---|---|
 | Casa una vez; en la solicitud solo se elige | Hecho. Alta en 2 pasos (datos + casa). `/solicitar` no pide dirección ni m². |
 | Sin metros cuadrados (dato sensible / poco útil) | Hecho en dominio, formularios y contrato. Residuo interno: `anchoPorM2` en la isométrica. |
-| Verificar el servicio aunque el cliente no esté | Modelado y pantallas hechas (llegada con/sin código, alerta, fotos, 24 h, reclamos en el CRM). El e2e de esa variante **no pasa** todavía. |
+| Verificar el servicio aunque el cliente no esté | Modelado y pantallas hechas (llegada con/sin código, alerta, fotos, 24 h, reclamos en el CRM). E2e de llegada sin nadie + reclamo **pasa**. |
 | Login del equipo aparte, en `/equipo/entrar` | Hecho. `/ingresar` no tiene pestaña de equipo. E2e de acceso **pasa**. |
 | CTA/estado de la landing que se quedaba en «Trabaja con Fixer» | Hecho. `/` y `/trabaja` son caminos distintos. E2e de landing **pasa** en escritorio. |
 | Carrito | Hecho como resumen «Tu solicitud», no como tienda (decisión de Opus). |
 | Landing con buen espaciado, menos carga en una sola vista | Estructura de 6 secciones y `py-24 md:py-32` commiteada. Hay que validarlo a ojo; no hay QA visual formal. |
-| Que el flujo sea real, no una demo de ejemplos | Semilla vacía de clientes/solicitudes. Quedan avisos «demo» en la barra del panel y en el diálogo Ingresar. El recorrido de punta a punta **aún no está verde en e2e**. |
+| Que el flujo sea real, no una demo de ejemplos | Semilla vacía de clientes/solicitudes. Sin avisos «demo» sobrantes. Recorrido de punta a punta **en verde** (con código y con QR). |
 
 ---
 
@@ -220,18 +183,18 @@ Criterios globales del plan (grep): `metrosCuadrados` = 0; `equipo=1|0`, `CONTRA
 
 ## Cómo correrlo en local
 
-En esta máquina el worktree ya tiene `node_modules`. Node 22+ y pnpm 10.28.1. Si `pnpm` falla por Corepack, exportá `COREPACK_HOME="$HOME/.cache/corepack"`.
+Node 22+ y pnpm 10.28.1.
 
 ```bash
-cd /workspace/panel-control/worktrees/fixer-flujos
 pnpm install
-NEXT_PUBLIC_FIXER_MOCK=1 pnpm dev    # http://localhost:3000
+cp apps/web/.env.example apps/web/.env.local   # NEXT_PUBLIC_FIXER_MOCK=1 (no se sube)
+pnpm dev                                       # http://localhost:3000
 # checks
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
-pnpm --filter web test:e2e           # levanta Next en 127.0.0.1:3455
+pnpm --filter @fixer/web test:e2e              # levanta Next en 127.0.0.1:3455
 ```
 
-Sin `NEXT_PUBLIC_FIXER_MOCK=1`, el código de 6 dígitos no aparece en pantalla en ninguna de las tres entradas (solo se guarda en el mock), así que nadie puede entrar. El `README.md` de la raíz está desactualizado (no lista las rutas nuevas ni esta variable).
+Sin `NEXT_PUBLIC_FIXER_MOCK=1`, el código de 6 dígitos no aparece en pantalla en ninguna de las tres entradas (solo se guarda en el mock), así que nadie puede entrar. La primera vez, instala el navegador de las pruebas con `pnpm --filter @fixer/web exec playwright install chromium-headless-shell`. Si `typecheck` falla por `.next/dev/types`, borra `apps/web/.next`. `turbo build` ya toma en cuenta `NEXT_PUBLIC_*` y los `.env*` para no reusar un build con otra configuración.
 
 ### Credenciales de la semilla (fase 1, datos en `localStorage`)
 
@@ -256,11 +219,8 @@ Si un teléfono pide más de 3 códigos en una hora, hay que esperar (o borrar l
 
 ## Siguientes pasos (prioridad)
 
-1. **Dejá los cambios sin commitear.** Son el intento de hacer pasar G2. No hacer `git checkout --` ni `git clean`.
-2. **Arreglar los e2e largos** (lo que bloquea declarar el flujo «real»): selector del checkbox de privacidad en «Revisa y envía»; postulación → aprobación → login de proveedor; reloj de 24 h; llegada sin código + reclamo. Después un commit único de G2, no el `e64be6e` casi vacío.
-3. **Ensayo manual del recorrido** (hoy hay presentación): crear cuenta + casa → solicitar eligiendo la casa → equipo cotiza / pago mock / asigna → proveedor llega (con y sin código) → fotos → confirmar o reclamar. Con `NEXT_PUBLIC_FIXER_MOCK=1`.
-4. **Cerrar restos de F:** borrar de verdad `equipo.tsx` y `que-es-fixer.tsx`; quitar `AvisoDemo` del panel y del diálogo de la landing; eliminar `reiniciar-demo.tsx` si ya no se importa.
-5. **Dev local:** poner `NEXT_PUBLIC_FIXER_MOCK=1` en el script `dev` o en un `.env.local` (sin subirlo con secretos). Actualizar el `README` de rutas y credenciales.
-6. **QA visual** de landing (espaciado) y CRM en L, en 390 px y 1440 px. El plan pide un solo `Boton principal` por pantalla: conviene revisarlo a mano.
-7. **No push, no deploy** hasta que lo confirmes.
-
+1. **Ensayo manual del recorrido** con `NEXT_PUBLIC_FIXER_MOCK=1`: crear cuenta + casa → solicitar → equipo cotiza, verifica pago y casa, asigna → personal llega (código, QR desde un teléfono real, sin nadie) → fotos → confirmar o reclamar.
+2. **Hora en Guatemala en el servicio del personal:** «Desde 09:00» en `vista-servicio-proveedor.tsx` usa `toLocaleTimeString` con la zona del teléfono; conviene pasarlo a un formato del dominio en hora de Guatemala.
+3. **QA visual** de landing (espaciado) y CRM en L, en 390 px y 1440 px. El plan pide un solo `Boton principal` por pantalla: conviene revisarlo a mano.
+4. Fase 2 del plan (`docs/superpowers/plans/2026-11-29-producto-real.md`): mapa, «en camino», chat, panel que solicita, PWA.
+5. **No push a `main`, no deploy** hasta que lo confirmes.

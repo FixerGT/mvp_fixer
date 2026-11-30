@@ -115,13 +115,6 @@ export const IconoAjustes = (p: SVGProps<SVGSVGElement>) => (
   </Icono>
 )
 
-export const IconoReiniciar = (p: SVGProps<SVGSVGElement>) => (
-  <Icono {...p}>
-    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-    <path d="M3 3v5h5" />
-  </Icono>
-)
-
 export const IconoAtras = (p: SVGProps<SVGSVGElement>) => (
   <Icono {...p}>
     <path d="M15 18l-6-6 6-6" />

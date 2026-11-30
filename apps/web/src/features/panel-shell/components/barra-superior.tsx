@@ -5,7 +5,6 @@ import type { Actor } from '@fixer/domain'
 import type { usePaletaComandos } from '@/features/buscador/components/paleta-comandos'
 import { lanzarRecorrido } from '@/features/recorrido/hooks/use-recorrido'
 import Link from 'next/link'
-import { AvisoDemo } from '@/shared/ui/aviso-demo'
 import { Logo } from '@/shared/ui/logo'
 import { claseAcentoBorde, metaSeccion } from '../model/rutas-panel'
 import { CampanaNotificaciones } from './campana-notificaciones'
@@ -49,11 +48,6 @@ export function BarraSuperior({
           </ol>
         </nav>
       </div>
-
-      {/* AvisoDemo ya trae inline-flex: el envoltorio lo oculta en móvil sin pelear clases. */}
-      <span className="hidden shrink-0 lg:block">
-        <AvisoDemo className="px-2 py-0.5 text-[11px]" />
-      </span>
 
       <div className="flex shrink-0 items-center gap-1">
         <div data-tour="buscador" className="hidden min-w-0 sm:block">

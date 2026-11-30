@@ -1,7 +1,12 @@
+import { existsSync } from 'node:fs'
 import { defineConfig, devices } from '@playwright/test'
 
-const CHROME =
+// En la máquina de CI/Linux hay un Chromium ya descargado en esta ruta; en otras máquinas se usa
+// el que instala `pnpm exec playwright install chromium-headless-shell`. También se puede forzar
+// con FIXER_E2E_CHROME.
+const CHROME_LINUX =
   '/home/box/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell'
+const CHROME = process.env.FIXER_E2E_CHROME ?? (existsSync(CHROME_LINUX) ? CHROME_LINUX : undefined)
 
 export default defineConfig({
   testDir: './e2e',
@@ -14,7 +19,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:3455',
     trace: 'on-first-retry',
     launchOptions: {
-      executablePath: CHROME,
+      ...(CHROME ? { executablePath: CHROME } : {}),
       args: ['--no-sandbox'],
     },
   },

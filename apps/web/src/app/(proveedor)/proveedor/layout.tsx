@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
 import { ProtegerProveedor } from '@/features/acceso/components/proteger-proveedor'
+import { BotonInstalar } from '@/features/pwa/components/boton-instalar'
 import { Logo } from '@/shared/ui/logo'
 
 export default function LayoutProveedor({ children }: { children: ReactNode }) {
@@ -21,7 +22,10 @@ export default function LayoutProveedor({ children }: { children: ReactNode }) {
         }
       >
         <ProtegerProveedor>
-          <div className="mx-auto max-w-md px-4 py-6">{children}</div>
+          <div className="mx-auto max-w-md px-4 py-6">
+            {children}
+            <BotonInstalar className="mt-8" />
+          </div>
         </ProtegerProveedor>
       </Suspense>
     </div>

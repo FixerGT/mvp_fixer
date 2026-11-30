@@ -26,7 +26,20 @@ Las tres entradas usan teléfono + código (sin contraseña ni PIN). Cada teléf
 | --- | --- | --- |
 | Cliente | `/ingresar` (también desde la landing) | `/solicitar`, `/mi-hogar`, `/mi-hogar/servicios/[id]`, `/mi-hogar/casas/*`, `/mi-hogar/datos`, `/s/[token]` (seguimiento por enlace) |
 | Personal | `/proveedor/entrar` (solo aprobados) | `/proveedor`, `/proveedor/servicio/[id]`; postulación en `/trabaja` |
-| Equipo | `/equipo/entrar` (sin enlace en la landing) | `/panel`, `/panel/resumen`, `/panel/solicitud/[id]`, `/panel/postulaciones`, `/panel/proveedores`, `/panel/equipo`, `/panel/bitacora`, `/panel/ajustes` |
+| Equipo | `/equipo/entrar` (sin enlace en la landing) | `/panel`, `/panel/resumen`, `/panel/solicitud/[id]`, `/panel/solicitudes/nueva`, `/panel/postulaciones`, `/panel/proveedores`, `/panel/equipo`, `/panel/bitacora`, `/panel/ajustes` |
+
+### Clientes que llaman por teléfono
+
+En la bandeja, «Nueva solicitud» (`/panel/solicitudes/nueva`, agentes y admin): busca al cliente por nombre o teléfono o créalo a su nombre (nombre + teléfono, sin código), elige o agrega su casa, y sigue con servicio, extras, fecha y turno. La solicitud queda «Pedida por teléfono» y la bitácora guarda quién la hizo. El equipo no fija la ubicación de la casa ni acepta la privacidad: la primera vez que el cliente entra en `/ingresar` con su teléfono y su código, confirma su nombre completo y acepta el aviso (una sola vez).
+
+### Instalar en el teléfono
+
+Fixer se puede instalar en Android desde Chrome (manifest en `src/app/manifest.ts`, inicio en `/abrir`, que lleva a Mi hogar, al personal o al panel según la sesión).
+
+- **Probar en Android:** abre el sitio publicado con HTTPS en Chrome. En Mi hogar o en la vista del personal aparece «Instalar Fixer en tu teléfono»; si no, menú ⋮ → «Instalar app» / «Agregar a la pantalla principal».
+- **Sin conexión:** `public/sw.js` se registra solo en producción. Guarda la pantalla `/sin-conexion`, sus archivos y los íconos. Las pantallas siempre van a la red y no se guardan (pueden tener datos personales); `/api/` nunca pasa por el service worker. Si cambias `sw.js`, sube `VERSION`.
+- **Íconos:** salen del logo de `@fixer/brand`. Para regenerarlos: `pnpm --filter @fixer/web iconos` (escribe `public/iconos/*`, `public/apple-touch-icon.png` y `public/icon.svg`).
+- **Avisos (push), pendiente:** `sw.js` ya muestra avisos y abre la ruta del aviso (solo rutas de este sitio). Falta generar las claves VAPID (la pública en `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, la privada solo en el servidor), pedir permiso en el momento oportuno, guardar las suscripciones en el backend (fase 3) y enviar avisos sin datos personales en el texto.
 
 ### Teléfonos de prueba (semilla)
 

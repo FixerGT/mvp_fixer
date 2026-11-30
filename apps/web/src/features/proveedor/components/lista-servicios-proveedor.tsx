@@ -68,7 +68,7 @@ export function ListaServiciosProveedor() {
         )}
       </section>
       {servicios.length === 0 && (
-        <Vacio titulo="Sin servicios por ahora" texto="Fijate aquí cuando el equipo te asigne una limpieza." />
+        <Vacio titulo="Sin servicios por ahora" texto="Aquí verás las limpiezas que te asignemos." />
       )}
     </div>
   )

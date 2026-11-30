@@ -7,10 +7,7 @@ test('trabaja muestra formulario', async ({ page }) => {
   await expect(page.getByLabel('Nombre completo')).toBeVisible()
 })
 
-test('postulación aprobada puede entrar como proveedor', async ({ page }, testInfo) => {
-  // El tablero de postulaciones del panel usa layout de escritorio (kanban + detalle lado a lado).
-  test.skip(testInfo.project.name === 'mobile-chrome', 'Aprobación en panel: layout de escritorio')
-
+test('postulación aprobada puede entrar como proveedor', async ({ page }) => {
   await limpiarAlmacen(page)
   const tel = '55559988'
   await page.goto('/trabaja')
@@ -21,7 +18,8 @@ test('postulación aprobada puede entrar como proveedor', async ({ page }, testI
   await page.getByRole('checkbox', { name: /Mañana 8:00/i }).check()
   await page.getByLabel('Cuéntanos sobre ti').fill('Tengo experiencia en limpieza residencial en Mixco.')
   await page.locator('input[type="file"]').first().setInputFiles(fotoFalsa())
-  await page.getByRole('checkbox').filter({ hasText: /privacidad/i }).check()
+  // El nombre accesible es todo el texto de la etiqueta (con enlaces): se busca por su inicio.
+  await page.getByRole('checkbox', { name: /Autorizo el uso de mis datos/i }).check()
   await page.getByRole('button', { name: 'Enviar postulación' }).click()
   await expect(page.getByText(/PO-/i)).toBeVisible({ timeout: 15_000 })
 

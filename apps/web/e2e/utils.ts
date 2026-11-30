@@ -1,10 +1,18 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { USUARIOS_DEMO } from '@fixer/data'
 
 const CLAVES_NAVEGADOR = ['fixer-demo-v3', 'fixer-panel-sidebar', 'fx-intro']
 
+/*
+ * Sesiones guardadas por página. Cada teléfono puede pedir 3 códigos por hora (según el reloj
+ * del mock, que en las pruebas está fijo), así que los flujos largos entran una sola vez por
+ * cuenta y después solo cambian la sesión guardada.
+ */
+const sesiones = new WeakMap<Page, Map<string, string>>()
+
 /** Vacía datos de cuenta y mock; conserva preferencias del panel. */
 export async function limpiarAlmacen(page: Page) {
+  sesiones.delete(page)
   await page.goto('/')
   await page.evaluate((keep) => {
     delete (globalThis as { __FIXER_RELOJ?: () => string }).__FIXER_RELOJ
@@ -33,8 +41,33 @@ export function fotoFalsa() {
   }
 }
 
+/**
+ * Pone fotos en un campo de archivo como si se acabaran de tomar con el reloj fijado.
+ * `setInputFiles` les pone la hora real de la máquina, y Fixer rechaza fotos que no son
+ * del momento («Toma la foto en este momento»).
+ */
+export async function subirFotosDelMomento(locator: Locator, cantidad = 1) {
+  await locator.evaluate(
+    (input, { b64, n }) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+      const dt = new DataTransfer()
+      for (let i = 0; i < n; i++) {
+        dt.items.add(new File([bytes], `foto-e2e-${i}.jpg`, { type: 'image/jpeg', lastModified: Date.now() }))
+      }
+      const campo = input as HTMLInputElement
+      campo.files = dt.files
+      campo.dispatchEvent(new Event('input', { bubbles: true }))
+      campo.dispatchEvent(new Event('change', { bubbles: true }))
+    },
+    { b64: JPG_1K.toString('base64'), n: cantidad },
+  )
+}
+
 /** Teléfono de Andrea Ramírez (admin) en la semilla. */
 export const TELEFONO_EQUIPO = USUARIOS_DEMO.find((u) => u.rol === 'admin')!.telefono
+
+/** Rosa Méndez, proveedora aprobada en la semilla. */
+export const TELEFONO_ROSA = '55550101'
 
 /**
  * Entra con teléfono + código. El código de prueba aparece en pantalla porque el servidor de
@@ -48,6 +81,33 @@ export async function entrarConCodigo(page: Page, ruta: string, telefono: string
   if (!codigo) throw new Error('Sin código de prueba en pantalla')
   await page.getByLabel('Código de 6 dígitos').fill(codigo)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+}
+
+function sesionesDe(page: Page) {
+  let m = sesiones.get(page)
+  if (!m) {
+    m = new Map()
+    sesiones.set(page, m)
+  }
+  return m
+}
+
+async function recordarSesion(page: Page, telefono: string) {
+  const crudo = await page.evaluate(() => localStorage.getItem('fixer-sesion'))
+  if (!crudo) throw new Error(`Sin sesión después de entrar con ${telefono}`)
+  sesionesDe(page).set(telefono, crudo)
+}
+
+/** Si ya hay sesión guardada de ese teléfono, la vuelve a poner y abre `destino`. */
+async function retomarSesion(page: Page, telefono: string, destino: string) {
+  const crudo = sesionesDe(page).get(telefono)
+  if (!crudo) return false
+  await page.evaluate((s) => {
+    localStorage.setItem('fixer-sesion', s)
+    window.dispatchEvent(new Event('fixer-sesion-cambio'))
+  }, crudo)
+  await page.goto(destino)
+  return true
 }
 
 /** Crea la cuenta: teléfono → código → nombre → primera casa. `contrasena` ya no se usa. */
@@ -64,34 +124,21 @@ export async function crearCliente(
   await page.getByLabel('Referencias').fill('Casa blanca')
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
   await page.waitForURL('**/solicitar**', { timeout: 30_000 })
+  await recordarSesion(page, datos.telefono)
 }
 
 export async function entrarEquipo(page: Page, telefono = TELEFONO_EQUIPO) {
+  if (await retomarSesion(page, telefono, '/panel/resumen')) return
   await entrarConCodigo(page, '/equipo/entrar', telefono)
   await page.waitForURL('**/panel/**')
+  await recordarSesion(page, telefono)
 }
 
 export async function entrarProveedor(page: Page, telefono: string) {
+  if (await retomarSesion(page, telefono, '/proveedor')) return
   await entrarConCodigo(page, '/proveedor/entrar', telefono)
   await page.waitForURL('**/proveedor**')
-}
-
-export async function cerrarSesionCliente(page: Page) {
-  await page.getByRole('navigation', { name: 'Tu cuenta' }).getByRole('button', { name: 'Salir' }).click()
-}
-
-export async function cerrarSesion(page: Page) {
-  await page.evaluate(() => {
-    localStorage.removeItem('fixer-sesion')
-    window.dispatchEvent(new Event('fixer-sesion-cambio'))
-  })
-}
-
-/** Fija el reloj del mock en el navegador (sin congelar timers de Playwright). */
-export async function fijarReloj(page: Page, iso: string) {
-  await page.evaluate((t) => {
-    ;(globalThis as { __FIXER_RELOJ?: () => string }).__FIXER_RELOJ = () => t
-  }, iso)
+  await recordarSesion(page, telefono)
 }
 
 /** El tercer argumento (contraseña) ya no se usa; se acepta para no tocar las pruebas largas. */
@@ -101,6 +148,33 @@ export async function entrarCliente(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- las pruebas largas aún pasan la contraseña
   ..._sinUso: unknown[]
 ) {
+  if (await retomarSesion(page, telefono, '/mi-hogar')) return
   await entrarConCodigo(page, '/ingresar', telefono)
   await page.waitForURL('**/mi-hogar**', { timeout: 30_000 })
+  await recordarSesion(page, telefono)
+}
+
+/** Quita la sesión del navegador sin cerrarla en el mock: se puede retomar después. */
+export async function cerrarSesion(page: Page) {
+  await page.evaluate(() => {
+    localStorage.removeItem('fixer-sesion')
+    window.dispatchEvent(new Event('fixer-sesion-cambio'))
+  })
+}
+
+/**
+ * Fija la hora del navegador para el resto de la prueba, también después de recargar o navegar:
+ * - `page.clock.setFixedTime` cambia `Date` en todas las pantallas (lista de hoy del personal,
+ *   hora de llegada, vencimiento de la sesión) sin congelar los temporizadores;
+ * - `__FIXER_RELOJ` es el reloj del mock (`repositorio.ts`); se fija en cada documento nuevo
+ *   con `addInitScript`, y el último que se registra gana.
+ */
+export async function fijarReloj(page: Page, iso: string) {
+  await page.clock.setFixedTime(iso)
+  await page.addInitScript((t) => {
+    ;(globalThis as { __FIXER_RELOJ?: () => string }).__FIXER_RELOJ = () => t
+  }, iso)
+  await page.evaluate((t) => {
+    ;(globalThis as { __FIXER_RELOJ?: () => string }).__FIXER_RELOJ = () => t
+  }, iso)
 }

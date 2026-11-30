@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
-import { hoyEnGuatemala, sumarDias } from '@fixer/domain'
 import {
+  TELEFONO_ROSA,
+  cerrarSesion,
   crearCliente,
   entrarCliente,
   entrarEquipo,
@@ -9,21 +10,28 @@ import {
   fijarReloj,
   fotoFalsa,
   limpiarAlmacen,
-  cerrarSesion,
+  subirFotosDelMomento,
 } from './utils'
+import { trazoQr } from '../src/features/seguimiento/model/qr'
 
-export const RELOJ_ANTES_DIRECCION = '2026-11-28T18:00:00.000Z'
-export const RELOJ_DIA_ANTES = '2026-11-29T06:00:00.000Z'
-export const RELOJ_DIA_SERVICIO = '2026-11-30T14:00:00.000Z'
+/*
+ * Línea de tiempo de los flujos largos (hora de Guatemala = UTC−6). El reloj queda fijo en cada
+ * paso, así que las pruebas no dependen del día en que se corren.
+ */
+/** Sábado 28, 10:00: el cliente pide, el equipo cotiza, se paga y se asigna. */
+export const RELOJ_SOLICITUD = '2026-11-28T16:00:00.000Z'
+/** Domingo 29, 12:00: el día anterior; el personal ya ve la dirección. */
+export const RELOJ_DIA_ANTES = '2026-11-29T18:00:00.000Z'
+/** Lunes 30, 9:00: día del servicio, turno de la mañana. */
+export const RELOJ_DIA_SERVICIO = '2026-11-30T15:00:00.000Z'
+/** Lunes 30, 12:30: el servicio dura al menos 3 h; fotos después y salida. */
+export const RELOJ_SALIDA = '2026-11-30T18:30:00.000Z'
+export const FECHA_SERVICIO = '2026-11-30'
+/** Miércoles 2 de diciembre, 10:00: ya pasaron más de 24 h desde la salida. */
+export const RELOJ_VENTANA_VENCIDA = '2026-12-02T16:00:00.000Z'
 
-export function fechaServicioParaReloj(iso: string): string {
-  return sumarDias(hoyEnGuatemala(new Date(iso)), 1)
-}
-
-export async function fijarRelojYRecargar(page: Page, iso: string) {
-  await fijarReloj(page, iso)
-  await page.reload()
-}
+/** Coordenadas de la casa en las pruebas de llegada con ubicación. */
+export const CASA = { lat: 14.63, lng: -90.51 }
 
 export async function fijarCoordenadasCasa(page: Page, lat: number, lng: number) {
   await page.evaluate(
@@ -45,20 +53,18 @@ export type ClienteDemo = { nombre: string; telefono: string; contrasena?: strin
 export async function prepararClienteYSolicitud(
   page: Page,
   cliente: ClienteDemo,
-  opts: { quienAbre?: 'yo' | 'nadie'; relojBase?: string } = {},
+  opts: { quienAbre?: 'yo' | 'nadie' } = {},
 ) {
-  const relojBase = opts.relojBase ?? new Date().toISOString()
   await limpiarAlmacen(page)
-  await fijarReloj(page, relojBase)
+  await fijarReloj(page, RELOJ_SOLICITUD)
   await crearCliente(page, cliente)
   if (opts.quienAbre === 'nadie') {
-    await fijarCoordenadasCasa(page, 14.63, -90.51)
+    await fijarCoordenadasCasa(page, CASA.lat, CASA.lng)
   }
-  const fecha = fechaServicioParaReloj(relojBase)
-  await completarSolicitud(page, { quienAbre: opts.quienAbre, fecha })
+  await completarSolicitud(page, { quienAbre: opts.quienAbre, fecha: FECHA_SERVICIO })
   const id = page.url().split('/').pop() ?? ''
   expect(id.length).toBeGreaterThan(0)
-  return { id, fecha }
+  return { id, fecha: FECHA_SERVICIO }
 }
 
 export async function completarSolicitud(
@@ -98,39 +104,30 @@ export async function completarSolicitud(
   await page.getByRole('button', { name: 'Continuar' }).click()
 
   await page.getByLabel('Fecha preferida').fill(opts.fecha)
-  await page.getByRole('radio', { name: /Mañana/i }).click({ force: true })
-  if (quienAbre === 'nadie') {
-    await page.getByRole('radio', { name: /Nadie/i }).click({ force: true })
-  } else {
-    await page.getByRole('radio', { name: 'Yo', exact: true }).click({ force: true })
-  }
+  // Las tarjetas de opción esconden el radio (sr-only): se toca la tarjeta, como una persona.
+  await page.locator('label').filter({ has: page.getByRole('radio', { name: /Mañana/i }) }).click()
+  const quien = quienAbre === 'nadie' ? /Nadie/i : /^Yo$/
+  await page.locator('label').filter({ has: page.getByRole('radio', { name: quien }) }).click()
+  await expect(page.getByRole('radio', { name: quien })).toBeChecked()
   await page.getByRole('button', { name: 'Continuar' }).click()
 
-  await page.getByRole('checkbox').filter({ hasText: /privacidad/i }).click({ force: true })
+  // El nombre accesible incluye el enlace «Leer el aviso»: se busca por la etiqueta.
+  await page.getByRole('checkbox', { name: /Acepto el aviso de privacidad/i }).check()
   await page.getByRole('button', { name: 'Enviar solicitud' }).click()
   await page.waitForURL('**/mi-hogar/servicios/**', { timeout: 60_000 })
 }
 
-export async function equipoCotiza(page: Page, solicitudId?: string) {
+export async function equipoCotiza(page: Page, solicitudId: string) {
   await cerrarSesion(page)
   await entrarEquipo(page)
-  if (solicitudId) await page.goto(`/panel/solicitud/${solicitudId}`)
-  else {
-    await page.goto('/panel')
-    await page.getByRole('link', { name: /FX-/ }).first().click()
-  }
+  await page.goto(`/panel/solicitud/${solicitudId}`)
   await page.getByLabel(/Monto \(Q\)/i).fill('350')
   await page.getByLabel(/Qué incluye/i).fill('Limpieza básica con extras')
   await page.getByRole('button', { name: 'Enviar cotización' }).click()
   await expect(page.getByText('Vigente')).toBeVisible({ timeout: 20_000 })
 }
 
-export async function clienteAceptaYPaga(
-  page: Page,
-  telefono: string,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- las pruebas largas aún pasan la contraseña
-  ..._sinUso: unknown[]
-) {
+export async function clienteAceptaYPaga(page: Page, telefono: string) {
   await cerrarSesion(page)
   await entrarCliente(page, telefono)
   await page.goto('/mi-hogar')
@@ -139,92 +136,152 @@ export async function clienteAceptaYPaga(
 
   await page.locator('#archivo-comprobante').setInputFiles(fotoFalsa())
   await page.getByRole('button', { name: 'Enviar comprobante' }).click()
-  await expect(page.getByText(/revisión|verificado/i).first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('Recibimos tu comprobante', { exact: false }).first()).toBeVisible({ timeout: 20_000 })
 }
 
-export async function equipoVerificaYAsignaRosa(page: Page, solicitudId?: string) {
+/** Verifica el pago y la casa (sin casa verificada no se asigna) y asigna a Rosa. */
+export async function equipoVerificaYAsignaRosa(page: Page, solicitudId: string) {
   await cerrarSesion(page)
   await entrarEquipo(page)
-  if (solicitudId) await page.goto(`/panel/solicitud/${solicitudId}`)
-  else {
-    await page.goto('/panel')
-    await page.getByRole('link', { name: /FX-/ }).first().click()
-  }
+  await page.goto(`/panel/solicitud/${solicitudId}`)
   await page.getByRole('button', { name: 'Verificar pago' }).click()
-  // Sin la casa verificada no se asigna (exigirHogarVerificado).
   await page.getByRole('radio', { name: /Por llamada/i }).check({ force: true })
   await page.getByRole('button', { name: 'Verificar casa' }).click()
   await expect(page.getByText('Verificada', { exact: true })).toBeVisible({ timeout: 20_000 })
   await page.getByRole('radio', { name: /Rosa Méndez/i }).click({ force: true })
   await page.getByRole('button', { name: /Asignar a Rosa/i }).click()
-  await expect(page.getByText(/Asignada a/i)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Asignada a/i).first()).toBeVisible({ timeout: 20_000 })
 }
 
-/** El QR y el código solo aparecen el día del servicio, en el seguimiento con sesión. */
-export async function codigoLlegadaCliente(
-  page: Page,
-  telefono: string,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- las pruebas largas aún pasan la contraseña
-  ..._sinUso: unknown[]
-) {
+/** Antes del día anterior, el personal asignado todavía no ve la dirección. */
+export async function proveedorSinDireccionAntes(page: Page) {
   await cerrarSesion(page)
-  await entrarCliente(page, telefono)
-  await page.goto('/mi-hogar')
-  await fijarReloj(page, RELOJ_DIA_SERVICIO)
-  // Navegación dentro de la página para conservar el reloj fijado.
-  await page.getByRole('link', { name: 'Ver detalle' }).first().click()
-  const codigo = await page.getByTestId('codigo-llegada').first().textContent({ timeout: 20_000 })
-  if (!codigo || !/^\d{4}$/.test(codigo.trim())) {
-    throw new Error(`Código de llegada no visible: ${codigo}`)
-  }
-  return codigo.trim()
-}
-
-export async function proveedorSinDireccionAntes(page: Page, fechaServicio: string) {
-  const antes = sumarDias(fechaServicio, -2)
-  await fijarRelojYRecargar(page, `${antes}T18:00:00.000Z`)
-  await cerrarSesion(page)
-  await entrarProveedor(page, '55550101')
+  await entrarProveedor(page, TELEFONO_ROSA)
   await page.goto('/proveedor')
   await expect(page.getByText('La dirección aparece el día anterior')).toBeVisible({ timeout: 15_000 })
 }
 
-export async function proveedorCompletaServicio(
-  page: Page,
-  context: { grantPermissions: (p: string[]) => Promise<void> },
-  fechaServicio: string,
-  opts: { codigo?: string; geolocalizacion?: { latitude: number; longitude: number } },
-) {
-  await context.grantPermissions(['geolocation'])
-  if (opts.geolocalizacion) {
-    await page.context().setGeolocation(opts.geolocalizacion)
-  }
-
+/** El día anterior ya aparece la dirección. */
+export async function proveedorVeDireccionDiaAntes(page: Page) {
   await fijarReloj(page, RELOJ_DIA_ANTES)
   await cerrarSesion(page)
-  await entrarProveedor(page, '55550101')
+  await entrarProveedor(page, TELEFONO_ROSA)
   await page.goto('/proveedor')
-  await expect(page.getByText('5ta av')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('5ta av').first()).toBeVisible({ timeout: 15_000 })
+}
 
+/** El QR y el código solo aparecen el día del servicio, en el seguimiento con sesión. */
+export async function codigoLlegadaCliente(page: Page, telefono: string, solicitudId: string) {
   await fijarReloj(page, RELOJ_DIA_SERVICIO)
-  await page.reload()
-  await page.getByRole('link', { name: 'Abrir servicio' }).click()
+  await cerrarSesion(page)
+  await entrarCliente(page, telefono)
+  await page.goto(`/mi-hogar/servicios/${solicitudId}`)
+  const codigo = (await page.getByTestId('codigo-llegada').first().textContent({ timeout: 20_000 }))?.trim()
+  if (!codigo || !/^\d{4}$/.test(codigo)) {
+    throw new Error(`Código de llegada no visible: ${codigo}`)
+  }
+  return codigo
+}
 
-  await page.locator('#foto-fachada').setInputFiles(fotoFalsa())
-  if (opts.codigo) {
+/**
+ * Contenido del QR que muestra el cliente el día del servicio.
+ * El SVG no trae el texto y no hay lector de QR en las dependencias, así que se arma con los
+ * datos del mock en el navegador del cliente y se comprueba que el dibujo en pantalla es
+ * exactamente el QR de ese texto (mismo trazo).
+ */
+export async function contenidoQrCliente(page: Page, telefono: string, solicitudId: string) {
+  await fijarReloj(page, RELOJ_DIA_SERVICIO)
+  await cerrarSesion(page)
+  await entrarCliente(page, telefono)
+  await page.goto(`/mi-hogar/servicios/${solicitudId}`)
+  const qr = page.getByRole('img', { name: /QR/i }).first()
+  await expect(qr).toBeVisible({ timeout: 20_000 })
+  const contenido = await page.evaluate((id) => {
+    const e = JSON.parse(localStorage.getItem('fixer-demo-v3') ?? '{}') as {
+      solicitudes?: Array<{ id: string; codigo: string; verificacion: { qrToken?: string } }>
+    }
+    const s = e.solicitudes?.find((x) => x.id === id)
+    return s?.verificacion.qrToken ? `FIXER:${s.codigo}:${s.verificacion.qrToken}` : null
+  }, solicitudId)
+  if (!contenido) throw new Error('Sin token de QR para la solicitud')
+  await expect(qr.locator('path')).toHaveAttribute('d', trazoQr(contenido).d)
+  return contenido
+}
+
+/**
+ * Simula la cámara y el lector de QR del teléfono del personal (Chromium de escritorio no trae
+ * `BarcodeDetector`): la cámara entrega cuadros de un canvas y el lector "ve" `contenido`.
+ */
+export async function simularCamaraQr(page: Page, contenido: string) {
+  await page.addInitScript((texto) => {
+    class LectorFalso {
+      static async getSupportedFormats() {
+        return ['qr_code']
+      }
+      async detect() {
+        return [{ rawValue: texto }]
+      }
+    }
+    ;(window as unknown as { BarcodeDetector: unknown }).BarcodeDetector = LectorFalso
+    if (navigator.mediaDevices) {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const canvas = document.createElement('canvas')
+        canvas.width = 64
+        canvas.height = 64
+        const ctx = canvas.getContext('2d')!
+        let n = 0
+        setInterval(() => {
+          ctx.fillStyle = n++ % 2 ? '#000' : '#fff'
+          ctx.fillRect(0, 0, 64, 64)
+        }, 50)
+        return canvas.captureStream(20)
+      }
+    }
+  }, contenido)
+}
+
+export type ModoLlegadaE2E =
+  | { tipo: 'codigo'; codigo: string }
+  | { tipo: 'qr'; contenido: string }
+  | { tipo: 'nadie' }
+
+/** Llegada (código, QR o sin nadie), fotos antes y después, y salida. */
+export async function proveedorCompletaServicio(
+  page: Page,
+  context: BrowserContext,
+  llegada: ModoLlegadaE2E,
+  opts: { geolocalizacion?: { latitude: number; longitude: number } } = {},
+) {
+  await context.grantPermissions(['geolocation'])
+  if (opts.geolocalizacion) await context.setGeolocation(opts.geolocalizacion)
+
+  if (llegada.tipo === 'qr') await simularCamaraQr(page, llegada.contenido)
+  await fijarReloj(page, RELOJ_DIA_SERVICIO)
+  await cerrarSesion(page)
+  await entrarProveedor(page, TELEFONO_ROSA)
+  await page.goto('/proveedor')
+  await page.getByRole('link', { name: 'Abrir servicio' }).first().click()
+
+  await subirFotosDelMomento(page.locator('#foto-fachada'))
+  if (llegada.tipo === 'codigo') {
     await page.getByRole('radio', { name: /Escribir el código/i }).check({ force: true })
-    await page.getByLabel('Código de 4 números', { exact: true }).fill(opts.codigo)
+    await page.getByLabel('Código de 4 números', { exact: true }).fill(llegada.codigo)
+    await page.getByRole('button', { name: 'Confirmar llegada' }).click()
+  } else if (llegada.tipo === 'qr') {
+    await page.getByRole('button', { name: 'Escanear el QR' }).click()
   } else {
     await page.getByRole('radio', { name: /No hay nadie en casa/i }).check({ force: true })
+    await page.getByRole('button', { name: 'Confirmar llegada' }).click()
   }
-  await page.getByRole('button', { name: 'Confirmar llegada' }).click()
   await expect(page.getByText(/Mínimo 3/i)).toBeVisible({ timeout: 20_000 })
 
-  await page.locator('#fotos-antes').setInputFiles([fotoFalsa(), fotoFalsa(), fotoFalsa()])
+  await subirFotosDelMomento(page.locator('#fotos-antes'), 3)
   await page.getByRole('button', { name: 'Subir fotos antes' }).click()
-  await expect(page.getByRole('button', { name: 'Marcar salida' })).toBeVisible({ timeout: 45_000 })
+  await expect(page.getByRole('button', { name: 'Agregar fotos después' })).toBeVisible({ timeout: 45_000 })
 
-  await page.locator('#fotos-despues').setInputFiles([fotoFalsa(), fotoFalsa(), fotoFalsa()])
+  // Un servicio dura al menos 3 h: se adelanta el reloj antes de las fotos de después.
+  await fijarReloj(page, RELOJ_SALIDA)
+  await subirFotosDelMomento(page.locator('#fotos-despues'), 3)
   await page.getByRole('button', { name: 'Agregar fotos después' }).click()
   await expect(page.getByRole('button', { name: 'Marcar salida' })).toBeVisible({ timeout: 45_000 })
 
@@ -232,12 +289,7 @@ export async function proveedorCompletaServicio(
   await expect(page.getByText(/confirmación del cliente/i)).toBeVisible({ timeout: 20_000 })
 }
 
-export async function clienteConfirmaYCalifica(
-  page: Page,
-  telefono: string,
-  _contrasena: string | undefined,
-  solicitudId: string,
-) {
+export async function clienteConfirmaYCalifica(page: Page, telefono: string, solicitudId: string) {
   await cerrarSesion(page)
   await entrarCliente(page, telefono)
   await page.goto(`/mi-hogar/servicios/${solicitudId}`)
@@ -245,26 +297,31 @@ export async function clienteConfirmaYCalifica(
   await page.getByRole('button', { name: 'Todo bien' }).click()
   await expect(page.getByText(/Confirmaste|cerrada/i).first()).toBeVisible({ timeout: 20_000 })
 
-  await page.getByRole('radio', { name: /5 estrellas/i }).check()
+  // El radio es sr-only dentro de la estrella: se marca sin pasar por el dibujo.
+  await page.getByRole('radio', { name: /5 estrellas/i }).check({ force: true })
   await page.getByRole('button', { name: 'Enviar evaluación' }).click()
   await expect(page.getByText('¡Gracias por tu evaluación!')).toBeVisible({ timeout: 20_000 })
 }
 
-export async function flujoHastaFinalizada(
+/** Solicitud → cotización → pago → casa verificada → asignada a Rosa. */
+export async function flujoHastaAsignada(
   page: Page,
-  context: { grantPermissions: (p: string[]) => Promise<void> },
   cliente: ClienteDemo,
-  opts: { quienAbre?: 'yo' | 'nadie'; sinCodigo?: boolean; geolocalizacion?: { latitude: number; longitude: number } },
+  opts: { quienAbre?: 'yo' | 'nadie' } = {},
 ) {
-  const { id, fecha } = await prepararClienteYSolicitud(page, cliente, {
-    quienAbre: opts.quienAbre,
-    relojBase: RELOJ_DIA_ANTES,
-  })
+  const { id } = await prepararClienteYSolicitud(page, cliente, opts)
   await equipoCotiza(page, id)
   await clienteAceptaYPaga(page, cliente.telefono)
   await equipoVerificaYAsignaRosa(page, id)
-  await proveedorSinDireccionAntes(page, fecha)
-  const codigo = opts.sinCodigo ? undefined : await codigoLlegadaCliente(page, cliente.telefono)
-  await proveedorCompletaServicio(page, context, fecha, { codigo, geolocalizacion: opts.geolocalizacion })
+  await proveedorSinDireccionAntes(page)
+  await proveedorVeDireccionDiaAntes(page)
+  return id
+}
+
+/** Hasta que el personal marca la salida, con llegada por código de 4 dígitos. */
+export async function flujoHastaFinalizada(page: Page, context: BrowserContext, cliente: ClienteDemo) {
+  const id = await flujoHastaAsignada(page, cliente)
+  const codigo = await codigoLlegadaCliente(page, cliente.telefono, id)
+  await proveedorCompletaServicio(page, context, { tipo: 'codigo', codigo })
   return id
 }

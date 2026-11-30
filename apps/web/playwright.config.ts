@@ -7,6 +7,8 @@ import { defineConfig, devices } from '@playwright/test'
 const CHROME_LINUX =
   '/home/box/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell'
 const CHROME = process.env.FIXER_E2E_CHROME ?? (existsSync(CHROME_LINUX) ? CHROME_LINUX : undefined)
+// Puerto del servidor de pruebas. Cámbialo con FIXER_E2E_PUERTO para correr varias copias a la vez.
+const PUERTO = Number(process.env.FIXER_E2E_PUERTO ?? 3455)
 
 export default defineConfig({
   testDir: './e2e',
@@ -16,7 +18,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: 'list',
   use: {
-    baseURL: 'http://127.0.0.1:3455',
+    baseURL: `http://127.0.0.1:${PUERTO}`,
     trace: 'on-first-retry',
     launchOptions: {
       ...(CHROME ? { executablePath: CHROME } : {}),
@@ -40,8 +42,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm exec next dev --port 3455',
-    url: 'http://127.0.0.1:3455',
+    command: `pnpm exec next dev --port ${PUERTO}`,
+    url: `http://127.0.0.1:${PUERTO}`,
     reuseExistingServer: false,
     timeout: 120_000,
     env: {

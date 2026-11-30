@@ -97,6 +97,16 @@ export const INVENTARIO_DATOS: readonly DatoPersonal[] = [
     pendiente: true,
   },
   {
+    id: 'mensajes',
+    dato: 'Mensajes con la persona asignada',
+    paraQue: 'Coordinar tu servicio sin compartir tu número y resolver un reclamo.',
+    quienLoVe:
+      'Tú, la persona asignada mientras tenga el servicio, y nuestro equipo. Los teléfonos, correos y enlaces se ocultan al enviarlos.',
+    cuantoTiempo: `${FIXO_CONFIG.chat.retencionDias} días después de cerrar la conversación. Si hay un reclamo, hasta que se resuelva.`,
+    obligatorio: false,
+    pendiente: true,
+  },
+  {
     id: 'evaluacion',
     dato: 'Tu evaluación del servicio',
     paraQue: 'Cuidar la calidad y reconocer al buen personal.',

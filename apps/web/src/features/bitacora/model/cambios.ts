@@ -83,6 +83,10 @@ const ACCIONES: Record<string, string> = {
   llegada_bloqueada: 'Se bloqueó la confirmación de llegada por intentos fallidos',
   verificar_hogar: 'Verificó la casa',
   vio_direccion: 'Vio la dirección',
+  chat_abierto: 'Se abrió el chat del servicio',
+  chat_reasignado: 'El chat pasó a la nueva persona asignada',
+  chat_cerrado: 'Se cerró el chat del servicio',
+  chat_mensajes_borrados: 'Se borraron los mensajes del chat por plazo',
 }
 
 const ARTICULO: Record<EntidadBitacora, string> = {
@@ -139,6 +143,10 @@ const CAMPOS: Record<string, string> = {
   bloqueada: 'Bloqueada',
   llegada: 'Llegada',
   metodo: 'Método',
+  chat: 'Chat',
+  cantidad: 'Mensajes',
+  retencionDias: 'Días guardados',
+  motivo: 'Motivo',
 }
 
 /** Cómo se lee un campo que antes estaba vacío. */
@@ -274,6 +282,10 @@ export function valorLegible(campo: string, v: unknown, n: Nombres): string | nu
       }
       return resumenVerificacion(v as Partial<Verificacion>)
     }
+    case 'chat':
+      return v === 'abierto' ? 'Abierto' : v === 'cerrado' ? 'Cerrado' : String(v)
+    case 'motivo':
+      return v === 'plazo' ? 'Pasó el plazo' : v === 'cancelada' ? 'Se canceló el servicio' : String(v)
     case 'rol':
       return v === 'admin' ? 'Admin' : v === 'agente' ? 'Agente' : String(v)
     case 'precioDesdeCentavos':

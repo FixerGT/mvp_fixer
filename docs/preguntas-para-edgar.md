@@ -89,7 +89,11 @@ Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo 
    - abierto desde la asignación hasta 24 horas después;
    - el equipo lo revisa si hay un reclamo.
 
-   ¿Está de acuerdo?
+   ¿Está de acuerdo? Ya está hecho así en el modelo de prueba. Falta confirmar:
+   - **Cuánto se guardan los mensajes** después de cerrar el chat: propuesta, 90 días (si hay un reclamo, hasta que se resuelva).
+   - **Con un reclamo abierto**, ¿el chat sigue abierto para que el equipo medie? Hoy, sí.
+   - **Horas tras el servicio** (24) y **límite** (20 mensajes por minuto por persona).
+   - Los teléfonos, correos y enlaces se ocultan con «•••». Los números escritos con letras no se detectan.
 2. **WhatsApp:**
    - ¿qué avisos manda Fixer? Por ejemplo: código de acceso, cotización lista, persona asignada, en camino, "¿todo bien?";
    - ¿con qué número?

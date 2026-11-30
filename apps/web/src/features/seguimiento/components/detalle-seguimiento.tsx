@@ -12,11 +12,12 @@ import {
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { claseBoton } from '@/shared/ui/boton'
+import { ChatServicio } from '@/features/chat/components/chat-servicio'
 import { TarjetaEvaluacion } from '@/features/evaluacion/components/tarjeta-evaluacion'
 import { ConfirmacionServicio } from '@/features/hogar/components/confirmacion-servicio'
 import { useAccionCliente } from '../hooks/use-seguimiento'
 import { rutaDetallePanel, vieneDelPanel } from '../model/enlaces-demo'
-import { accionPrincipal, mensajeWhatsApp, nombreDePila } from '../model/seguimiento'
+import { accionPrincipal, actorCliente, mensajeWhatsApp, nombreDePila } from '../model/seguimiento'
 import { DialogoCancelar } from './dialogo-cancelar'
 import { EncabezadoEstado } from './encabezado-estado'
 import { LineaTiempo } from './linea-tiempo'
@@ -34,6 +35,7 @@ export function DetalleSeguimiento({
   volverHref,
   volverEtiqueta,
   conCodigosLlegada = false,
+  chatClienteId,
 }: {
   solicitud: Solicitud
   servicios: ServicioCatalogo[]
@@ -43,6 +45,8 @@ export function DetalleSeguimiento({
   volverEtiqueta?: string
   /** Solo el cliente con sesión ve el QR y el código de llegada (el enlace privado no). */
   conCodigosLlegada?: boolean
+  /** Cliente con sesión: chat con la persona asignada (el enlace privado no lo tiene). */
+  chatClienteId?: string
 }) {
   const res = resumen(s.items, servicios, s.hogarSnapshot)
   const nombreServicio = res.lineas.find((l) => l.tipo === 'base')?.nombre ?? res.lineas[0]?.nombre
@@ -85,6 +89,9 @@ export function DetalleSeguimiento({
           {conCodigosLlegada && proveedor && (
             <TarjetaLlegada solicitud={s} nombre={nombreDePila(proveedor.nombre)} />
           )}
+          {chatClienteId && s.proveedorId && (
+            <ChatServicio solicitudId={s.id} actor={actorCliente(s, chatClienteId)} />
+          )}
           <div className="mt-2 grid gap-4">
             <TarjetaCotizacion solicitud={s} principal={principal === 'aceptar_cotizacion'} />
             <TarjetaPago solicitud={s} principal={principal === 'subir_comprobante'} />
@@ -110,6 +117,10 @@ export function DetalleSeguimiento({
 
         <div className="grid min-w-0 gap-4 lg:sticky lg:top-20">
           <LineaTiempo solicitud={s} />
+          {/* Sin persona asignada, el chat espera en la columna lateral. */}
+          {chatClienteId && !s.proveedorId && (
+            <ChatServicio solicitudId={s.id} actor={actorCliente(s, chatClienteId)} />
+          )}
           <section
             aria-labelledby="ayuda-titulo"
             className="rounded-card border border-line bg-white p-5"

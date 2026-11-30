@@ -1,0 +1,31 @@
+import { AVISO_CONTACTOS_OCULTOS, NOMBRE_EQUIPO_CHAT } from '@fixer/domain'
+
+/** Textos del chat del servicio. Tú, frases cortas, lenguaje de negocio. */
+export const CHAT = {
+  boton: 'Mensajes',
+  verMensajes: 'Ver mensajes',
+  cerrar: 'Cerrar',
+  tituloSinPersona: 'Mensajes',
+  tituloEquipo: 'Mensajes del servicio',
+  escribele: (nombre: string) => `Escríbele a ${nombre}`,
+  sinAsignar: 'Podrás escribirle cuando asignemos a alguien.',
+  cerradoCliente: 'La conversación se cerró. Si algo salió mal, repórtalo desde tu servicio.',
+  cerradoPersonal: 'La conversación se cerró. Si algo salió mal, avísale a nuestro equipo.',
+  cerradoEquipo: 'La conversación se cerró. Queda como evidencia.',
+  abiertaHasta: (cuando: string) => `Abierta hasta el ${cuando}.`,
+  sinMensajes: 'Aún no hay mensajes.',
+  privacidad: 'Sin compartir números: todo se coordina por aquí.',
+  etiquetaCampo: (nombre: string) => `Mensaje para ${nombre}`,
+  etiquetaCampoEquipo: `Escribir como ${NOMBRE_EQUIPO_CHAT}`,
+  ayudaCampo: 'Enter envía. Shift + Enter hace un salto de línea.',
+  enviar: 'Enviar',
+  enviando: 'Enviando…',
+  aviso: AVISO_CONTACTOS_OCULTOS,
+  ocultadoEquipo: 'Se ocultó un contacto',
+  tu: 'Tú',
+  lista: 'Mensajes',
+  cargando: 'Cargando mensajes…',
+  noLeidos: (n: number) => (n === 1 ? '1 mensaje sin leer' : `${n} mensajes sin leer`),
+  nuevos: (n: number) => (n === 1 ? '1 mensaje nuevo' : `${n} mensajes nuevos`),
+  caracteres: (n: number, max: number) => `${n} de ${max} caracteres`,
+} as const

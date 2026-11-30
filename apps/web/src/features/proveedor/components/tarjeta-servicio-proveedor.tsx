@@ -5,15 +5,18 @@ import Link from 'next/link'
 import { useConsulta } from '@/shared/lib/repositorio'
 import { claseBoton } from '@/shared/ui/boton'
 import { inmuebleVista } from '@/shared/lib/solicitud-vista'
+import { CHAT } from '@/features/chat/content/textos'
 
 export function TarjetaServicioProveedor({
   solicitud: s,
   catalogo,
   proveedorId,
+  mensajesNuevos = 0,
 }: {
   solicitud: Solicitud
   catalogo: ServicioCatalogo[]
   proveedorId: string
+  mensajesNuevos?: number
 }) {
   const r = resumen(s.items, catalogo, s.hogarSnapshot)
   const hogar = useConsulta(`hogar-proveedor:${s.id}`, (repo) =>
@@ -38,6 +41,9 @@ export function TarjetaServicioProveedor({
             ? hogar.privado.direccion
             : 'La dirección aparece el día anterior'}
       </p>
+      {mensajesNuevos > 0 && (
+        <p className="mt-2 text-[15px] font-semibold text-coral-d">{CHAT.nuevos(mensajesNuevos)}</p>
+      )}
       <Link href={`/proveedor/servicio/${s.id}`} className={`mt-4 inline-flex ${claseBoton('principal', 'w-full')}`}>
         Abrir servicio
       </Link>

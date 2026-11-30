@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import { useSalir } from '@/features/acceso/hooks/use-salir'
 import { useSesion } from '@/features/acceso/hooks/use-sesion'
+import { MensajesCliente } from '@/features/chat/components/menu-mensajes'
 import { MENU } from '../content/textos'
 
 const claseEnlace =
@@ -21,6 +22,7 @@ export function MenuCliente() {
 
   return (
     <nav aria-label={MENU.navegacion} className="flex items-center gap-0.5 sm:gap-1">
+      <MensajesCliente />
       {MENU.secciones.map((s) => {
         const actual = ruta === s.href
         return (

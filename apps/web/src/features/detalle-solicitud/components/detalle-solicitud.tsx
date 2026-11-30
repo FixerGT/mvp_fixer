@@ -16,6 +16,7 @@ import { usePanel } from '@/features/panel-shell/hooks/use-panel'
 import { useConsulta } from '@/shared/lib/repositorio'
 import { siguientePaso } from '../model/siguiente-paso'
 import { ResolverDisputa } from '@/features/disputas/components/resolver-disputa'
+import { ChatPanel } from '@/features/chat/components/chat-panel'
 import { CancelarSolicitud } from './cancelar-solicitud'
 import { DatosSolicitud } from './datos-solicitud'
 import { Encabezado } from './encabezado'
@@ -76,6 +77,10 @@ function VistaDetalle({ s }: { s: Solicitud }) {
           </div>
           <div className="order-7 lg:order-none">
             <ResolverDisputa s={s} principal={paso === 'resolver_disputa'} />
+          </div>
+          {/* Mensajes junto al reclamo: el equipo los revisa como evidencia. */}
+          <div className="order-7 empty:hidden lg:order-none">
+            <ChatPanel s={s} />
           </div>
           {s.evaluacion && (
             <div className="order-9 lg:order-none">

@@ -1,6 +1,7 @@
 'use client'
 
 import { useSesion } from '@/features/acceso/hooks/use-sesion'
+import { useNoLeidos } from '@/features/chat/hooks/use-chat'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { Vacio } from '@/shared/ui/vacio'
 import { rangoServiciosProveedor } from '../model/rango'
@@ -16,6 +17,7 @@ export function ListaServiciosProveedor() {
     (r) => (proveedorId ? r.listarServiciosDeProveedor(proveedorId, rango) : Promise.resolve([])),
   )
   const catalogo = useConsulta('servicios', (r) => r.listarServicios())
+  const noLeidos = useNoLeidos(proveedorId ? { tipo: 'proveedor', id: proveedorId, nombre: '' } : null)
 
   if (!enCliente || !proveedorId || servicios === undefined || !catalogo) {
     return <p className="py-8 text-center text-mut">Cargando…</p>
@@ -35,7 +37,12 @@ export function ListaServiciosProveedor() {
           <ul className="mt-4 space-y-3">
             {deHoy.map((s) => (
               <li key={s.id}>
-                <TarjetaServicioProveedor solicitud={s} catalogo={catalogo} proveedorId={proveedorId} />
+                <TarjetaServicioProveedor
+                  solicitud={s}
+                  catalogo={catalogo}
+                  proveedorId={proveedorId}
+                  mensajesNuevos={noLeidos?.porSolicitud[s.id] ?? 0}
+                />
               </li>
             ))}
           </ul>
@@ -49,7 +56,12 @@ export function ListaServiciosProveedor() {
           <ul className="mt-4 space-y-3">
             {proximos.map((s) => (
               <li key={s.id}>
-                <TarjetaServicioProveedor solicitud={s} catalogo={catalogo} proveedorId={proveedorId} />
+                <TarjetaServicioProveedor
+                  solicitud={s}
+                  catalogo={catalogo}
+                  proveedorId={proveedorId}
+                  mensajesNuevos={noLeidos?.porSolicitud[s.id] ?? 0}
+                />
               </li>
             ))}
           </ul>

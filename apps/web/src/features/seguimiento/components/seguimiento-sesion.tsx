@@ -53,6 +53,7 @@ function Contenido({ id }: { id: string }) {
       volverHref="/mi-hogar"
       volverEtiqueta="Volver a Mi hogar"
       conCodigosLlegada
+      chatClienteId={clienteId}
     />
   )
 }

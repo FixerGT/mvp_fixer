@@ -127,5 +127,17 @@ describe('bitácora legible', () => {
     expect(llegada[0]?.despues).toBe('Con el QR · confianza alta')
     expect(etiquetaAccion({ accion: 'llegada_bloqueada', entidad: 'solicitud' })).toContain('bloqueó')
   })
-})
 
+  it('el chat solo deja «se abrió / se cerró», en palabras', () => {
+    expect(etiquetaAccion({ accion: 'chat_abierto', entidad: 'solicitud' })).toBe('Se abrió el chat del servicio')
+    expect(etiquetaAccion({ accion: 'chat_cerrado', entidad: 'solicitud' })).toBe('Se cerró el chat del servicio')
+    const cierre = cambiosLegibles(
+      { antes: { chat: 'abierto' }, despues: { chat: 'cerrado', motivo: 'plazo' } },
+      n,
+    )
+    expect(cierre).toEqual([
+      { campo: 'Chat', antes: 'Abierto', despues: 'Cerrado' },
+      { campo: 'Motivo', antes: '—', despues: 'Pasó el plazo' },
+    ])
+  })
+})

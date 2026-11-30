@@ -17,6 +17,7 @@ import { procesarFotoServicio } from '@/shared/lib/fotos'
 import { repositorio, useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { Alerta } from '@/shared/ui/alerta'
 import { Boton } from '@/shared/ui/boton'
+import { ChatServicio } from '@/features/chat/components/chat-servicio'
 import { drenarCola, encolar, type AccionEnCola } from '../model/cola'
 import { ConfirmarLlegada, type ResultadoEnvio } from './confirmar-llegada'
 
@@ -314,6 +315,11 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
       {s.estado === 'finalizada' && (
         <p className="text-[16px] text-mut">Esperamos la confirmación del cliente.</p>
       )}
+
+      <ChatServicio
+        solicitudId={s.id}
+        actor={{ tipo: 'proveedor', id: proveedorId, nombre: proveedorNombre }}
+      />
     </main>
   )
 }

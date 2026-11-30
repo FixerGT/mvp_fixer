@@ -12,12 +12,15 @@ export function PasoCuando({
   hoy,
   hogar,
   actualizar,
+  mostrarQuienAbre = true,
 }: {
   borrador: Borrador
   errores: Errores
   hoy: string
   hogar: Hogar | null
   actualizar: (cambio: (b: Borrador) => Borrador) => void
+  /** «Quién abre» le habla al cliente; el equipo lo coordina en la llamada. */
+  mostrarQuienAbre?: boolean
 }) {
   const idTurno = idCampo('turno')
   const idPago = idCampo('metodoPago')
@@ -74,6 +77,7 @@ export function PasoCuando({
         </fieldset>
       </section>
 
+      {mostrarQuienAbre && (
       <section className="grid gap-4" aria-labelledby="quien-abre">
         <h2 id="quien-abre" className="font-ui text-lg font-bold tracking-tight">
           Quién abre
@@ -116,6 +120,7 @@ export function PasoCuando({
           </p>
         )}
       </section>
+      )}
 
       <fieldset>
         <legend className="mb-3 text-[15px] font-semibold text-ink">Forma de pago</legend>

@@ -21,6 +21,7 @@ export function TuSolicitud({
   onIrPaso,
   onQuitarExtra,
   variant = 'sidebar',
+  titulo = 'Tu solicitud',
 }: {
   borrador: Borrador
   hogar: Hogar | null
@@ -29,6 +30,8 @@ export function TuSolicitud({
   onIrPaso: (p: Paso) => void
   onQuitarExtra: (servicioId: string) => void
   variant?: 'sidebar' | 'sheet'
+  /** En el panel: «Solicitud de Carmen». */
+  titulo?: string
 }) {
   if (!servicios || !hogar) {
     return <aside className="h-48 animate-pulse rounded-card bg-soft" />
@@ -46,7 +49,7 @@ export function TuSolicitud({
   const r = resumen(borrador.items, servicios, snap)
 
   const contenido = (
-    <Seccion className="p-6" titulo="Tu solicitud" id={`tu-solicitud-paso-${paso}`}>
+    <Seccion className="p-6" titulo={titulo} id={`tu-solicitud-paso-${paso}`}>
       <ul className="space-y-3 text-[15px]">
         {hogar && (
           <li className="flex items-start justify-between gap-2">
@@ -124,7 +127,7 @@ export function TuSolicitud({
   if (variant === 'sheet') return contenido
 
   return (
-    <aside className="sticky top-20 hidden w-[340px] md:block" aria-label="Tu solicitud">
+    <aside className="sticky top-20 hidden w-[340px] md:block" aria-label={titulo}>
       {contenido}
     </aside>
   )

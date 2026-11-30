@@ -38,12 +38,15 @@ export function FormularioHogar({
   onChange,
   idPrefix = 'hogar',
   mostrarVistaPrevia = true,
+  permitirUbicacion = true,
   error,
 }: {
   valor: BorradorHogar
   onChange: (v: BorradorHogar) => void
   idPrefix?: string
   mostrarVistaPrevia?: boolean
+  /** false cuando llena el equipo: la ubicación de la casa la fija el cliente desde su teléfono. */
+  permitirUbicacion?: boolean
   error?: string | null
 }) {
   const idForm = useId()
@@ -263,6 +266,7 @@ export function FormularioHogar({
             className={`${claseInput} py-2`}
           />
         </fieldset>
+        {permitirUbicacion && (
         <div className="space-y-2">
           <Boton type="button" variante="secundario" disabled={ubicando} onClick={() => void usarUbicacion()}>
             {ubicando ? 'Leyendo…' : 'Usar mi ubicación actual'}
@@ -275,6 +279,7 @@ export function FormularioHogar({
           )}
           <Alerta mensaje={errorUbicacion} />
         </div>
+        )}
         {mostrarVistaPrevia && (
           <aside className="lg:hidden" aria-label="Vista previa">
             <CasaIsometrica inmueble={inmueble} className="mx-auto" />

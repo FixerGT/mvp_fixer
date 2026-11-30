@@ -31,6 +31,18 @@ export const CODIGO = {
   pruebaCodigo: 'Tu código',
 } as const
 
+/** Primera entrada a una cuenta que abrió nuestro equipo durante una llamada. */
+export const COMPLETAR = {
+  titulo: 'Confirma tus datos',
+  texto: 'Nuestro equipo abrió tu cuenta cuando llamaste. Revisa tu nombre y acepta el aviso de privacidad.',
+  nombre: 'Tu nombre completo',
+  nombreAyuda: 'Nombre y apellido.',
+  privacidad: 'Acepto el aviso de privacidad',
+  leer: 'Leer el aviso',
+  guardar: 'Guardar y seguir',
+  guardando: 'Guardando…',
+} as const
+
 export const ALTA = {
   nombreTitulo: '¿Cómo te llamas?',
   nombreTexto: 'Así sabemos a quién atender.',

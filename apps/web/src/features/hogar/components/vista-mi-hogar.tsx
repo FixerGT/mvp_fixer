@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSesion } from '@/features/acceso/hooks/use-sesion'
+import { BotonInstalar } from '@/features/pwa/components/boton-instalar'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { Boton } from '@/shared/ui/boton'
 import { Vacio } from '@/shared/ui/vacio'
@@ -153,6 +154,8 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string } }) {
               </ul>
             </section>
           )}
+
+          <BotonInstalar />
         </aside>
       </div>
 

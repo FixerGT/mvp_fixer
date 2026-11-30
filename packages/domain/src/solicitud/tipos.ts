@@ -112,6 +112,8 @@ export interface PasoHistorial {
 
 export type MetodoPago = 'transferencia' | 'tarjeta' | 'efectivo'
 
+export type OrigenSolicitud = 'cliente' | 'telefono'
+
 export interface Solicitud {
   id: string
   codigo: string
@@ -126,7 +128,13 @@ export interface Solicitud {
   metodoPago: MetodoPago
   fecha: string
   turno: TurnoId
-  privacidadAceptadaEn: string
+  /**
+   * Cuándo aceptó el cliente el aviso al pedir. `null` si la pidió el equipo por teléfono:
+   * en ese caso el cliente acepta el aviso en su cuenta al entrar por primera vez.
+   */
+  privacidadAceptadaEn: string | null
+  /** `telefono`: la pidió el equipo a nombre del cliente durante una llamada. Si falta, la pidió el cliente. */
+  origen?: OrigenSolicitud
   proveedorId: string | null
   cotizaciones: Cotizacion[]
   comprobantes: Comprobante[]
@@ -173,6 +181,7 @@ export type EntidadBitacora =
   | 'servicio'
   | 'postulacion'
   | 'hogar'
+  | 'cliente'
 
 export interface EventoBitacora {
   id: string

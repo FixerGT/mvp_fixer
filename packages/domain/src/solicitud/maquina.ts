@@ -655,7 +655,7 @@ export function aplicar(
 }
 
 export function crearSolicitud(
-  datos: NuevaSolicitud,
+  datos: Omit<NuevaSolicitud, 'aceptaPrivacidad'> & { aceptaPrivacidad?: true },
   ids: { id: string; codigo: string; token: string },
   ctx: {
     actor: Actor

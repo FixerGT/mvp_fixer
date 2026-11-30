@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { IconoAtras } from '@/features/panel-shell/components/iconos'
 import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
 import { EstadoChip } from '@/features/panel-shell/components/ui'
+import { ChipPorTelefono } from '@/features/solicitud-equipo/components/chip-por-telefono'
 import { BotonWhatsApp } from '@/features/whatsapp/components/boton-whatsapp'
 import { clienteDe, useMapaClientes } from '@/features/panel-shell/hooks/use-clientes'
 
@@ -34,6 +35,7 @@ export function Encabezado({
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-ui text-[18px] font-semibold tracking-normal">{cliente.nombre}</h1>
             <EstadoChip estado={s.estado} />
+            <ChipPorTelefono s={s} />
           </div>
           <p className="truncate text-mut">
             <a

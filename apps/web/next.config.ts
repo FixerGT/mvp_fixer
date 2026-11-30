@@ -35,7 +35,21 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }]
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // Service worker (`public/sw.js`): el navegador siempre pide la versión nueva, se lee como
+      // JavaScript y solo puede pedir a este mismo sitio. Vive en la raíz, así que su alcance ya es
+      // `/` y no hace falta `Service-Worker-Allowed`. Permissions-Policy no lo afecta (no usa
+      // cámara, ubicación ni pagos) y no hay una CSP global que lo bloquee.
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ]
   },
 }
 

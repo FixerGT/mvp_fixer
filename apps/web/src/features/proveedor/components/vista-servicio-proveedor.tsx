@@ -2,6 +2,7 @@
 
 import {
   FIXO_CONFIG,
+  formatoHora,
   puede,
   type AccionInput,
   type Proveedor,
@@ -60,9 +61,7 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
   const [error, setError] = useState<string | null>(null)
   const [cobro, setCobro] = useState('')
   const [guardadoOffline, setGuardadoOffline] = useState(false)
-  const [online, setOnline] = useState(
-    typeof navigator !== 'undefined' ? navigator.onLine : true,
-  )
+  const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
 
   const proveedorId = proveedor.id
   const proveedorNombre = proveedor.nombre
@@ -203,7 +202,9 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
         </p>
       )}
       {!online && (
-        <p className="text-[15px] text-mut">Sin conexión. Tus acciones se guardan en el teléfono.</p>
+        <p className="text-[15px] text-mut">
+          Sin conexión. Tus acciones se guardan en el teléfono.
+        </p>
       )}
 
       {puedeLlegada && (
@@ -214,16 +215,33 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
         <section className="space-y-4 rounded-card border border-line bg-white p-4">
           <h2 className="font-semibold text-ink">Fotos antes</h2>
           <p className="text-[15px] text-mut">Mínimo 3. Llevas {fotosAntes}.</p>
-          <input id="fotos-antes" type="file" accept="image/*" capture="environment" multiple className="w-full" />
+          <input
+            id="fotos-antes"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            multiple
+            className="w-full"
+          />
           <div className="grid grid-cols-3 gap-2">
             {s.verificacion.fotos
               .filter((f) => f.momento === 'antes')
               .map((f) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={f.id} src={f.miniatura} alt="" className="aspect-square rounded-control object-cover" />
+                <img
+                  key={f.id}
+                  src={f.miniatura}
+                  alt=""
+                  className="aspect-square rounded-control object-cover"
+                />
               ))}
           </div>
-          <Boton type="button" disabled={enviando} onClick={() => void onFotos('antes')} className="w-full">
+          <Boton
+            type="button"
+            disabled={enviando}
+            onClick={() => void onFotos('antes')}
+            className="w-full"
+          >
             Subir fotos antes
           </Boton>
         </section>
@@ -233,20 +251,36 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
         <section className="space-y-4 rounded-card border border-line bg-white p-4">
           <h2 className="font-semibold text-ink">Trabajo en curso</h2>
           {s.verificacion.llegada && (
-            <p className="text-[15px] text-mut">
-              Desde {new Date(s.verificacion.llegada.en).toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' })}
-            </p>
+            <p className="text-[15px] text-mut">Desde {formatoHora(s.verificacion.llegada.en)}</p>
           )}
-          <input id="fotos-despues" type="file" accept="image/*" capture="environment" multiple className="w-full" />
+          <input
+            id="fotos-despues"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            multiple
+            className="w-full"
+          />
           <div className="grid grid-cols-3 gap-2">
             {s.verificacion.fotos
               .filter((f) => f.momento === 'despues')
               .map((f) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={f.id} src={f.miniatura} alt="" className="aspect-square rounded-control object-cover" />
+                <img
+                  key={f.id}
+                  src={f.miniatura}
+                  alt=""
+                  className="aspect-square rounded-control object-cover"
+                />
               ))}
           </div>
-          <Boton type="button" variante="secundario" disabled={enviando} onClick={() => void onFotos('despues')} className="w-full">
+          <Boton
+            type="button"
+            variante="secundario"
+            disabled={enviando}
+            onClick={() => void onFotos('despues')}
+            className="w-full"
+          >
             Agregar fotos después
           </Boton>
         </section>
@@ -266,7 +300,12 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
               />
             </label>
           )}
-          <Boton type="button" disabled={enviando} onClick={() => void onSalida()} className="w-full">
+          <Boton
+            type="button"
+            disabled={enviando}
+            onClick={() => void onSalida()}
+            className="w-full"
+          >
             Marcar salida
           </Boton>
         </section>

@@ -35,6 +35,17 @@ export function formatoFechaHora(iso: string): string {
   return fechaHora.format(new Date(iso))
 }
 
+const horaCorta = new Intl.DateTimeFormat('es-GT', {
+  timeZone: ZONA_HORARIA,
+  hour: 'numeric',
+  minute: '2-digit',
+})
+
+/** ISO UTC → "9:05 a. m." en hora de Guatemala (no la del teléfono). */
+export function formatoHora(iso: string): string {
+  return horaCorta.format(new Date(iso))
+}
+
 /** '2026-12-03' → "jueves, 3 de diciembre". */
 export function formatoFechaServicio(fecha: string): string {
   return fechaLarga.format(new Date(`${fecha}T00:00:00Z`))

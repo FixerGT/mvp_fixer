@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { aCentavos, formatoQ } from './dinero'
 import { enlaceWhatsApp, esTelefonoGT, formatoTelefono, normalizarTelefono } from './telefono'
-import { formatoFechaHora, hoyEnGuatemala, sumarDias } from './tiempo'
+import { formatoFechaHora, formatoHora, hoyEnGuatemala, sumarDias } from './tiempo'
 import { diferencias } from './diferencias'
 
 describe('dinero', () => {
@@ -19,6 +19,8 @@ describe('tiempo de Guatemala', () => {
   it('muestra la hora en UTC-6', () => {
     // 20:05 UTC = 2:05 p. m. en Guatemala
     expect(formatoFechaHora('2026-11-28T20:05:00Z')).toMatch(/2:05/)
+    // 15:05 UTC son las 9:05 en Guatemala, sin importar la zona del teléfono.
+    expect(formatoHora('2026-11-28T15:05:00Z')).toMatch(/^9:05/)
   })
   it('la fecha de hoy cambia a medianoche de Guatemala, no de UTC', () => {
     // 03:00 UTC del 29 = 21:00 del 28 en Guatemala

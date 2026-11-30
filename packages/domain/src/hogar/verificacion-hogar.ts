@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { FIXO_CONFIG } from '../config/fixo.config'
+import { pinMovido } from '../mapa/coordenadas'
 import type { Resultado } from '../solicitud/maquina'
 import type { Actor, EventoBitacora } from '../solicitud/tipos'
 import type { Hogar } from './tipos'
@@ -32,16 +34,22 @@ export function hogarVerificado(h: Pick<Hogar, 'verificacion'> | null | undefine
   return h?.verificacion != null
 }
 
-/** El lugar de la casa: si cambia algo de esto, hay que volver a verificarla. */
+/**
+ * El lugar de la casa: si cambia algo de esto, hay que volver a verificarla.
+ * Municipio, zona, dirección y el pin del mapa: moverlo más de `umbralPinM` cuenta como otro lugar
+ * (poner o quitar el pin no).
+ */
 export function mismoLugar(
   a: Pick<Hogar, 'ubicacion' | 'privado'>,
   b: Pick<Hogar, 'ubicacion' | 'privado'>,
+  umbralPinM: number = FIXO_CONFIG.mapa.umbralCambioPinM,
 ): boolean {
   const dir = (h: Pick<Hogar, 'privado'>) => h.privado.direccion.trim().replace(/\s+/g, ' ').toLowerCase()
   return (
     a.ubicacion.municipioId === b.ubicacion.municipioId &&
     (a.ubicacion.zona ?? null) === (b.ubicacion.zona ?? null) &&
-    dir(a) === dir(b)
+    dir(a) === dir(b) &&
+    !pinMovido(a.privado.coordenadas, b.privado.coordenadas, umbralPinM)
   )
 }
 
@@ -49,9 +57,10 @@ export function mismoLugar(
 export function verificacionTrasEditar(
   previo: Pick<Hogar, 'ubicacion' | 'privado' | 'verificacion'> | null,
   nuevo: Pick<Hogar, 'ubicacion' | 'privado'>,
+  umbralPinM?: number,
 ): VerificacionHogar | null {
   if (!previo?.verificacion) return null
-  return mismoLugar(previo, nuevo) ? previo.verificacion : null
+  return mismoLugar(previo, nuevo, umbralPinM) ? previo.verificacion : null
 }
 
 type Fallo = Extract<Resultado<never>, { ok: false }>

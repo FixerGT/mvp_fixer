@@ -2,6 +2,7 @@ import type { MunicipioId } from '../catalogo/municipios'
 import type { TurnoId } from '../catalogo/turnos'
 import type { HogarSnapshot } from '../hogar/tipos'
 import type { Centavos } from '../util/dinero'
+import type { EnCamino } from './en-camino'
 import type { Disputa, Verificacion } from './verificacion'
 
 /** Flujo principal + disputa. `finalizada` = esperando confirmación del cliente. */
@@ -136,6 +137,11 @@ export interface Solicitud {
   evaluacion: Evaluacion | null
   cancelacion: Cancelacion | null
   historial: PasoHistorial[]
+  /**
+   * "Voy en camino": desde cuándo va hacia la casa la persona asignada. Sin coordenadas: la
+   * última ubicación vive aparte y se borra al llegar. Se quita al llegar, reasignar o cancelar.
+   */
+  enCamino?: EnCamino | null
   /** @deprecated Hasta bloque D en web; el mock lo rellena al leer. */
   servicioId?: string
   municipioId?: MunicipioId

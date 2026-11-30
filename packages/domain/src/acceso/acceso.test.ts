@@ -134,8 +134,10 @@ describe('inventario de datos', () => {
     expect(DATOS_QUE_NO_PEDIMOS).toContain('Contraseñas')
   })
 
-  it('la ubicación en el mapa no la ve nadie', () => {
-    expect(INVENTARIO_DATOS.find((d) => d.id === 'ubicacion')?.quienLoVe).toMatch(/^Nadie/)
+  it('el pin de la casa sigue la regla de la dirección exacta', () => {
+    const ubicacion = INVENTARIO_DATOS.find((d) => d.id === 'ubicacion')
+    expect(ubicacion?.quienLoVe).toMatch(/igual que la dirección exacta/)
+    expect(ubicacion?.obligatorio).toBe(false)
   })
 
   it('no repite ids', () => {

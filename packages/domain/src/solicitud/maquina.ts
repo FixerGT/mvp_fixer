@@ -5,6 +5,7 @@ import { distanciaMetros } from '../util/geo'
 import { diferencias } from '../util/diferencias'
 import { hoyEnGuatemala, sumarHoras, turnoVigente } from '../util/tiempo'
 import type { Accion, NuevaSolicitud, TipoAccion } from './esquemas'
+import { revisarEnCamino } from './en-camino'
 import { estadoIntentos, generarCodigosLlegada, revisarPresencial, sinSecretos } from './llegada'
 import {
   ESTADOS_CANCELABLES,
@@ -104,6 +105,7 @@ export const ROLES_POR_ACCION: Record<TipoAccion, readonly TipoActor[]> = {
   verificar_comprobante: INTERNOS,
   rechazar_comprobante: INTERNOS,
   asignar: INTERNOS,
+  marcar_en_camino: ['proveedor'],
   // El equipo no confirma en persona: no conoce el QR ni el código. Usa la llegada a mano.
   registrar_llegada: ['proveedor'],
   registrar_llegada_manual: INTERNOS,
@@ -273,6 +275,10 @@ export function puede(
           'Primero verifica la casa del cliente (llamada, foto por WhatsApp o servicio anterior).',
         )
       return ok
+    case 'marcar_en_camino':
+      if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Solo se sale hacia la casa en un servicio asignado.')
+      if (s.enCamino) return fallo('ESTADO_INVALIDO', 'Ya avisaste que vas en camino.')
+      return ok
     case 'registrar_llegada':
       if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Solo se registra llegada en servicio asignado.')
       return ok
@@ -410,7 +416,16 @@ export function aplicar(
         intentosFallidos: 0,
         bloqueada: false,
       }
+      // Si se reasigna, el "en camino" de la persona anterior ya no aplica.
+      if (n.enCamino) n.enCamino = null
       nuevoEstado = 'asignada'
+      break
+    }
+    case 'marcar_en_camino': {
+      const r = revisarEnCamino(s, actor, ahora)
+      if (!r.ok) return r
+      n.enCamino = { desde: ahora }
+      accionBitacora = 'salio_hacia_casa'
       break
     }
     case 'registrar_llegada': {
@@ -455,6 +470,7 @@ export function aplicar(
         },
         fotos: [...n.verificacion.fotos, accion.foto],
       }
+      if (n.enCamino) n.enCamino = null
       nuevoEstado = 'en_curso'
       accionBitacora = 'llegada'
       break
@@ -477,6 +493,7 @@ export function aplicar(
           manual: { motivo: accion.motivo, por: actor },
         },
       }
+      if (n.enCamino) n.enCamino = null
       nuevoEstado = 'en_curso'
       accionBitacora = 'llegada_manual'
       break
@@ -603,6 +620,7 @@ export function aplicar(
       break
     case 'cancelar':
       n.cancelacion = { motivo: accion.motivo, por: actor, en: ahora, desdeEstado: s.estado }
+      if (n.enCamino) n.enCamino = null
       nuevoEstado = 'cancelada'
       break
     case 'evaluar':
@@ -621,7 +639,11 @@ export function aplicar(
     const ultima = n.verificacion.fotos.at(-1)
     despuesEvento = ultima ? { id: ultima.id, momento: ultima.momento } : null
   }
-  if (accion.tipo === 'registrar_llegada' || accion.tipo === 'registrar_llegada_manual') {
+  if (accion.tipo === 'marcar_en_camino') {
+    // Solo que salió hacia la casa y a qué hora: nunca su ubicación.
+    despuesEvento = { enCamino: { desde: ahora } }
+  }
+    if (accion.tipo === 'registrar_llegada' || accion.tipo === 'registrar_llegada_manual') {
     const l = n.verificacion.llegada
     despuesEvento = {
       ...despuesEvento,

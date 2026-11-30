@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { desplazar } from '../mapa/coordenadas'
 import type { Actor } from '../solicitud/tipos'
 import { vistaHogar } from './privacidad'
 import type { Hogar } from './tipos'
@@ -101,5 +102,32 @@ describe('quién ve la verificación', () => {
     expect(vistaHogar(v, null, { tipo: 'cliente', id: 'c1' }, AHORA).verificacion).toEqual(v.verificacion)
     expect(vistaHogar(v, null, { tipo: 'agente', id: 'a1' }, AHORA).verificacion).toEqual(v.verificacion)
     expect(vistaHogar(v, null, { tipo: 'proveedor', id: 'p1' }, AHORA).verificacion).toBeUndefined()
+  })
+})
+
+describe('pin del mapa y verificación de la casa', () => {
+  const PIN = { lat: 14.63, lng: -90.6 }
+  const conPin = (pin: { lat: number; lng: number } | null): Hogar => ({
+    ...verificada(),
+    privado: { ...casa().privado, coordenadas: pin },
+  })
+
+  it('mover el pin más de 100 m cuenta como cambiar el lugar: se pierde la verificación', () => {
+    const previo = conPin(PIN)
+    expect(verificacionTrasEditar(previo, conPin(desplazar(PIN, 150, 0)))).toBeNull()
+  })
+
+  it('ajustar el pin unos metros no la pierde', () => {
+    const previo = conPin(PIN)
+    expect(verificacionTrasEditar(previo, conPin(desplazar(PIN, 40, 30)))).toEqual(previo.verificacion)
+  })
+
+  it('poner el pin por primera vez o quitarlo no cambia el lugar', () => {
+    expect(verificacionTrasEditar(conPin(null), conPin(PIN))).not.toBeNull()
+    expect(verificacionTrasEditar(conPin(PIN), conPin(null))).not.toBeNull()
+  })
+
+  it('el umbral se puede cambiar', () => {
+    expect(verificacionTrasEditar(conPin(PIN), conPin(desplazar(PIN, 40, 0)), 30)).toBeNull()
   })
 })

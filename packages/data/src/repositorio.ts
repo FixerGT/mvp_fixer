@@ -2,7 +2,9 @@ import type {
   AccionInput,
   Actor,
   Cliente,
+  ClientePorEquipoInput,
   CodigosLlegada,
+  CompletarCuentaInput,
   CrearCuentaInput,
   ErrorAcceso,
   EtapaPostulacion,
@@ -16,6 +18,7 @@ import type {
   Estado,
   EventoBitacora,
   NuevaSolicitudInput,
+  NuevaSolicitudPorEquipoInput,
   Proveedor,
   ServicioCatalogo,
   SesionAcceso,
@@ -155,6 +158,26 @@ export interface FixerRepository {
   ): Promise<ResultadoRepo<VerificacionHogar>>
   /** Cómo se verificó la casa, o null si está por verificar. No registra `vio_direccion`. */
   verificacionHogar(hogarId: string): Promise<VerificacionHogar | null>
+
+  // ---------- el equipo pide a nombre de un cliente que llamó ----------
+
+  /**
+   * El equipo (agente o admin) abre la cuenta de un cliente que llamó: nombre y teléfono, sin
+   * código. Queda en la bitácora quién la abrió y que fue por llamada. La privacidad queda
+   * pendiente: la acepta el cliente al entrar por primera vez (`completarCuentaCliente`).
+   */
+  crearClientePorEquipo(input: ClientePorEquipoInput, actor: Actor): Promise<ResultadoRepo<Cliente>>
+  /** El equipo pide una limpieza a nombre del cliente. Queda «Pedida por teléfono». */
+  crearSolicitudPorEquipo(
+    input: NuevaSolicitudPorEquipoInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<Solicitud>>
+  /** El cliente confirma su nombre y acepta el aviso de privacidad. Solo el propio cliente. */
+  completarCuentaCliente(
+    clienteId: string,
+    input: CompletarCuentaInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<Cliente>>
 
   suscribir(cb: () => void): () => void
 }

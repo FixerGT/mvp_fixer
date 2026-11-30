@@ -1,4 +1,5 @@
 import type { MunicipioId } from '../catalogo/municipios'
+import type { AltaPorEquipo } from '../cliente/cuenta'
 import type { VerificacionHogar } from './verificacion-hogar'
 
 /** Cliente que recibe el servicio. Entra con su teléfono y un código: sin contraseña. */
@@ -7,6 +8,14 @@ export interface Cliente {
   nombre: string
   telefono: string
   correo: string | null
+  /** La cuenta la abrió el equipo durante una llamada. Falta en las que abre el propio cliente. */
+  altaPorEquipo?: AltaPorEquipo | null
+  /**
+   * Cuándo aceptó el cliente el aviso de privacidad en su cuenta.
+   * `null`: pendiente (cuenta abierta por el equipo; se le pide al entrar por primera vez).
+   * Falta en las cuentas que abre el cliente: esas aceptan el aviso en cada solicitud.
+   */
+  privacidadAceptadaEn?: string | null
 }
 
 export type TipoInmueble = 'casa' | 'apartamento'

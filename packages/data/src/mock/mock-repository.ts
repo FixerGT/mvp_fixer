@@ -11,6 +11,7 @@ import {
   nuevoHogarSchema,
   nuevaPostulacionSchema,
   nuevaSolicitudConCatalogo,
+  puedeGuardarHogar,
   moverPostulacion as moverPostulacionDominio,
   pendientesDeVencer,
   proveedorDesdePostulacion,
@@ -25,7 +26,9 @@ import {
   type VerificarHogarInput,
   type Actor,
   type Cliente,
+  type ClientePorEquipoInput,
   type CodigoAcceso,
+  type CompletarCuentaInput,
   type CrearCuentaInput,
   type Hogar,
   type Lector,
@@ -38,6 +41,7 @@ import {
   type EventoNuevo,
   type FixoConfig,
   type NuevaSolicitudInput,
+  type NuevaSolicitudPorEquipoInput,
   type Proveedor,
   type ServicioCatalogo,
   type SesionAcceso,
@@ -64,6 +68,7 @@ import {
   verificacionHogarEn,
   verificarHogarEn,
 } from './llegada'
+import { completarCuentaClienteEn, crearClientePorEquipoEn, crearSolicitudPorEquipoEn, type PasoPorEquipo } from './por-equipo'
 
 export interface EstadoDemo {
   version: 1
@@ -669,18 +674,14 @@ export class MockRepository implements FixerRepository {
         },
       }
     }
-    if (actor.tipo !== 'admin' && actor.tipo !== 'cliente') {
-      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'No puedes guardar esta casa.' } }
-    }
     const e = this.leer()
+    const lista = e.hogares ?? []
+    const previo = lista.find((x) => x.id === val.data.id) ?? null
+    const permiso = puedeGuardarHogar(actor, val.data, previo)
+    if (!permiso.ok) return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: permiso.mensaje } }
     const cliente = (e.clientes ?? []).find((c) => c.id === val.data.clienteId)
     if (!cliente) {
       return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos al cliente.' } }
-    }
-    const lista = e.hogares ?? []
-    const previo = lista.find((x) => x.id === val.data.id) ?? null
-    if (actor.tipo === 'cliente' && val.data.clienteId !== actor.id) {
-      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo puedes editar tus casas.' } }
     }
     const ahora = this.ahora()
     const nueva: Hogar = conVerificacionAlGuardar(previo, {
@@ -823,6 +824,38 @@ export class MockRepository implements FixerRepository {
       )
       .sort((a, b) => a.fecha.localeCompare(b.fecha))
       .map(sinSecretos)
+  }
+
+  // ---------- el equipo pide a nombre de un cliente que llamó ----------
+
+  /** Guarda un paso de `por-equipo.ts`: estado y evento en una sola escritura. */
+  private pasoPorEquipo<T>(paso: PasoPorEquipo<T>): ResultadoRepo<T> {
+    if (paso.estado && paso.evento) {
+      const bitacora = this.leer().bitacora
+      this.guardar({ ...paso.estado, bitacora: [...bitacora, this.evento(paso.evento)] })
+    }
+    return paso.resultado
+  }
+
+  async crearClientePorEquipo(input: ClientePorEquipoInput, actor: Actor): Promise<ResultadoRepo<Cliente>> {
+    const deps = { ahora: this.ahora(), id: this.generarId() }
+    return this.pasoPorEquipo(crearClientePorEquipoEn(this.leer(), input, actor, deps))
+  }
+
+  async crearSolicitudPorEquipo(
+    input: NuevaSolicitudPorEquipoInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<Solicitud>> {
+    const deps = { ahora: this.ahora(), id: this.generarId(), token: tokenSeguro() }
+    return this.pasoPorEquipo(crearSolicitudPorEquipoEn(this.leer(), input, actor, deps))
+  }
+
+  async completarCuentaCliente(
+    clienteId: string,
+    input: CompletarCuentaInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<Cliente>> {
+    return this.pasoPorEquipo(completarCuentaClienteEn(this.leer(), clienteId, input, actor, this.ahora()))
   }
 
   async obtenerServicioParaProveedor(solicitudId: string, proveedorId: string): Promise<Solicitud | null> {

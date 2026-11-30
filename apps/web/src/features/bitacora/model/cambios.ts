@@ -40,6 +40,7 @@ export const ETIQUETA_ENTIDAD: Record<EntidadBitacora, string> = {
   servicio: 'Servicio',
   postulacion: 'Postulación',
   hogar: 'Hogar',
+  cliente: 'Cliente',
 }
 
 const ETIQUETA_ROL: Record<Actor['tipo'], string> = {
@@ -83,6 +84,8 @@ const ACCIONES: Record<string, string> = {
   llegada_bloqueada: 'Se bloqueó la confirmación de llegada por intentos fallidos',
   verificar_hogar: 'Verificó la casa',
   vio_direccion: 'Vio la dirección',
+  crear_por_llamada: 'Abrió la cuenta del cliente por llamada',
+  aceptar_privacidad: 'Aceptó el aviso de privacidad',
 }
 
 const ARTICULO: Record<EntidadBitacora, string> = {
@@ -92,6 +95,7 @@ const ARTICULO: Record<EntidadBitacora, string> = {
   servicio: 'un servicio del catálogo',
   postulacion: 'una postulación',
   hogar: 'un hogar',
+  cliente: 'un cliente',
 }
 
 /** "Envió una cotización", "Creó la solicitud", "Editó un proveedor". */
@@ -139,6 +143,8 @@ const CAMPOS: Record<string, string> = {
   bloqueada: 'Bloqueada',
   llegada: 'Llegada',
   metodo: 'Método',
+  origen: 'Origen',
+  privacidad: 'Aviso de privacidad',
 }
 
 /** Cómo se lee un campo que antes estaba vacío. */
@@ -188,6 +194,13 @@ const METODO_LLEGADA: Record<string, string> = {
   codigo: 'Con el código',
   sin_codigo: 'Sin nadie en casa',
   manual: 'A mano',
+}
+
+/** De dónde vino una solicitud o una cuenta. */
+const ORIGEN: Record<string, string> = {
+  telefono: 'Pedida por teléfono',
+  llamada: 'Por llamada',
+  cliente: 'La pidió el cliente',
 }
 
 /**
@@ -251,6 +264,10 @@ export function valorLegible(campo: string, v: unknown, n: Nombres): string | nu
       const e = v as Evaluacion
       return `${e.estrellas} de 5 estrellas${e.comentario ? ` · “${e.comentario}”` : ''}`
     }
+    case 'origen':
+      return ORIGEN[v as string] ?? String(v)
+    case 'privacidad':
+      return v === 'aceptada' ? 'Aceptado' : 'Pendiente'
     case 'activo':
     case 'bloqueada':
       return v ? 'Sí' : 'No'

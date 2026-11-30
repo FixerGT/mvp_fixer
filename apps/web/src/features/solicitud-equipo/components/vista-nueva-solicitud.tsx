@@ -307,7 +307,7 @@ function Flujo() {
           </div>
         </div>
 
-        {!ultimo && paso !== 'cliente' && resumen}
+        {!ultimo && hogar && resumen}
       </div>
     </div>
   )

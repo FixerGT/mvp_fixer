@@ -18,6 +18,7 @@ import { repositorio, useConsulta, useEnCliente } from '@/shared/lib/repositorio
 import { Alerta } from '@/shared/ui/alerta'
 import { Boton } from '@/shared/ui/boton'
 import { drenarCola, encolar, type AccionEnCola } from '../model/cola'
+import { VoyEnCamino } from '@/features/en-camino/components/voy-en-camino'
 import { ConfirmarLlegada, type ResultadoEnvio } from './confirmar-llegada'
 
 export function VistaServicioProveedor() {
@@ -206,6 +207,8 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
           Sin conexión. Tus acciones se guardan en el teléfono.
         </p>
       )}
+
+      <VoyEnCamino solicitud={s} actor={{ tipo: 'proveedor', id: proveedorId, nombre: proveedorNombre }} />
 
       {puedeLlegada && (
         <ConfirmarLlegada solicitud={s} enviar={(accion, clave) => enviar(accion, clave, true)} />

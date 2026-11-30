@@ -8,6 +8,7 @@ import { LineaTiempo } from '@/features/bitacora/components/linea-tiempo'
 import { EvaluacionCliente, LlamadaCierre } from '@/features/cierre/components/llamada-cierre'
 import { Cotizacion } from '@/features/cotizacion/components/cotizacion'
 import { VerificacionCasa } from '@/features/direccion/components/verificacion-casa'
+import { UbicacionPanel } from '@/features/en-camino/components/ubicacion-panel'
 import { useVerificacionHogar } from '@/features/direccion/hooks/use-verificacion-hogar'
 import { LlegadaSolicitud } from '@/features/llegada/components/llegada-solicitud'
 import { Pago } from '@/features/pagos/components/pago'
@@ -89,6 +90,9 @@ function VistaDetalle({ s }: { s: Solicitud }) {
         <aside className="contents lg:block lg:space-y-4">
           <div className="order-2 lg:order-none">
             <DatosSolicitud s={s} />
+          </div>
+          <div className="order-2 lg:order-none">
+            <UbicacionPanel s={s} proveedor={proveedor} />
           </div>
           <div className="order-3 lg:order-none">
             <VerificacionCasa s={s} principal={paso === 'verificar_hogar'} />

@@ -25,11 +25,17 @@ import type {
   VerificarCodigoInput,
   VerificacionHogar,
   VerificarHogarInput,
+  ErrorChat,
+  Mensaje,
+  NoLeidosChat,
+  RolChat,
+  SituacionChat,
 } from '@fixer/domain'
 
 export type ErrorRepo =
   | ErrorRegla
   | ErrorAcceso
+  | ErrorChat
   | { codigo: 'DATOS_INVALIDOS'; mensaje: string; campos: Record<string, string> }
   | { codigo: 'NO_ENCONTRADA'; mensaje: string }
 
@@ -76,6 +82,24 @@ export interface CuentaAcceso {
 export type AccesoVerificado =
   | { resultado: 'sesion'; sesion: SesionAcceso; cuenta: CuentaAcceso }
   | { resultado: 'alta'; permisoAlta: string; telefono: string; expiraEn: string }
+
+/** La conversación de un servicio tal como la ve quien la abre. */
+export interface Conversacion {
+  solicitudId: string
+  rol: RolChat
+  situacion: SituacionChat
+  puedeEscribir: boolean
+  /** Nombres de pila. `personal` es null mientras no hay persona asignada. */
+  participantes: { cliente: string; personal: string | null }
+  /** En orden de envío. El personal solo ve los de su asignación. */
+  mensajes: Mensaje[]
+}
+
+export interface MensajeEnviado {
+  mensaje: Mensaje
+  /** Se ocultó un teléfono, correo o enlace: la pantalla muestra el aviso al autor. */
+  ocultado: boolean
+}
 
 /**
  * Contrato único de acceso a datos. Lo implementan:
@@ -155,6 +179,20 @@ export interface FixerRepository {
   ): Promise<ResultadoRepo<VerificacionHogar>>
   /** Cómo se verificó la casa, o null si está por verificar. No registra `vio_direccion`. */
   verificacionHogar(hogarId: string): Promise<VerificacionHogar | null>
+
+  // ---------- chat del servicio: cliente, persona asignada y equipo ----------
+  // Las reglas (quién, cuándo, ocultar contactos, límite por minuto) viven en `@fixer/domain`.
+  // En el mock, los mensajes nuevos llegan por `suscribir`; en la fase 3, en tiempo real
+  // (SSE o un servicio administrado) sin cambiar estas firmas.
+
+  /** Conversación del servicio para este actor. SIN_PERMISO si no participa. */
+  listarMensajes(solicitudId: string, actor: Actor): Promise<ResultadoRepo<Conversacion>>
+  /** Envía un mensaje. Teléfonos, correos y enlaces se guardan como «•••». */
+  enviarMensaje(solicitudId: string, texto: string, actor: Actor): Promise<ResultadoRepo<MensajeEnviado>>
+  /** Marca como leído lo que este actor ve en la conversación. */
+  marcarLeidos(solicitudId: string, actor: Actor): Promise<void>
+  /** Mensajes sin leer del actor en todos sus servicios. */
+  noLeidos(actor: Actor): Promise<NoLeidosChat>
 
   suscribir(cb: () => void): () => void
 }

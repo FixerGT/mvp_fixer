@@ -45,6 +45,9 @@ import {
   type Solicitud,
   type UsuarioInterno,
   type VerificarCodigoInput,
+  type Mensaje,
+  type NoLeidosChat,
+  type RegistroChat,
 } from '@fixer/domain'
 import type { ZodError } from 'zod'
 import type {
@@ -54,9 +57,12 @@ import type {
   FiltroSolicitudes,
   FixerRepository,
   ResultadoRepo,
+  Conversacion,
+  MensajeEnviado,
 } from '../repositorio'
 import * as acceso from './acceso'
 import type { Almacen } from './almacen'
+import * as chat from './chat'
 import {
   codigosDeLlegadaEn,
   conVerificacionAlGuardar,
@@ -88,6 +94,10 @@ export interface EstadoDemo {
   sesiones?: SesionAcceso[]
   /** Permisos de alta de clientes que verificaron su teléfono y aún no tienen cuenta. */
   permisosAlta?: PermisoAlta[]
+  /** Mensajes del chat de cada servicio. No van a la bitácora. */
+  mensajes?: Mensaje[]
+  /** Último estado del chat que quedó en la bitácora, por solicitud. */
+  chats?: Record<string, RegistroChat>
 }
 
 export interface OpcionesMock {
@@ -200,7 +210,16 @@ export class MockRepository implements FixerRepository {
   }
 
   private estadoLectura(): EstadoDemo {
-    return this.aplicarVencimientosPerezosos(this.leerCrudo())
+    return this.chatsAlDia(this.aplicarVencimientosPerezosos(this.leerCrudo()))
+  }
+
+  /** Registra «se abrió / se cerró el chat» y borra mensajes vencidos (sin avisar, como los vencimientos). */
+  private chatsAlDia(e: EstadoDemo): EstadoDemo {
+    const r = chat.chatsAlDia(e, this.ahora(), this.config)
+    if (!r) return e
+    const nuevo = { ...r.estado, bitacora: [...r.estado.bitacora, ...r.eventos.map((ev) => this.evento(ev))] }
+    this.op.almacen.escribir(JSON.stringify(nuevo))
+    return nuevo
   }
 
   private leerCrudo(): EstadoDemo {
@@ -376,6 +395,28 @@ export class MockRepository implements FixerRepository {
     return verificacionHogarEn(this.leer(), hogarId)
   }
 
+  // ---------- chat del servicio (lógica en ./chat.ts) ----------
+
+  async listarMensajes(solicitudId: string, actor: Actor): Promise<ResultadoRepo<Conversacion>> {
+    return chat.conversacionEn(this.estadoLectura(), solicitudId, actor, this.ahora(), this.config)
+  }
+
+  async enviarMensaje(solicitudId: string, texto: string, actor: Actor): Promise<ResultadoRepo<MensajeEnviado>> {
+    const deps = { ahora: this.ahora(), config: this.config, id: this.generarId() }
+    const r = chat.enviarMensajeEn(this.estadoLectura(), solicitudId, texto, actor, deps)
+    if (r.estado) this.guardar(r.estado)
+    return r.resultado
+  }
+
+  async marcarLeidos(solicitudId: string, actor: Actor): Promise<void> {
+    const e = chat.marcarLeidosEn(this.estadoLectura(), solicitudId, actor, this.ahora(), this.config)
+    if (e) this.guardar(e)
+  }
+
+  async noLeidos(actor: Actor): Promise<NoLeidosChat> {
+    return chat.noLeidosEn(this.estadoLectura(), actor)
+  }
+
   // ---------- catálogos ----------
 
   private guardarEntidad<T extends { id: string }>(
@@ -443,7 +484,7 @@ export class MockRepository implements FixerRepository {
   }
 
   async bitacora(filtro: { entidadId?: string } = {}) {
-    return this.leer()
+    return this.estadoLectura()
       .bitacora.filter((ev) => !filtro.entidadId || ev.entidadId === filtro.entidadId)
       .slice()
       .reverse()

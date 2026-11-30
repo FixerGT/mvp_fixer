@@ -1,60 +1,62 @@
 # Fixer — MVP
 
-Piloto de **Fixer** (FIXO GT): limpieza de casas en Guatemala con personal verificado. El equipo de FIXO cotiza, asigna, da seguimiento y cierra cada servicio.
-
-Este piloto sirve para validar la idea, y está hecho para que cambiar las cosas sea barato.
+Piloto de **Fixer** (FIXO GT): limpieza de casas en Guatemala con personal verificado. El cliente pide, el equipo de FIXO cotiza, verifica la casa y asigna, y el personal confirma su llegada con QR o código, sube fotos y marca la salida. El cliente tiene 24 h para confirmar o reclamar.
 
 ## Estado
 
-**Fase 1 (demo):** landing y demo navegable del flujo de cliente y del panel interno. Los datos son de ejemplo y viven en el navegador, en `localStorage`.
+Fase 1: todo el recorrido funciona con datos que viven en el navegador (`localStorage`). Las reglas del negocio ya son las reales: viven en `packages/domain` y tienen pruebas. Plan completo en `docs/superpowers/plans/2026-11-29-producto-real.md`; estado al día en `docs/estado-actual.md`.
 
-Las reglas del negocio ya son las reales: viven en `packages/domain` y tienen pruebas.
-
-## Arranque
-
-```bash
-pnpm install
-pnpm dev          # http://localhost:3000
-pnpm test         # pruebas de dominio y datos
-pnpm lint && pnpm typecheck && pnpm build
-```
+## Correrlo en local
 
 Requiere Node 22+ y pnpm 10.
 
-## Rutas
+```bash
+pnpm install
+cp apps/web/.env.example apps/web/.env.local   # NEXT_PUBLIC_FIXER_MOCK=1
+pnpm dev                                       # http://localhost:3000
+```
 
-| Ruta | Qué es |
-| --- | --- |
-| `/` | Landing |
-| `/solicitar` | El cliente pide una limpieza |
-| `/s/[token]` | Seguimiento privado del cliente: estado, cotización, comprobante y evaluación |
-| `/panel` | Panel del equipo FIXO: bandeja, detalle, cotización, asignación, cierre y bitácora |
+Con `NEXT_PUBLIC_FIXER_MOCK=1` el código de acceso de 6 dígitos aparece en pantalla («Modo de prueba»). Sin esa variable nadie puede entrar. `.env.local` no se sube.
+
+## Acceso
+
+Las tres entradas usan teléfono + código (sin contraseña ni PIN). Cada teléfono puede pedir 3 códigos por hora; si te pasas, espera o usa «Borrar datos de prueba» en Ajustes del panel.
+
+| Cuenta | Entrada | Rutas principales |
+| --- | --- | --- |
+| Cliente | `/ingresar` (también desde la landing) | `/solicitar`, `/mi-hogar`, `/mi-hogar/servicios/[id]`, `/mi-hogar/casas/*`, `/mi-hogar/datos`, `/s/[token]` (seguimiento por enlace) |
+| Personal | `/proveedor/entrar` (solo aprobados) | `/proveedor`, `/proveedor/servicio/[id]`; postulación en `/trabaja` |
+| Equipo | `/equipo/entrar` (sin enlace en la landing) | `/panel`, `/panel/resumen`, `/panel/solicitud/[id]`, `/panel/postulaciones`, `/panel/proveedores`, `/panel/equipo`, `/panel/bitacora`, `/panel/ajustes` |
+
+### Teléfonos de prueba (semilla)
+
+No hay clientes de ejemplo: en `/ingresar` usa cualquier teléfono de 8 dígitos y sigue el alta (nombre + primera casa).
+
+- Equipo: Andrea Ramírez (admin) `55550201` · Lucía Pérez (agente) `55550202`
+- Personal aprobado: Rosa Méndez `55550101` · Marta Coyoy `55550102` · Carmen Xicará `55550103`
+
+## Checks
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm --filter @fixer/web test:e2e   # Playwright: Chromium 1440 px y Pixel 7 390 px
+```
+
+Las pruebas de navegador levantan su propio Next en `127.0.0.1:3455` con el modo de prueba encendido. La primera vez instala el navegador con `pnpm --filter @fixer/web exec playwright install chromium-headless-shell`. Si `typecheck` falla por `.next/dev/types`, borra `apps/web/.next`.
 
 ## Estructura
 
 ```
 apps/web            Next.js 16 (App Router). Carpetas por feature en src/features/*
-packages/domain     Reglas de negocio puras: estados, transiciones, choques, esquemas Zod, Q y hora GT
-packages/data       Contrato FixerRepository + MockRepository (demo). En la fase 2, HttpRepository
-packages/brand      Tokens de marca y logo (reutilizables por la futura app Expo)
+packages/domain     Reglas de negocio puras: estados, transiciones, acceso, llegada, Q y hora GT
+packages/data       Contrato FixerRepository + MockRepository. En la fase 3, HttpRepository
+packages/brand      Tokens de marca y logo
 packages/config     tsconfig compartido
-docs/               Diseño aprobado y decisiones
+docs/               Diseño, decisiones, plan y estado
 ```
-
-## Decisiones pendientes de FIXO
-
-Todas son configurables en `packages/domain/src/config/fixo.config.ts`:
-
-- tarifario y nombres de los servicios;
-- si el pago va antes o después del servicio;
-- qué cuenta como cierre;
-- la política de cancelación;
-- qué datos del personal se guardan;
-- el estado de WhatsApp Business;
-- si el cliente tiene cuenta o solo enlace.
 
 ## Seguridad
 
-- No hay secretos en el repositorio. Usa `.env.example` como guía.
-- La demo no guarda archivos: el comprobante solo se previsualiza.
+- No hay secretos en el repositorio. Usa `apps/web/.env.example` como guía.
+- Los datos de prueba no salen del navegador. Las fotos se guardan como miniaturas en el mock.
 - El material de referencia de FIXO (HTML v6, logos, documentos) **no se versiona**.

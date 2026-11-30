@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { useId, useState } from 'react'
 import { IconoBuscar, IconoReloj } from '@/features/panel-shell/components/iconos'
 import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
-import { EstadoChip, FilaConScroll } from '@/features/panel-shell/components/ui'
+import { EstadoChip, FilaConScroll, claseBotonPanel } from '@/features/panel-shell/components/ui'
+import { ChipPorTelefono } from '@/features/solicitud-equipo/components/chip-por-telefono'
 import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
 import { clienteDe, useMapaClientes } from '@/features/panel-shell/hooks/use-clientes'
 import { nombreServicio, useServicios } from '@/features/panel-shell/hooks/use-panel'
@@ -71,12 +72,18 @@ export function ListaBandeja({
   return (
     <div className="flex min-h-0 flex-col bg-white lg:h-full" data-tour="lista-solicitudes">
       <div className="space-y-2.5 border-b border-line px-4 pt-4 pb-3">
-        <div className="flex items-baseline justify-between">
-          <Titulo className="font-ui text-[18px] font-semibold tracking-normal">Solicitudes</Titulo>
-          <p className="text-[12px] text-mut">
-            La más antigua primero
-            {filtrosActivos > 0 ? ` · ${visibles?.length ?? 0} con filtro` : ''}
-          </p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <Titulo className="font-ui text-[18px] font-semibold tracking-normal">Solicitudes</Titulo>
+            <p className="text-[12px] text-mut">
+              La más antigua primero
+              {filtrosActivos > 0 ? ` · ${visibles?.length ?? 0} con filtro` : ''}
+            </p>
+          </div>
+          <Link href="/panel/solicitudes/nueva" className={claseBotonPanel('secundario', 'min-h-11 lg:min-h-9')}>
+            <span aria-hidden>+</span>
+            Nueva solicitud
+          </Link>
         </div>
         <div role="search" className="relative">
           <label htmlFor={idBusqueda} className="sr-only">
@@ -234,8 +241,9 @@ function FilaSolicitud({
             {espera}
           </span>
         </span>
-        <span className="mt-1 block">
+        <span className="mt-1 flex flex-wrap items-center gap-1.5">
           <TipoRegistro tipo="solicitud" codigo={s.codigo} tamano="compacto" />
+          <ChipPorTelefono s={s} />
         </span>
         <span className="mt-0.5 flex items-center justify-between gap-2">
           <span className="truncate text-mut">{servicio}</span>

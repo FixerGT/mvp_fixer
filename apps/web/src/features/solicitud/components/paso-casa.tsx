@@ -1,6 +1,6 @@
 'use client'
 
-import { nombreMunicipio, type Hogar } from '@fixer/domain'
+import { nombreMunicipio, type Actor, type Hogar } from '@fixer/domain'
 import { useState } from 'react'
 import {
   FormularioHogar,
@@ -24,6 +24,8 @@ export function PasoCasa({
   clienteNombre,
   onElegir,
   onNueva,
+  actor,
+  descripcionDialogo = 'La guardamos en tu perfil para la próxima vez.',
 }: {
   borrador: Borrador
   errores: Errores
@@ -32,6 +34,9 @@ export function PasoCasa({
   clienteNombre: string
   onElegir: (hogarId: string) => void
   onNueva: (hogar: Hogar) => void
+  /** Quién guarda la casa. Por defecto, el propio cliente; en el panel, el equipo. */
+  actor?: Actor
+  descripcionDialogo?: string
 }) {
   const [dialogo, setDialogo] = useState(false)
   const [borradorHogar, setBorradorHogar] = useState<BorradorHogar>(hogarVacio())
@@ -47,11 +52,10 @@ export function PasoCasa({
     }
     setGuardando(true)
     const hogar = borradorAHogar(borradorHogar, clienteId)
-    const r = await repositorio().guardarHogar(hogar, {
-      tipo: 'cliente',
-      id: clienteId,
-      nombre: clienteNombre,
-    })
+    const r = await repositorio().guardarHogar(
+      hogar,
+      actor ?? { tipo: 'cliente', id: clienteId, nombre: clienteNombre },
+    )
     setGuardando(false)
     if (!r.ok) {
       setError(r.error.mensaje)
@@ -113,7 +117,7 @@ export function PasoCasa({
           onClick={() => setDialogo(true)}
           className="flex min-h-[7rem] items-center justify-center rounded-card border border-dashed border-line bg-soft/50 text-[15px] font-semibold text-anil"
         >
-          Otra casa
+          {hogares.length > 0 ? 'Otra casa' : 'Agregar casa'}
         </button>
       </div>
     </fieldset>
@@ -121,9 +125,15 @@ export function PasoCasa({
       abierto={dialogo}
       alCerrar={() => setDialogo(false)}
       titulo="Agregar casa"
-      descripcion="La guardamos en tu perfil para la próxima vez."
+      descripcion={descripcionDialogo}
     >
-      <FormularioHogar valor={borradorHogar} onChange={setBorradorHogar} error={error} mostrarVistaPrevia={false} />
+      <FormularioHogar
+        valor={borradorHogar}
+        onChange={setBorradorHogar}
+        error={error}
+        mostrarVistaPrevia={false}
+        permitirUbicacion={!actor || actor.tipo === 'cliente'}
+      />
       <div className="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
         <Boton type="button" disabled={guardando} onClick={() => void guardarCasa()}>
           {guardando ? 'Guardando…' : 'Guardar casa'}

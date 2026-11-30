@@ -11,6 +11,14 @@ export interface MetaSeccion {
 
 const MAPA: { prueba: (ruta: string) => boolean; meta: MetaSeccion }[] = [
   {
+    prueba: (r) => r.startsWith('/panel/solicitudes/nueva'),
+    meta: {
+      titulo: 'Nueva solicitud',
+      migas: [{ texto: 'Clientes' }, { texto: 'Solicitudes', href: '/panel' }, { texto: 'Nueva' }],
+      acento: 'anil',
+    },
+  },
+  {
     prueba: (r) => r === '/panel' || r.startsWith('/panel/solicitud'),
     meta: {
       titulo: 'Solicitudes',

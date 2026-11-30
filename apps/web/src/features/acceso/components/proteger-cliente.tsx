@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react'
 import { useEnCliente } from '@/shared/lib/repositorio'
 import { Boton } from '@/shared/ui/boton'
 import { useSalir } from '../hooks/use-salir'
+import { CuentaCompleta } from './completar-cuenta'
 import { enTransicionDeSesion, useSesion } from '../hooks/use-sesion'
 
 /** /mi-hogar y subrutas exigen sesión de cliente. */
@@ -53,5 +54,5 @@ export function ProtegerCliente({ children }: { children: ReactNode }) {
     )
   }
 
-  return children
+  return <CuentaCompleta clienteId={sesion.id}>{children}</CuentaCompleta>
 }

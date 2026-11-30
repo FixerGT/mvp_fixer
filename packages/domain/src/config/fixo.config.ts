@@ -38,6 +38,22 @@ export interface FixoConfig {
     titular: string
     esEjemplo: boolean
   }
+  /** Chat dentro de Fixer entre el cliente y la persona asignada (el equipo lee y media). */
+  chat: {
+    /** Horas que sigue abierto después de terminar el servicio. Luego queda solo de lectura. */
+    horasTrasServicio: number
+    /** Largo máximo de un mensaje. */
+    maxCaracteres: number
+    /** Mensajes por minuto que puede enviar una misma persona (contra abuso). */
+    mensajesPorMinuto: number
+    /**
+     * Días que se guardan los mensajes después de cerrar el chat, como evidencia para reclamos.
+     * PENDIENTE de Edgar: la propuesta es 90 días.
+     */
+    retencionDias: number
+    /** ¿Sigue abierto mientras hay un reclamo sin resolver, para que el equipo medie? */
+    abiertoDuranteReclamo: boolean
+  }
 }
 
 export const FIXO_CONFIG: FixoConfig = {
@@ -60,5 +76,12 @@ export const FIXO_CONFIG: FixoConfig = {
     numero: '000-000000-0',
     titular: 'Cuenta de ejemplo',
     esEjemplo: true,
+  },
+  chat: {
+    horasTrasServicio: 24,
+    maxCaracteres: 1000,
+    mensajesPorMinuto: 20,
+    retencionDias: 90,
+    abiertoDuranteReclamo: true,
   },
 }

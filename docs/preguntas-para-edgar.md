@@ -81,6 +81,12 @@ Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo 
 4. **Mapas:**
    - Propuesta: mapas abiertos (MapLibre), sin costo al inicio.
    - Alternativa: Google Maps, con mejor búsqueda de direcciones pero cobro por uso al crecer.
+5. **Detalles del pin y de "Voy en camino"** (ya armados como propuesta, se cambian en `fixo.config.ts`):
+   - mover el pin más de 100 m pide volver a verificar la casa; poner el pin en una casa ya verificada no;
+   - el tiempo estimado sin servicio de rutas usa 18 km/h en ciudad;
+   - si el personal cierra la pantalla, el cliente ve "su última ubicación es de hace N min";
+   - ¿mostramos "en camino" también en el enlace de seguimiento sin sesión? Hoy no.
+6. **Proveedor de mapas para producción:** los mosaicos de OpenStreetMap solo sirven para el piloto. ¿MapTiler (con clave) u otro?
 
 ## 6. Comunicación
 

@@ -1,0 +1,6 @@
+{
+  "version": 8,
+  "name": "Fixer sin mosaicos (pruebas)",
+  "sources": {},
+  "layers": [{ "id": "fondo", "type": "background", "paint": { "background-color": "#eef1ff" } }]
+}

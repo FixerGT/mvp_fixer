@@ -114,6 +114,8 @@ async function retomarSesion(page: Page, telefono: string, destino: string) {
 export async function crearCliente(
   page: Page,
   datos: { nombre: string; telefono: string; contrasena?: string },
+  /** Pasos extra en el formulario de la casa antes de crear la cuenta (p. ej. fijar el pin). */
+  antesDeCrear?: (page: Page) => Promise<void>,
 ) {
   await entrarConCodigo(page, '/ingresar?modo=crear', datos.telefono)
   await page.getByLabel('Tu nombre').fill(datos.nombre)
@@ -122,6 +124,7 @@ export async function crearCliente(
   await page.getByLabel('Nombre corto').fill('Casa')
   await page.getByLabel('Dirección').fill('5ta av 12-34, Zona 10')
   await page.getByLabel('Referencias').fill('Casa blanca')
+  if (antesDeCrear) await antesDeCrear(page)
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
   await page.waitForURL('**/solicitar**', { timeout: 30_000 })
   await recordarSesion(page, datos.telefono)

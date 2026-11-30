@@ -65,8 +65,8 @@ export const INVENTARIO_DATOS: readonly DatoPersonal[] = [
   {
     id: 'ubicacion',
     dato: 'Ubicación de tu casa en el mapa',
-    paraQue: 'Comprobar que la persona llegó a tu casa.',
-    quienLoVe: 'Nadie la ve. Solo se usa para medir la distancia cuando la persona marca su llegada.',
+    paraQue: 'Que la persona asignada llegue sin vueltas y comprobar que llegó.',
+    quienLoVe: 'Tú y nuestro equipo. La persona asignada, igual que la dirección exacta: desde el día anterior al servicio.',
     cuantoTiempo: 'Mientras la casa esté en tu cuenta.',
     obligatorio: false,
   },

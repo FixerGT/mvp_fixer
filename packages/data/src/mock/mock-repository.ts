@@ -40,6 +40,9 @@ import {
   type EventoBitacora,
   type EventoNuevo,
   type FixoConfig,
+  type EnCaminoVisible,
+  type PosicionEnCamino,
+  type PosicionEnCaminoInput,
   type NuevaSolicitudInput,
   type NuevaSolicitudPorEquipoInput,
   type Proveedor,
@@ -65,6 +68,12 @@ import type {
   MensajeEnviado,
 } from '../repositorio'
 import * as acceso from './acceso'
+import {
+  actualizarPosicionEn,
+  posicionEnCaminoEn,
+  sinPinParaBitacora,
+  sinPosicionesTerminadas,
+} from './en-camino'
 import type { Almacen } from './almacen'
 import * as chat from './chat'
 import {
@@ -103,6 +112,8 @@ export interface EstadoDemo {
   mensajes?: Mensaje[]
   /** Último estado del chat que quedó en la bitácora, por solicitud. */
   chats?: Record<string, RegistroChat>
+  /** "Voy en camino": última ubicación por solicitud. Sin historial; se borra al llegar. */
+  posicionesEnCamino?: Record<string, PosicionEnCamino>
 }
 
 export interface OpcionesMock {
@@ -369,11 +380,13 @@ export class MockRepository implements FixerRepository {
       }
       return { ok: false, error }
     }
-    this.guardar({
-      ...e,
-      solicitudes: e.solicitudes.map((x) => (x.id === id ? r.valor.solicitud : x)),
-      bitacora: [...e.bitacora, this.evento(r.valor.evento)],
-    })
+    this.guardar(
+      sinPosicionesTerminadas({
+        ...e,
+        solicitudes: e.solicitudes.map((x) => (x.id === id ? r.valor.solicitud : x)),
+        bitacora: [...e.bitacora, this.evento(r.valor.evento)],
+      }),
+    )
     return { ok: true, valor: sinSecretos(r.valor.solicitud) }
   }
 
@@ -413,6 +426,18 @@ export class MockRepository implements FixerRepository {
     return r.resultado
   }
 
+  // ---------- "Voy en camino" ----------
+
+  async actualizarPosicion(
+    solicitudId: string,
+    posicion: PosicionEnCaminoInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<PosicionEnCamino>> {
+    const r = actualizarPosicionEn(this.leer(), solicitudId, posicion, actor, this.ahora())
+    if (r.estado) this.guardar(r.estado)
+    return r.resultado
+  }
+
   async marcarLeidos(solicitudId: string, actor: Actor): Promise<void> {
     const e = chat.marcarLeidosEn(this.estadoLectura(), solicitudId, actor, this.ahora(), this.config)
     if (e) this.guardar(e)
@@ -420,6 +445,10 @@ export class MockRepository implements FixerRepository {
 
   async noLeidos(actor: Actor): Promise<NoLeidosChat> {
     return chat.noLeidosEn(this.estadoLectura(), actor)
+  }
+
+  async posicionEnCamino(solicitudId: string, lector: Lector): Promise<EnCaminoVisible | null> {
+    return posicionEnCaminoEn(this.estadoLectura(), solicitudId, lector, this.ahora(), this.config)
   }
 
   // ---------- catálogos ----------
@@ -748,8 +777,8 @@ export class MockRepository implements FixerRepository {
           accion: previo ? 'editar' : 'crear',
           entidad: 'hogar',
           entidadId: nueva.id,
-          antes,
-          despues,
+          antes: sinPinParaBitacora(antes),
+          despues: sinPinParaBitacora(despues),
         }),
       ],
     })

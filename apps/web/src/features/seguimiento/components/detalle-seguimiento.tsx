@@ -13,6 +13,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { claseBoton } from '@/shared/ui/boton'
 import { ChatServicio } from '@/features/chat/components/chat-servicio'
+import { TarjetaEnCamino } from '@/features/en-camino/components/tarjeta-en-camino'
 import { TarjetaEvaluacion } from '@/features/evaluacion/components/tarjeta-evaluacion'
 import { ConfirmacionServicio } from '@/features/hogar/components/confirmacion-servicio'
 import { useAccionCliente } from '../hooks/use-seguimiento'
@@ -86,6 +87,9 @@ export function DetalleSeguimiento({
             <ConfirmacionServicio solicitud={s} proveedor={proveedor} />
           )}
           {muestraProveedor && proveedor && <TarjetaProveedor proveedor={proveedor} />}
+          {conCodigosLlegada && proveedor && (
+            <TarjetaEnCamino solicitud={s} nombre={nombreDePila(proveedor.nombre)} />
+          )}
           {conCodigosLlegada && proveedor && (
             <TarjetaLlegada solicitud={s} nombre={nombreDePila(proveedor.nombre)} />
           )}

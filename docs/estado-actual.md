@@ -14,7 +14,7 @@ Fuente: `docs/evaluacion-flujos-opus.md`. Plan: `docs/plan-flujos-reales.md`.
 | Tema | Decisión |
 |---|---|
 | Casa | Se registra una vez al crear la cuenta. En cada solicitud solo se elige una casa guardada (o se agrega otra). La solicitud guarda `hogarId` + snapshot de tamaño, no vuelve a pedir dirección. |
-| Privacidad | Sin metros cuadrados. Dirección exacta, referencias y acceso: el equipo los ve (queda en bitácora); el proveedor, solo si ya está asignado y desde el día anterior, y se ocultan 2 h después de terminar. Coordenadas: nadie las ve; solo sirven para medir la llegada. Sin fotos del interior en el alta. Fotos del servicio: cliente y equipo; se borran a los 30 días si no hay reclamo. Texto legal de privacidad lo redacta FIXO (fuera de alcance). |
+| Privacidad | Sin metros cuadrados. Dirección exacta, referencias y acceso: el equipo los ve (queda en bitácora); el proveedor, solo si ya está asignado y desde el día anterior, y se ocultan 2 h después de terminar. Pin del mapa (2A, cambia lo anterior): igual que la dirección exacta; sirve para llegar y para medir la llegada. Sin fotos del interior en el alta. Fotos del servicio: cliente y equipo; se borran a los 30 días si no hay reclamo. Texto legal de privacidad lo redacta FIXO (fuera de alcance). |
 | Verificación | No solo PIN. Cinco piezas: quién llega (foto + identidad verificada); llegada con hora, ubicación y foto de fachada; código de 4 dígitos si hay alguien (si no, igual se marca y el cliente recibe «¿No es así?»); ≥3 fotos antes y ≥3 después, tomadas en el momento; 24 h para confirmar o reclamar (si no responde, se confirma solo; al proveedor se le paga al confirmar). Reclamo lo resuelve el equipo con toda la evidencia. Efectivo permitido, con contraste de montos. |
 | Login | Tres entradas separadas, un solo mecanismo: teléfono + código de 6 dígitos (vale 10 min, 5 intentos, 3 códigos por teléfono por hora, de un solo uso; sesión de 30 días). Sin contraseña ni PIN. `/ingresar` solo clientes (también desde la landing; si el teléfono no tiene cuenta, sigue el alta: nombre + primera casa). Equipo: `/equipo/entrar`, sin enlace en la landing; el rol sale de la cuenta. Proveedor: `/proveedor/entrar`, solo aprobados y activos. |
 | Estado pegado | `/` es de cliente; `/trabaja` es de oficio. Nada de pestañas de rol en la landing. El borrador y el estado se limpian al cerrar sesión o cambiar de cuenta. |
@@ -22,7 +22,7 @@ Fuente: `docs/evaluacion-flujos-opus.md`. Plan: `docs/plan-flujos-reales.md`.
 | Landing | 6 secciones: portada, así funciona, por qué confiar (verificación; absorbe Equipo y Qué es Fixer), historia corta de Don Neto, oficios, preguntas y cierre. Espacio `py-24 md:py-32`. |
 | Producto real | Semilla casi vacía: catálogo, 2 del equipo, 3 proveedores aprobados. 0 clientes, 0 solicitudes, 0 postulaciones. Sin «entrar con cuenta de ejemplo». |
 
-Fuera de alcance (anotado, no hecho): mapa para fijar la casa, pagos con tarjeta reales, SMS/WhatsApp reales, verificación facial, texto legal nuevo.
+Fuera de alcance (anotado, no hecho): pagos con tarjeta reales, SMS/WhatsApp reales, verificación facial, texto legal nuevo.
 
 ---
 

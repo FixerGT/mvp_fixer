@@ -43,7 +43,11 @@ export interface Hogar {
     direccion: string
     referencias: string
     acceso: { tipo: 'directo' | 'garita' | 'recepcion'; instrucciones: string }
-    /** Nunca se muestra en pantalla; solo para verificación de llegada. */
+    /**
+     * Pin de la casa en el mapa (opcional). Sigue la regla de la dirección exacta (`vistaHogar`):
+     * lo ven el cliente, el equipo y la persona asignada desde el día anterior. Sirve para llegar
+     * y para medir la distancia al marcar "Llegué".
+     */
     coordenadas: { lat: number; lng: number } | null
     personasDeConfianza: PersonaConfianza[]
   }

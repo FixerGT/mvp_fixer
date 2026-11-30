@@ -14,6 +14,9 @@ import type {
   NuevoHogarInput,
   NuevaPostulacionInput,
   Postulacion,
+  PosicionEnCamino,
+  PosicionEnCaminoInput,
+  EnCaminoVisible,
   ErrorRegla,
   Estado,
   EventoBitacora,
@@ -216,6 +219,23 @@ export interface FixerRepository {
     input: CompletarCuentaInput,
     actor: Actor,
   ): Promise<ResultadoRepo<Cliente>>
+
+  // ---------- "Voy en camino" ----------
+  // Se marca con `ejecutar(id, { tipo: 'marcar_en_camino' }, actor)`. Mientras va en camino, el
+  // teléfono de la persona asignada manda su ubicación. Solo se guarda la última (sin historial),
+  // se borra al llegar y no entra a la bitácora. Fase 3: en tiempo real (SSE o similar).
+
+  /** Guarda la última ubicación de la persona asignada mientras va en camino. */
+  actualizarPosicion(
+    solicitudId: string,
+    posicion: PosicionEnCaminoInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<PosicionEnCamino>>
+  /**
+   * El "en camino" visible para el cliente dueño, el equipo o la persona asignada.
+   * null si no va en camino o si no le toca verlo. Trae la distancia a la casa, no el pin.
+   */
+  posicionEnCamino(solicitudId: string, lector: Lector): Promise<EnCaminoVisible | null>
 
   suscribir(cb: () => void): () => void
 }

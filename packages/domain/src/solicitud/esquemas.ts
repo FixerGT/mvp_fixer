@@ -78,6 +78,8 @@ export const accionSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('verificar_comprobante') }),
   z.object({ tipo: z.literal('rechazar_comprobante'), motivo }),
   z.object({ tipo: z.literal('asignar'), proveedorId: z.string().min(1) }),
+  /** "Voy en camino": la persona asignada salió hacia la casa. No lleva ubicación. */
+  z.object({ tipo: z.literal('marcar_en_camino') }),
   z.object({
     tipo: z.literal('registrar_llegada'),
     en: z.string().min(1),

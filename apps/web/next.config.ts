@@ -11,8 +11,9 @@ const securityHeaders = [
   // camera=(self): quien llega a la casa escanea con la cámara trasera el QR de llegada que le
   // muestra el cliente (`/proveedor/servicio/[id]`). Solo este sitio la usa; ningún iframe ni
   // sitio de terceros. Si se bloquea, la pantalla pasa al código de 4 dígitos.
-  // geolocation=(self): al marcar "Llegué" se mide la distancia a la casa (no se guarda el
-  // recorrido). Sin permiso, la llegada se marca igual con menor confianza.
+  // geolocation=(self): al marcar "Llegué" se mide la distancia a la casa, el cliente puede fijar
+  // su casa con "Usar mi ubicación" y, con "Voy en camino", el personal comparte su última ubicación
+  // hasta llegar (no se guarda el recorrido). Sin permiso, todo funciona con menos detalle.
   { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(self), payment=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
 ]

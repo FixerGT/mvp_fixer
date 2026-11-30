@@ -73,24 +73,58 @@ describe('vistaHogar', () => {
     expect(v.privado && 'coordenadas' in v.privado && v.privado.coordenadas).toEqual(h.privado.coordenadas)
   })
 
-  it('el agente ve la dirección pero no las coordenadas', () => {
+  it('el agente ve la dirección y el pin del mapa', () => {
     const v = vistaHogar(h, solicitud(), { tipo: 'agente', id: 'a1' }, '2026-12-09T12:00:00.000Z')
     expect(v.privado?.direccion).toBe(h.privado.direccion)
-    expect(v.privado?.coordenadas).toBeNull()
+    expect(v.privado?.coordenadas).toEqual(h.privado.coordenadas)
   })
 
-  it('el admin ve la dirección pero no las coordenadas', () => {
-    const v = vistaHogar(h, solicitud(), { tipo: 'admin', id: 'u1' }, '2026-12-09T12:00:00.000Z')
+  it('el admin ve la dirección y el pin del mapa, también sin solicitud', () => {
+    const v = vistaHogar(h, null, { tipo: 'admin', id: 'u1' }, '2026-12-09T12:00:00.000Z')
     expect(v.privado?.direccion).toBe(h.privado.direccion)
-    expect(v.privado?.coordenadas).toBeNull()
+    expect(v.privado?.coordenadas).toEqual(h.privado.coordenadas)
   })
 
-  it('el proveedor asignado ve privado desde el día anterior al servicio', () => {
+  it('el proveedor asignado ve dirección y pin desde el día anterior al servicio', () => {
     const s = solicitud({ estado: 'asignada', proveedorId: 'p1' })
     const ahora = inicioDelDiaAnterior(s.fecha)
     const v = vistaHogar(h, s, { tipo: 'proveedor', id: 'p1' }, ahora)
     expect(v.privado?.direccion).toBe(h.privado.direccion)
-    expect(v.privado?.coordenadas).toBeNull()
+    expect(v.privado?.coordenadas).toEqual(h.privado.coordenadas)
+  })
+
+  it('antes de eso el proveedor ve solo municipio y zona: ni dirección ni pin', () => {
+    const s = solicitud({ estado: 'asignada', proveedorId: 'p1' })
+    const v = vistaHogar(h, s, { tipo: 'proveedor', id: 'p1' }, sumarHoras(inicioDelDiaAnterior(s.fecha), -0.5))
+    expect(v.privado).toBeNull()
+    expect(v.ubicacion).toEqual({ municipioId: 'guatemala', zona: 10 })
+    expect(JSON.stringify(v)).not.toContain('14.61')
+  })
+
+  it('el proveedor deja de ver el pin 2 h después de terminar', () => {
+    const salidaEn = '2026-12-10T18:00:00.000Z'
+    const s = solicitud({
+      estado: 'finalizada',
+      verificacion: {
+        ...verificacionVacia(),
+        salida: { en: salidaEn, recibidaEn: salidaEn, ubicacion: null, cobroEfectivoCentavos: null },
+      },
+    })
+    const v = vistaHogar(h, s, { tipo: 'proveedor', id: 'p1' }, sumarHoras(salidaEn, 2.1))
+    expect(v.privado).toBeNull()
+  })
+
+  it('el proveedor no ve el pin con una solicitud de otra casa', () => {
+    const s = solicitud({ estado: 'asignada', proveedorId: 'p1', hogarId: 'h-otra' })
+    const v = vistaHogar(h, s, { tipo: 'proveedor', id: 'p1' }, inicioDelDiaAnterior(s.fecha))
+    expect(v.privado).toBeNull()
+  })
+
+  it('un servicio cancelado o en reclamo no le muestra el pin al proveedor', () => {
+    for (const estado of ['cancelada', 'en_disputa', 'cerrada'] as const) {
+      const s = solicitud({ estado, proveedorId: 'p1' })
+      expect(vistaHogar(h, s, { tipo: 'proveedor', id: 'p1' }, inicioDelDiaAnterior(s.fecha)).privado).toBeNull()
+    }
   })
 
   it('el proveedor asignado en finalizada ve privado hasta 2 h después de la salida', () => {

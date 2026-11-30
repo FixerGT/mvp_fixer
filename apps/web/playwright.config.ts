@@ -48,6 +48,8 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       NEXT_PUBLIC_FIXER_MOCK: '1',
+      // Mapa sin mosaicos externos: las pruebas no cargan OpenStreetMap ni dependen de la red.
+      NEXT_PUBLIC_MAPA_ESTILO_URL: `http://127.0.0.1:${PUERTO}/mapa/estilo-sin-mosaicos.json`,
     },
   },
 })

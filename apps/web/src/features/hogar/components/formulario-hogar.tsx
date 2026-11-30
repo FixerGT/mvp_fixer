@@ -6,11 +6,10 @@ import {
   type Hogar,
   type NuevoHogarInput,
 } from '@fixer/domain'
-import { useId, useState } from 'react'
-import { crearObtenerUbicacion } from '@/shared/lib/ubicacion'
+import { useId } from 'react'
 import { Alerta } from '@/shared/ui/alerta'
-import { Boton } from '@/shared/ui/boton'
 import { CasaIsometrica } from './casa-isometrica'
+import { PinCasa } from './pin-casa'
 
 export type BorradorHogar = NuevoHogarInput & { id?: string; clienteId?: string }
 
@@ -51,8 +50,6 @@ export function FormularioHogar({
 }) {
   const idForm = useId()
   const pref = `${idPrefix}-${idForm}`
-  const [errorUbicacion, setErrorUbicacion] = useState<string | null>(null)
-  const [ubicando, setUbicando] = useState(false)
   const inmueble = {
     tipo: valor.tipo,
     habitaciones: valor.habitaciones,
@@ -60,24 +57,6 @@ export function FormularioHogar({
     niveles: valor.niveles,
     mascotas: valor.mascotas,
     notas: '',
-  }
-
-  async function usarUbicacion() {
-    setUbicando(true)
-    setErrorUbicacion(null)
-    const u = await crearObtenerUbicacion()()
-    setUbicando(false)
-    if (!u) {
-      setErrorUbicacion('No pudimos leer tu ubicación. Puedes continuar sin ella.')
-      return
-    }
-    onChange({
-      ...valor,
-      privado: {
-        ...valor.privado,
-        coordenadas: { lat: u.lat, lng: u.lng },
-      },
-    })
   }
 
   return (
@@ -267,18 +246,11 @@ export function FormularioHogar({
           />
         </fieldset>
         {permitirUbicacion && (
-        <div className="space-y-2">
-          <Boton type="button" variante="secundario" disabled={ubicando} onClick={() => void usarUbicacion()}>
-            {ubicando ? 'Leyendo…' : 'Usar mi ubicación actual'}
-          </Boton>
-          <p className="text-[14px] text-mut">
-            Solo la usamos para confirmar que el proveedor llegó. Nadie la ve.
-          </p>
-          {valor.privado.coordenadas && (
-            <p className="text-[13px] font-medium text-ok">Ubicación guardada.</p>
-          )}
-          <Alerta mensaje={errorUbicacion} />
-        </div>
+          <PinCasa
+            valor={valor.privado.coordenadas}
+            municipioId={valor.ubicacion.municipioId}
+            onChange={(coordenadas) => onChange({ ...valor, privado: { ...valor.privado, coordenadas } })}
+          />
         )}
         {mostrarVistaPrevia && (
           <aside className="lg:hidden" aria-label="Vista previa">

@@ -4,12 +4,9 @@ import type { Hogar } from './tipos'
 
 export type Lector = { tipo: 'cliente' | 'agente' | 'admin' | 'proveedor'; id: string }
 
-export type HogarPrivadoVisible = Omit<Hogar['privado'], 'coordenadas'> & {
-  coordenadas: null
-}
-
+/** Lo privado de la casa (dirección, referencias, acceso y pin), o null si no le toca verlo. */
 export type HogarVisible = Omit<Hogar, 'privado'> & {
-  privado: Hogar['privado'] | HogarPrivadoVisible | null
+  privado: Hogar['privado'] | null
 }
 
 function proveedorVePrivado(h: Hogar, s: Solicitud, lector: Lector, ahora: string): boolean {
@@ -26,7 +23,11 @@ function proveedorVePrivado(h: Hogar, s: Solicitud, lector: Lector, ahora: strin
 
 /**
  * Devuelve el hogar visible según quién lee y el contexto del servicio.
- * Las coordenadas nunca salen de esta función (solo el dueño las tiene en el hogar completo).
+ * El pin del mapa (`privado.coordenadas`) sigue la misma regla que la dirección exacta:
+ * - el cliente dueño lo ve siempre;
+ * - nuestro equipo lo ve (cada vez que lo abre queda en la bitácora: `vio_direccion`);
+ * - la persona asignada, solo desde el día anterior al servicio hasta 2 h después de terminar.
+ * Antes de eso, la persona asignada ve solo municipio y zona.
  */
 export function vistaHogar(
   h: Hogar,
@@ -58,13 +59,11 @@ export function vistaHogar(
   }
 
   if (lector.tipo === 'agente' || lector.tipo === 'admin') {
-    const { coordenadas: _, ...sinCoords } = h.privado
-    return { ...base, verificacion, privado: { ...sinCoords, coordenadas: null } }
+    return { ...base, verificacion, privado: h.privado }
   }
 
-  if (lector.tipo === 'proveedor' && s && proveedorVePrivado(h, s, lector, ahora)) {
-    const { coordenadas: _, ...sinCoords } = h.privado
-    return { ...base, privado: { ...sinCoords, coordenadas: null } }
+  if (lector.tipo === 'proveedor' && s && s.hogarId === h.id && proveedorVePrivado(h, s, lector, ahora)) {
+    return { ...base, privado: h.privado }
   }
 
   return base

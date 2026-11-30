@@ -54,6 +54,33 @@ export interface FixoConfig {
     /** ¿Sigue abierto mientras hay un reclamo sin resolver, para que el equipo medie? */
     abiertoDuranteReclamo: boolean
   }
+  /** Pin de la casa en el mapa. */
+  mapa: {
+    /** Mover el pin más de esto (metros) cuenta como cambiar el lugar: la casa se vuelve a verificar. */
+    umbralCambioPinM: number
+  }
+  /** "Voy en camino": ubicación del personal hasta que llega (sin historial) y tiempo estimado. */
+  enCamino: {
+    /** Cada cuánto se manda la ubicación aunque no se mueva (segundos). */
+    intervaloSeg: number
+    /** Distancia que, al moverse, manda la ubicación antes del intervalo (metros). */
+    distanciaMinM: number
+    /** Después de esto (minutos) la última ubicación se muestra como vieja y no se calcula el tiempo. */
+    posicionVigenteMin: number
+    /** Velocidad media en ciudad para estimar sin servicio de rutas (km/h). */
+    velocidadUrbanaKmh: number
+    /** Las calles no van en línea recta: distancia en línea recta × este factor. */
+    factorDesvio: number
+    /** Servicio de rutas abierto (compatible con OSRM), si está configurado. */
+    rutas: {
+      /** Cuánto se reusa una respuesta para el mismo tramo (segundos). */
+      cacheSeg: number
+      /** Mínimo entre dos consultas al servicio, para no cargarlo (segundos). */
+      intervaloMinSeg: number
+      /** Tiempo máximo de espera de una consulta (milisegundos). */
+      esperaMaxMs: number
+    }
+  }
 }
 
 export const FIXO_CONFIG: FixoConfig = {
@@ -83,5 +110,14 @@ export const FIXO_CONFIG: FixoConfig = {
     mensajesPorMinuto: 20,
     retencionDias: 90,
     abiertoDuranteReclamo: true,
+  },
+  mapa: { umbralCambioPinM: 100 },
+  enCamino: {
+    intervaloSeg: 30,
+    distanciaMinM: 50,
+    posicionVigenteMin: 5,
+    velocidadUrbanaKmh: 18,
+    factorDesvio: 1.4,
+    rutas: { cacheSeg: 120, intervaloMinSeg: 30, esperaMaxMs: 5_000 },
   },
 }

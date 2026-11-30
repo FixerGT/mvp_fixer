@@ -48,6 +48,19 @@ No hay clientes de ejemplo: en `/ingresar` usa cualquier teléfono de 8 dígitos
 - Equipo: Andrea Ramírez (admin) `55550201` · Lucía Pérez (agente) `55550202`
 - Personal aprobado: Rosa Méndez `55550101` · Marta Coyoy `55550102` · Carmen Xicará `55550103`
 
+## Mapa y «Voy en camino»
+
+- **Mapa:** MapLibre (`maplibre-gl` 6.18.0), cargado aparte y solo en el navegador (`src/features/mapa`). Se inclina y se gira; edificios en 3D solo si el estilo trae datos de edificios.
+- **Pin de la casa:** opcional, en el alta y al editar la casa. Lo ven el cliente, el equipo (queda en la bitácora al abrirlo) y la persona asignada desde el día anterior hasta 2 h después de terminar. Moverlo más de 100 m vuelve a pedir la verificación de la casa.
+- **«Voy en camino»:** el día del servicio la persona asignada avisa que sale. Mientras su pantalla está abierta manda su ubicación (cada ~30 s o al moverse más de 50 m). Solo se guarda la última y se borra al llegar. El cliente ve «Rosa va en camino · llega en ~12 min».
+
+| Variable | Para qué | Sin ella |
+| --- | --- | --- |
+| `NEXT_PUBLIC_MAPA_ESTILO_URL` | Estilo del mapa (p. ej. MapTiler con clave restringida por dominio) | Mosaicos de OpenStreetMap con su atribución. Su política no permite uso intensivo: solo para el piloto. |
+| `NEXT_PUBLIC_RUTAS_URL` | Servicio de rutas compatible con OSRM para el tiempo de llegada | Línea recta × 1.4 a 18 km/h (`fixo.config.ts`). El OSRM público es de demostración: no lo uses de forma intensiva. |
+
+Las pruebas de navegador usan un estilo sin mosaicos (`public/mapa/estilo-sin-mosaicos.json`): no dependen de la red.
+
 ## Checks
 
 ```bash

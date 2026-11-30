@@ -37,6 +37,9 @@ import {
   type EventoBitacora,
   type EventoNuevo,
   type FixoConfig,
+  type EnCaminoVisible,
+  type PosicionEnCamino,
+  type PosicionEnCaminoInput,
   type NuevaSolicitudInput,
   type Proveedor,
   type ServicioCatalogo,
@@ -56,6 +59,12 @@ import type {
   ResultadoRepo,
 } from '../repositorio'
 import * as acceso from './acceso'
+import {
+  actualizarPosicionEn,
+  posicionEnCaminoEn,
+  sinPinParaBitacora,
+  sinPosicionesTerminadas,
+} from './en-camino'
 import type { Almacen } from './almacen'
 import {
   codigosDeLlegadaEn,
@@ -88,6 +97,8 @@ export interface EstadoDemo {
   sesiones?: SesionAcceso[]
   /** Permisos de alta de clientes que verificaron su teléfono y aún no tienen cuenta. */
   permisosAlta?: PermisoAlta[]
+  /** "Voy en camino": última ubicación por solicitud. Sin historial; se borra al llegar. */
+  posicionesEnCamino?: Record<string, PosicionEnCamino>
 }
 
 export interface OpcionesMock {
@@ -345,11 +356,13 @@ export class MockRepository implements FixerRepository {
       }
       return { ok: false, error }
     }
-    this.guardar({
-      ...e,
-      solicitudes: e.solicitudes.map((x) => (x.id === id ? r.valor.solicitud : x)),
-      bitacora: [...e.bitacora, this.evento(r.valor.evento)],
-    })
+    this.guardar(
+      sinPosicionesTerminadas({
+        ...e,
+        solicitudes: e.solicitudes.map((x) => (x.id === id ? r.valor.solicitud : x)),
+        bitacora: [...e.bitacora, this.evento(r.valor.evento)],
+      }),
+    )
     return { ok: true, valor: sinSecretos(r.valor.solicitud) }
   }
 
@@ -374,6 +387,22 @@ export class MockRepository implements FixerRepository {
 
   async verificacionHogar(hogarId: string): Promise<VerificacionHogar | null> {
     return verificacionHogarEn(this.leer(), hogarId)
+  }
+
+  // ---------- "Voy en camino" ----------
+
+  async actualizarPosicion(
+    solicitudId: string,
+    posicion: PosicionEnCaminoInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<PosicionEnCamino>> {
+    const r = actualizarPosicionEn(this.leer(), solicitudId, posicion, actor, this.ahora())
+    if (r.estado) this.guardar(r.estado)
+    return r.resultado
+  }
+
+  async posicionEnCamino(solicitudId: string, lector: Lector): Promise<EnCaminoVisible | null> {
+    return posicionEnCaminoEn(this.estadoLectura(), solicitudId, lector, this.ahora(), this.config)
   }
 
   // ---------- catálogos ----------
@@ -706,8 +735,8 @@ export class MockRepository implements FixerRepository {
           accion: previo ? 'editar' : 'crear',
           entidad: 'hogar',
           entidadId: nueva.id,
-          antes,
-          despues,
+          antes: sinPinParaBitacora(antes),
+          despues: sinPinParaBitacora(despues),
         }),
       ],
     })

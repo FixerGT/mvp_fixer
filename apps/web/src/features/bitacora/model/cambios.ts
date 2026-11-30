@@ -109,11 +109,11 @@ export function etiquetaAccion(ev: Pick<EventoBitacora, 'accion' | 'entidad'>): 
   return ACCIONES[ev.accion] ?? ev.accion
 }
 
-/** "Lucía Pérez · Agente" */
+/** "Lucía Pérez · Agente", "Gabriela López · Cliente". Sin nombre: "Cliente". */
 export function etiquetaActor(a: Actor): string {
-  return a.tipo === 'cliente'
-    ? 'Cliente (enlace de seguimiento)'
-    : `${a.nombre} · ${ETIQUETA_ROL[a.tipo]}`
+  const nombre = a.nombre?.trim()
+  if (a.tipo === 'cliente' && (!nombre || nombre === ETIQUETA_ROL.cliente)) return ETIQUETA_ROL.cliente
+  return `${nombre} · ${ETIQUETA_ROL[a.tipo]}`
 }
 
 const CAMPOS: Record<string, string> = {

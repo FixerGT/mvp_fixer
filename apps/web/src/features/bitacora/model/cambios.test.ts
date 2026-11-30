@@ -99,6 +99,10 @@ describe('bitácora legible', () => {
     expect(etiquetaActor({ tipo: 'agente', id: 'u', nombre: 'Lucía Pérez' })).toBe(
       'Lucía Pérez · Agente',
     )
+    expect(etiquetaActor({ tipo: 'cliente', id: 'c', nombre: 'Gabriela López' })).toBe(
+      'Gabriela López · Cliente',
+    )
+    expect(etiquetaActor({ tipo: 'cliente', id: 'cliente-web', nombre: 'Cliente' })).toBe('Cliente')
   })
 
   it('la llegada y la verificación se leen sin mostrar el código', () => {

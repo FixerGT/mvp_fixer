@@ -12,21 +12,69 @@ Requiere Node 22+ y pnpm 10.
 
 ```bash
 pnpm install
-cp apps/web/.env.example apps/web/.env.local   # NEXT_PUBLIC_FIXER_MOCK=1
+cp apps/web/.env.example apps/web/.env.local   # trae NEXT_PUBLIC_FIXER_MOCK=1
 pnpm dev                                       # http://localhost:3000
 ```
 
-Con `NEXT_PUBLIC_FIXER_MOCK=1` el código de acceso de 6 dígitos aparece en pantalla («Modo de prueba»). Sin esa variable nadie puede entrar. `.env.local` no se sube.
+**Sin `NEXT_PUBLIC_FIXER_MOCK=1` en `apps/web/.env.local` nadie puede entrar:** todavía no mandamos SMS ni WhatsApp, y el código de 6 dígitos solo aparece en pantalla («Modo de prueba») con esa variable. Si la agregas con el servidor ya corriendo, reinícialo. `.env.local` no se sube.
 
-## Acceso
+## Rutas
 
-Las tres entradas usan teléfono + código (sin contraseña ni PIN). Cada teléfono puede pedir 3 códigos por hora; si te pasas, espera o usa «Borrar datos de prueba» en Ajustes del panel.
+Todas las entradas usan teléfono + código, sin contraseña ni PIN. En modo de prueba el código aparece en pantalla. Cada teléfono puede pedir 3 códigos por hora; si te pasas, espera o usa «Borrar datos de prueba» en `/panel/ajustes`. Lo más rápido para probar es `/demo`: entra con cada cuenta de un clic.
 
-| Cuenta | Entrada | Rutas principales |
+Teléfonos de prueba (semilla): equipo Andrea Ramírez (admin) `55550201` y Lucía Pérez (agente) `55550202`; personal aprobado Rosa Méndez `55550101`, Marta Coyoy `55550102` y Carmen Xicará `55550103`. No hay clientes de ejemplo: en `/ingresar` cualquier teléfono de 8 dígitos sin cuenta sigue el alta (nombre + primera casa). `/demo` crea a Gabriela Castillo (`41230011`) si no existe.
+
+### Público (sin sesión)
+
+| Ruta | Qué hace |
+| --- | --- |
+| `/` | Inicio para quien busca limpieza |
+| `/trabaja` | Postulación para trabajar con Fixer |
+| `/terminos` · `/privacidad` | Términos y aviso de privacidad |
+| `/s/[token]` | Seguimiento por enlace, sin la dirección |
+| `/abrir` | Inicio al abrir Fixer instalado: lleva a Mi hogar, al personal o al panel según la sesión |
+| `/sin-conexion` | Pantalla sin internet (la guarda el service worker) |
+
+### Cliente — entra en `/ingresar`
+
+| Ruta | Qué hace | Sesión |
 | --- | --- | --- |
-| Cliente | `/ingresar` (también desde la landing) | `/solicitar`, `/mi-hogar`, `/mi-hogar/servicios/[id]`, `/mi-hogar/casas/*`, `/mi-hogar/datos`, `/s/[token]` (seguimiento por enlace) |
-| Personal | `/proveedor/entrar` (solo aprobados) | `/proveedor`, `/proveedor/servicio/[id]`; postulación en `/trabaja` |
-| Equipo | `/equipo/entrar` (sin enlace en la landing) | `/panel`, `/panel/resumen`, `/panel/solicitud/[id]`, `/panel/solicitudes/nueva`, `/panel/postulaciones`, `/panel/proveedores`, `/panel/equipo`, `/panel/bitacora`, `/panel/ajustes` |
+| `/ingresar` | Teléfono → código. Sin cuenta, sigue el alta | — |
+| `/ingresar?modo=crear` | Cuenta nueva: nombre + primera casa con pin (pasará a `/crear-cuenta`) | — |
+| `/mi-hogar` | Casas y próximo servicio | Cliente |
+| `/solicitar` | Pedir limpieza: casa, servicio, extras, día y turno, con «Tu solicitud» | Cliente |
+| `/mi-hogar/servicios/[id]` | Seguimiento: precio, pago, quién llega, «llega en ~N min», chat, código/QR de llegada, confirmar o reclamar | Cliente |
+| `/mi-hogar/casas/nueva` · `/mi-hogar/casas/[id]` | Agregar o editar una casa y su pin (`/mi-hogar/propiedad/*` redirige aquí) | Cliente |
+| `/mi-hogar/datos` | Mis datos: qué guardamos, para qué, quién lo ve y cuánto tiempo | Cliente |
+
+### Personal — entra en `/proveedor/entrar` (solo aprobados y activos)
+
+| Ruta | Qué hace | Sesión |
+| --- | --- | --- |
+| `/proveedor/entrar` | Teléfono → código | — |
+| `/proveedor` | Servicios de hoy y próximos | Personal |
+| `/proveedor/servicio/[id]` | «Voy en camino», llegada (QR, código o sin nadie), fotos antes/después, chat y salida | Personal |
+
+### Equipo — entra en `/equipo/entrar` (sin enlace en el inicio; el rol sale de la cuenta)
+
+| Ruta | Qué hace | Sesión |
+| --- | --- | --- |
+| `/equipo/entrar` | Teléfono → código | — |
+| `/panel` | Bandeja: solicitudes, «Por confirmar» y reclamos | Agente o admin |
+| `/panel/resumen` | Resumen del día (destino al entrar) | Agente o admin |
+| `/panel/solicitud/[id]` | Cotizar, verificar pago y casa, asignar, evidencia y reclamos | Agente o admin |
+| `/panel/solicitudes/nueva` | Pedir a nombre de un cliente que llamó | Agente o admin |
+| `/panel/postulaciones` · `/panel/proveedores` · `/panel/equipo` | Postulaciones, personal y equipo | Agente o admin |
+| `/panel/bitacora` | Quién hizo qué y cuándo | Agente o admin |
+| `/panel/ayuda` · `/panel/ajustes` | Ayuda y recorrido del panel; ajustes y «Borrar datos de prueba» | Agente o admin (ajustes: admin) |
+
+### Demo — solo en modo de prueba
+
+| Ruta | Qué hace | Sesión |
+| --- | --- | --- |
+| `/demo` | «Entrar como…» Gabriela (cliente), Andrea (admin), Lucía (agente) o Rosa (personal) con un clic; guion por escenas del servicio completo con la pantalla real de cada quien y «Hacerlo por mí»; «Todas las pantallas»; «Preguntas para Edgar» (de `docs/preguntas-para-edgar.md`). Enlace discreto desde `/equipo/entrar` | Ninguna. Sin modo de prueba muestra un aviso y no ofrece atajos |
+
+## Más detalles
 
 ### Clientes que llaman por teléfono
 
@@ -40,13 +88,6 @@ Fixer se puede instalar en Android desde Chrome (manifest en `src/app/manifest.t
 - **Sin conexión:** `public/sw.js` se registra solo en producción. Guarda la pantalla `/sin-conexion`, sus archivos y los íconos. Las pantallas siempre van a la red y no se guardan (pueden tener datos personales); `/api/` nunca pasa por el service worker. Si cambias `sw.js`, sube `VERSION`.
 - **Íconos:** salen del logo de `@fixer/brand`. Para regenerarlos: `pnpm --filter @fixer/web iconos` (escribe `public/iconos/*`, `public/apple-touch-icon.png` y `public/icon.svg`).
 - **Avisos (push), pendiente:** `sw.js` ya muestra avisos y abre la ruta del aviso (solo rutas de este sitio). Falta generar las claves VAPID (la pública en `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, la privada solo en el servidor), pedir permiso en el momento oportuno, guardar las suscripciones en el backend (fase 3) y enviar avisos sin datos personales en el texto.
-
-### Teléfonos de prueba (semilla)
-
-No hay clientes de ejemplo: en `/ingresar` usa cualquier teléfono de 8 dígitos y sigue el alta (nombre + primera casa).
-
-- Equipo: Andrea Ramírez (admin) `55550201` · Lucía Pérez (agente) `55550202`
-- Personal aprobado: Rosa Méndez `55550101` · Marta Coyoy `55550102` · Carmen Xicará `55550103`
 
 ## Mapa y «Voy en camino»
 

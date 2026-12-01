@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Suspense, useSyncExternalStore, type ReactNode } from 'react'
 import { PaletaComandos, usePaletaComandos } from '@/features/buscador/components/paleta-comandos'
-import { useRecorridoInicial } from '@/features/recorrido/hooks/use-recorrido'
+import { InvitacionRecorrido } from '@/features/recorrido/components/invitacion-recorrido'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { Logo } from '@/shared/ui/logo'
 import { AvisosProvider } from '../hooks/use-avisos'
@@ -58,7 +58,6 @@ export function PanelShell({ children }: { children: ReactNode }) {
 
   const listo = enCliente && ctx
   const paleta = usePaletaComandos()
-  useRecorridoInicial(!!listo)
 
   const anchoLateral = colapsado ? 'w-[60px]' : 'w-[240px]'
 
@@ -108,7 +107,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
             )}
             {!listo && (
               <header className="flex h-14 shrink-0 items-center border-b border-line bg-white px-3 lg:hidden">
-                <Link href="/panel" className="shrink-0 rounded-control">
+                <Link href="/panel" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control">
                   <Logo conNombre={false} titulo="Panel de Fixer" />
                 </Link>
               </header>
@@ -119,6 +118,11 @@ export function PanelShell({ children }: { children: ReactNode }) {
               tabIndex={-1}
               className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none lg:pb-0"
             >
+              {listo && (
+                <Suspense fallback={null}>
+                  <InvitacionRecorrido />
+                </Suspense>
+              )}
               {children}
             </main>
           </div>

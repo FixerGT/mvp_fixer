@@ -23,7 +23,7 @@ export function DetalleCambios({ cambios, creacion }: { cambios: Cambio[]; creac
   if (cambios.length === 0) return null
   return (
     <details className="group mt-1">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-control text-[12.5px] font-semibold text-anil select-none [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-control text-[12.5px] lg:min-h-6 font-semibold text-anil select-none [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="transition-transform group-open:rotate-90">
           ›
         </span>

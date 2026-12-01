@@ -27,7 +27,7 @@ export function VistaServicioProveedor() {
   const enCliente = useEnCliente()
   const sesion = useSesion()
   const proveedorId = sesion?.tipo === 'proveedor' ? sesion.id : ''
-  const solicitud = useConsulta(`proveedor-sol:${id}`, (r) =>
+  const solicitud = useConsulta(`proveedor-sol:${id}:${proveedorId}`, (r) =>
     proveedorId ? r.obtenerServicioParaProveedor(id, proveedorId) : Promise.resolve(null),
   )
   const proveedor = useConsulta(
@@ -46,7 +46,7 @@ export function VistaServicioProveedor() {
     return (
       <main className="px-4 py-10 text-center">
         <p className="text-[16px]">No encontramos este servicio.</p>
-        <Link href="/proveedor" className="mt-4 inline-block text-anil font-semibold underline">
+        <Link href="/proveedor" className="mt-4 inline-flex min-h-11 items-center font-semibold text-anil underline">
           Volver
         </Link>
       </main>
@@ -193,7 +193,7 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
 
   return (
     <main className="mx-auto max-w-md space-y-6 px-4 py-6 font-ui text-[16px]">
-      <Link href="/proveedor" className="text-[15px] font-semibold text-anil underline">
+      <Link href="/proveedor" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-anil underline">
         ← Mis servicios
       </Link>
       <h1 className="font-head text-[26px] font-bold text-ink">Servicio {s.codigo}</h1>

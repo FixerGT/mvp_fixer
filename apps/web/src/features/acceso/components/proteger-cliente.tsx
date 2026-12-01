@@ -7,6 +7,7 @@ import { Boton } from '@/shared/ui/boton'
 import { useSalir } from '../hooks/use-salir'
 import { CuentaCompleta } from './completar-cuenta'
 import { enTransicionDeSesion, useSesion } from '../hooks/use-sesion'
+import { SegmentoProtegido } from './segmento-protegido'
 
 /** /mi-hogar y subrutas exigen sesión de cliente. */
 export function ProtegerCliente({ children }: { children: ReactNode }) {
@@ -28,31 +29,29 @@ export function ProtegerCliente({ children }: { children: ReactNode }) {
 
   if (!protegida) return children
 
-  if (sesionEquipo) {
-    return (
-      <main className="mx-auto max-w-lg px-4 py-12 text-center">
-        <h1 className="font-head text-[24px] font-bold text-ink">Entraste como equipo Fixer</h1>
-        <p className="mt-4 text-[15px] text-mut">
-          Mi hogar es para clientes. Cierra esta sesión si quieres entrar con tu cuenta de cliente.
-        </p>
-        <Boton
-          type="button"
-          className="mt-8 w-full max-w-sm"
-          onClick={() => void salir()}
-        >
-          Cerrar sesión y entrar como cliente
-        </Boton>
-      </main>
-    )
-  }
-
-  if (!enCliente || !autorizado) {
-    return (
-      <div className="grid min-h-[40vh] place-items-center text-mut" aria-busy="true">
-        <p>Cargando…</p>
-      </div>
-    )
-  }
-
-  return <CuentaCompleta clienteId={sesion.id}>{children}</CuentaCompleta>
+  return (
+    <SegmentoProtegido
+      enCliente={enCliente}
+      listo={autorizado}
+      aviso={
+        sesionEquipo ? (
+          <main className="mx-auto max-w-lg px-4 py-12 text-center">
+            <h1 className="font-head text-[24px] font-bold text-ink">Entraste como equipo Fixer</h1>
+            <p className="mt-4 text-[15px] text-mut">
+              Mi hogar es para clientes. Cierra esta sesión si quieres entrar con tu cuenta de cliente.
+            </p>
+            <Boton type="button" className="mt-8 w-full max-w-sm" onClick={() => void salir()}>
+              Cerrar sesión y entrar como cliente
+            </Boton>
+          </main>
+        ) : (
+          <div className="grid min-h-[40vh] place-items-center text-mut" aria-busy="true">
+            <p>Cargando…</p>
+          </div>
+        )
+      }
+    >
+      {autorizado ? <CuentaCompleta clienteId={sesion.id}>{children}</CuentaCompleta> : children}
+    </SegmentoProtegido>
+  )
 }

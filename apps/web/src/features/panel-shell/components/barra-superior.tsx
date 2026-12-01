@@ -28,7 +28,11 @@ export function BarraSuperior({
       data-tour="barra-superior"
       className={`sticky top-0 z-30 flex h-14 min-w-0 shrink-0 items-center gap-2 border-b border-line bg-white px-3 lg:h-16 lg:border-t-2 lg:px-4 ${borde}`}
     >
-      <Link href="/panel" className="shrink-0 rounded-control lg:hidden" aria-label="Fixer panel">
+      <Link
+        href="/panel"
+        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control lg:hidden"
+        aria-label="Fixer panel"
+      >
         <Logo conNombre={false} titulo="Panel de Fixer" />
       </Link>
       <div className="min-w-0 flex-1">

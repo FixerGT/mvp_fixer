@@ -54,7 +54,7 @@ export function VistaAyuda() {
               <h2>
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[14px] font-semibold"
+                  className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-3 text-left text-[14px] font-semibold"
                   aria-expanded={abierto}
                   onClick={() =>
                     setAbiertos((prev) => {

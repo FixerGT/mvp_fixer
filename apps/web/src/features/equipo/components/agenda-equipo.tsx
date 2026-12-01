@@ -121,7 +121,7 @@ function Dias({
                 <div className="flex items-center justify-between gap-2">
                   <Link
                     href={`/panel/solicitud/${s.id}`}
-                    className="font-semibold text-anil-d tabular-nums underline-offset-2 hover:underline"
+                    className="inline-flex min-h-11 items-center font-semibold text-anil-d tabular-nums underline-offset-2 hover:underline lg:min-h-0"
                   >
                     {s.codigo}
                     <span className="sr-only"> (abre la solicitud)</span>

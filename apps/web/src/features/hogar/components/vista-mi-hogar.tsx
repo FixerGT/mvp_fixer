@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useSesion } from '@/features/acceso/hooks/use-sesion'
 import { BotonInstalar } from '@/features/pwa/components/boton-instalar'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
-import { Boton } from '@/shared/ui/boton'
+import { claseBoton } from '@/shared/ui/boton'
 import { Vacio } from '@/shared/ui/vacio'
 import { ListaSolicitudesCliente } from './lista-solicitudes-cliente'
 import { TarjetaCasa } from './tarjeta-casa'
@@ -77,8 +77,8 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string } }) {
 
       <div className="mt-6 md:grid md:grid-cols-[1fr_340px] md:items-start md:gap-8">
         <div className="min-w-0">
-          <Link href="/solicitar">
-            <Boton className="w-full sm:w-auto">Pide una limpieza</Boton>
+          <Link href="/solicitar" className={claseBoton('principal', 'w-full sm:w-auto')}>
+            Pide una limpieza
           </Link>
 
           {solicitudAlerta && (
@@ -104,10 +104,8 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string } }) {
           {vacioTotal && (
             <div className="mt-8">
             <Vacio titulo="Tu hogar empieza aquí" texto="Agrega tu casa y pide tu primera limpieza.">
-              <Link href="/mi-hogar/casas/nueva" className="mt-6 inline-block">
-                <Boton type="button" variante="secundario">
-                  Agregar casa
-                </Boton>
+              <Link href="/mi-hogar/casas/nueva" className={claseBoton('secundario', 'mt-6')}>
+                Agregar casa
               </Link>
             </Vacio>
             </div>
@@ -124,7 +122,7 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string } }) {
               <h2 className="font-ui text-[18px] font-semibold">Tus casas</h2>
               <Link
                 href="/mi-hogar/casas/nueva"
-                className="text-[14px] font-semibold text-anil underline underline-offset-4"
+                className="inline-flex min-h-11 items-center text-[14px] font-semibold text-anil underline underline-offset-4"
               >
                 Agregar casa
               </Link>

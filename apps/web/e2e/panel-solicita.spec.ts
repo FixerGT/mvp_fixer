@@ -14,9 +14,9 @@ test('el equipo pide por teléfono para un cliente nuevo; el cliente entra, acep
   await fijarReloj(page, RELOJ_SOLICITUD)
   await entrarEquipo(page, TELEFONO_LUCIA)
 
-  // Bandeja → Nueva solicitud (sin el recorrido de bienvenida del panel encima).
-  await page.evaluate(() => localStorage.setItem('fixer-recorrido-visto', '1'))
+  // Bandeja → Nueva solicitud. La invitación al recorrido va en la página: no tapa nada.
   await page.goto('/panel')
+  await expect(page.getByRole('region', { name: 'Recorrido del panel' })).toBeVisible()
   await page.getByRole('link', { name: 'Nueva solicitud' }).click()
   await page.waitForURL('**/panel/solicitudes/nueva')
 

@@ -1,14 +1,11 @@
 'use client'
 
 import type { AllowedButtons } from 'driver.js'
-import { useCallback, useEffect } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
 import { PASOS_RECORRIDO, type PasoRecorrido } from '../content/pasos'
 import { elementoVisible, primerAnclaVisible } from '../model/dom'
 import {
   ESPERA_ANCLA_MS,
   marcarRecorridoVisto,
-  puedeAutoArrancarRecorrido,
   recorridoYaVisto,
   selectorParaViewport,
 } from '../model/recorrido'
@@ -92,24 +89,39 @@ function pasoADriver(paso: PasoRecorrido) {
       align: 'start' as const,
       popoverClass: clasePopover(paso),
       showButtons: BOTONES_RECORRIDO,
-      closeBtnLabel: 'Saltar',
+      closeBtnLabel: 'Saltar recorrido',
       nextBtnText: 'Siguiente',
       prevBtnText: 'Anterior',
     },
   }
 }
 
+/** Un diálogo de Fixer abierto (no el del recorrido). */
+function hayDialogoAbierto(): boolean {
+  for (const el of document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')) {
+    // Los diálogos cerrados con `hidden` (p. ej. la hoja «Más» del menú móvil) no cuentan.
+    if (!el.closest('.driver-popover') && el.getClientRects().length > 0) return true
+  }
+  return false
+}
+
 function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void) {
   let ruta = typeof window !== 'undefined' ? window.location.pathname : '/panel'
 
   void import('driver.js').then(({ driver }) => {
+    // Nunca encima de un diálogo: si hay uno abierto, el recorrido no arranca.
+    if (hayDialogoAbierto()) return
+    // Si se abre un diálogo durante el recorrido (p. ej. el buscador con ⌘K), el recorrido se cierra.
+    const vigia = new MutationObserver(() => {
+      if (hayDialogoAbierto()) d.destroy()
+    })
     const d = driver({
       showProgress: true,
       progressText: '{{current}} de {{total}}',
       nextBtnText: 'Siguiente',
       prevBtnText: 'Anterior',
       doneBtnText: 'Listo',
-      closeBtnLabel: 'Saltar',
+      closeBtnLabel: 'Saltar recorrido',
       showButtons: BOTONES_RECORRIDO,
       waitForElement: ESPERA_ANCLA_MS,
       // Los pasos viven en rutas distintas: el salto lo hace `avanzar`. Con `true`, driver.js
@@ -127,6 +139,7 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void)
         d.destroy()
       },
       onDestroyed: () => {
+        vigia.disconnect()
         marcarRecorridoVisto()
       },
       onNextClick: (_el, _step, opts) => {
@@ -139,6 +152,13 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void)
         marcarRecorridoVisto()
         d.destroy()
       },
+    })
+
+    vigia.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['open', 'aria-modal', 'hidden'],
     })
 
     async function avanzar(desde: number, dir: 1 | -1) {
@@ -206,21 +226,4 @@ export async function ejecutarRecorrido(navegar?: (ruta: string) => void) {
 
 export function lanzarRecorrido(navegar?: (ruta: string) => void) {
   void ejecutarRecorrido(navegar)
-}
-
-/** Primera visita: recorrido completo solo en /panel o /panel/resumen. */
-export function useRecorridoInicial(habilitado: boolean) {
-  const router = useRouter()
-  const pathname = usePathname()
-
-  const iniciar = useCallback(() => {
-    if (!habilitado || !puedeAutoArrancarRecorrido(pathname, recorridoYaVisto())) return
-    requestAnimationFrame(() => {
-      void ejecutarRecorrido((r) => router.push(r))
-    })
-  }, [habilitado, pathname, router])
-
-  useEffect(() => {
-    iniciar()
-  }, [iniciar])
 }

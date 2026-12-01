@@ -10,7 +10,7 @@ export default function LayoutProveedor({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-bg font-ui">
       <header className="sticky top-0 z-30 border-b border-line bg-white">
         <div className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
-          <Link href="/proveedor" aria-label="Fixer proveedor" className="text-lg">
+          <Link href="/proveedor" aria-label="Fixer proveedor" className="inline-flex min-h-11 items-center text-lg">
             <Logo />
           </Link>
           <MensajesPersonal />

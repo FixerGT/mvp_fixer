@@ -67,7 +67,7 @@ export function CampanaNotificaciones() {
       >
         <IconoCampana width={18} height={18} />
         {sinLeer > 0 && (
-          <span className="absolute top-1.5 right-1.5 flex min-w-[18px] items-center justify-center rounded-full bg-coral px-1 text-[10px] font-bold text-white">
+          <span className="absolute top-1.5 right-1.5 flex min-w-[18px] items-center justify-center rounded-full bg-coral-d px-1 text-[10px] font-bold text-white">
             {sinLeer > 9 ? '9+' : sinLeer}
           </span>
         )}
@@ -99,7 +99,7 @@ export function CampanaNotificaciones() {
             <button
               type="button"
               onClick={marcarLeidos}
-              className="min-h-9 rounded-control px-2 text-[12px] font-semibold text-anil hover:bg-soft"
+              className="min-h-11 rounded-control px-2 text-[12px] font-semibold text-anil hover:bg-soft lg:min-h-9"
             >
               Marcar como leídas
             </button>

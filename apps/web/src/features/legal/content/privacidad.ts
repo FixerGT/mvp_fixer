@@ -123,7 +123,7 @@ export const PRIVACIDAD_FIXER: DocumentoLegal = {
         {
           tipo: 'p',
           texto:
-            'Aplicamos medidas técnicas y organizativas razonables para proteger tu información: almacenamiento privado de documentos, acceso restringido, límites de tamaño y tipo de archivo y eliminación automática del DPI. Ningún sistema es completamente infalible, pero trabajamos para reducir los riesgos.',
+            'Aplicamos medidas técnicas y organizativas razonables para proteger tu información: almacenamiento privado de documentos, acceso restringido, límites de tamaño y tipo de archivo y eliminación automática del DPI. Ninguna medida es infalible, pero trabajamos para reducir los riesgos.',
         },
       ],
     },

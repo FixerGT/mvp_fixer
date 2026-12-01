@@ -14,7 +14,7 @@ import { SIGUIENTE_PASO } from '@/features/seguimiento/content/textos'
 import { LlegadaCliente } from '@/features/seguimiento/components/tarjeta-llegada'
 import { nombreDePila } from '@/features/seguimiento/model/seguimiento'
 import { Seccion } from '@/shared/ui/seccion'
-import { Boton } from '@/shared/ui/boton'
+import { claseBoton } from '@/shared/ui/boton'
 import { ConfirmacionServicio } from './confirmacion-servicio'
 
 export function ProximoServicio({
@@ -30,8 +30,8 @@ export function ProximoServicio({
 
   return (
     <Seccion className="p-6">
-      <p className="font-ui text-[15px] font-semibold text-mut">Próximo servicio</p>
-      <p className="mt-2 font-head text-[22px] font-bold text-ink">
+      <h2 className="font-head text-[22px] font-bold text-ink">Tu próximo servicio</h2>
+      <p className="mt-2 text-[17px] font-semibold text-ink">
         {formatoFechaServicio(s.fecha)} · {etiquetaTurno(s.turno)}
       </p>
       <p className="mt-2 text-[15px] text-mut">{SIGUIENTE_PASO[s.estado]}</p>
@@ -67,10 +67,8 @@ export function ProximoServicio({
         </div>
       )}
 
-      <Link href={`/mi-hogar/servicios/${s.id}`} className="mt-6 block">
-        <Boton type="button" variante="secundario" className="w-full">
-          Ver detalle
-        </Boton>
+      <Link href={`/mi-hogar/servicios/${s.id}`} className={claseBoton('secundario', 'mt-6 w-full')}>
+        Ver detalle
       </Link>
     </Seccion>
   )

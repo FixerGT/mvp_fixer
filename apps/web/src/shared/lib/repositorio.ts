@@ -1,7 +1,7 @@
 'use client'
 
 import { MockRepository, almacenLocal, crearSemilla, type FixerRepository } from '@fixer/data'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /**
  * Punto único de acceso a datos para las pantallas.
@@ -56,10 +56,4 @@ export function useConsulta<T>(clave: string, consulta: (r: FixerRepository) => 
 }
 
 /** true en el navegador después de hidratar (la demo vive en localStorage). */
-export function useEnCliente(): boolean {
-  return useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  )
-}
+export { useEnCliente } from './en-cliente'

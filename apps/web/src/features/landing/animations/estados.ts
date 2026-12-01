@@ -23,8 +23,10 @@ interface DefPieza {
   origen: string
   /** 7 estados: índice 0 (calma) a 6 (final). `null` repite el anterior. */
   estados: (Transformacion | null)[]
-  /** Curva de GSAP para entrar a este estado (por defecto, salida suave). */
+  /** Curva de GSAP para entrar a sus estados (por defecto, `power2.inOut`: arranca y frena suave). */
   curva?: string
+  /** Curva para un estado en particular (p. ej. caer con gravedad y volver a la mesa asentándose). */
+  curvas?: Partial<Record<number, string>>
   /** Por estado: [retraso, duración] dentro de su tramo del timeline (por defecto [0, 1]). */
   tiempos?: Partial<Record<number, [number, number]>>
 }
@@ -36,9 +38,11 @@ export const PIEZAS = {
   /** La taza: arriba de la mesa, cae al piso y vuelve a la mesa. */
   taza: {
     origen: '50% 100%',
+    // Cae con gravedad (acelera) y vuelve a la mesa frenando, con un asentamiento corto.
     curva: 'power2.in',
+    curvas: { 6: 'back.out(1.3)' },
     estados: [{}, { x: 62, y: 178, rotation: 98 }, null, null, null, null, { x: 0, y: 0, rotation: 0 }],
-    tiempos: { 6: [0, 0.8] },
+    tiempos: { 1: [0, 0.7], 6: [0, 0.7] },
   },
   vapor: { origen: '50% 100%', estados: [visible, oculto, null, null, null, null, null] },
   cafeTaza: { origen: '50% 50%', estados: [visible, oculto, null, null, null, null, null] },
@@ -46,11 +50,13 @@ export const PIEZAS = {
     origen: '20% 40%',
     curva: 'power3.out',
     estados: [{ scale: 0, opacity: 0 }, { scale: 1, opacity: 1 }, null, null, null, { scale: 0.45 }, { scale: 0.05, opacity: 0 }],
-    tiempos: { 5: [0.9, 0.8], 6: [0, 0.7] },
+    // La mancha se extiende justo cuando la taza toca el piso.
+    tiempos: { 1: [0.6, 0.6], 5: [0.6, 0.7], 6: [0, 0.6] },
   },
   gotas: {
     origen: '30% 60%',
-    curva: 'back.out(2)',
+    curva: 'back.out(1.5)',
+    tiempos: { 1: [0.6, 0.45] },
     estados: [{ scale: 0, opacity: 0 }, { scale: 1, opacity: 1 }, null, null, { scale: 0.6, opacity: 0 }, null, null],
   },
   /** Brazo de la persona: en el regazo, sorpresa, y con el teléfono. */
@@ -74,7 +80,7 @@ export const PIEZAS = {
   /** Reloj: comprime el tiempo hasta el turno elegido. */
   reloj: {
     origen: '50% 50%',
-    curva: 'back.out(2.2)',
+    curva: 'back.out(1.6)',
     estados: [{ scale: 0, opacity: 0 }, null, null, null, { scale: 1, opacity: 1 }, { scale: 0, opacity: 0 }, null],
   },
   minutero: { origen: '50% 100%', curva: 'power1.inOut', estados: [{}, null, null, null, { rotation: 1440 }, null, null] },
@@ -90,14 +96,26 @@ export const PIEZAS = {
   netoCabeza: { origen: '50% 100%', estados: [{}, null, null, null, { rotation: -3 }, { rotation: 6 }, { rotation: -4 }] },
   brillos: {
     origen: '50% 50%',
-    curva: 'back.out(3)',
+    curva: 'back.out(1.8)',
     estados: [{ scale: 0, opacity: 0 }, null, null, null, null, null, { scale: 1, opacity: 1 }],
   },
   estrellas: { origen: '0% 50%', estados: [{ scaleX: 0 }, null, null, null, null, null, { scaleX: 1 }] },
 } satisfies Record<string, DefPieza>
 
-/** Máscara circular de la burbuja del teléfono: el radio crece desde la mano. */
-export const MASCARA_BURBUJA = { cx: 305, cy: 400, radios: [0, 0, 470, 470, 0, 0, 470] } as const
+/**
+ * Máscara circular de la burbuja del teléfono: crece desde la mano.
+ * Se anima con `scale` (transform) y no con el radio, para no recalcular la geometría.
+ */
+export const MASCARA_BURBUJA = { cx: 305, cy: 400, radio: 470, escalas: [0, 0, 1, 1, 0, 0, 1] } as const
+
+/** Estilo CSS estático de la máscara en un fotograma (para reduced-motion y antes de cargar GSAP). */
+export function estiloMascara(indice: number): CSSProperties {
+  return {
+    transformBox: 'view-box',
+    transformOrigin: `${MASCARA_BURBUJA.cx}px ${MASCARA_BURBUJA.cy}px`,
+    transform: `scale(${MASCARA_BURBUJA.escalas[indice] ?? 1})`,
+  }
+}
 
 export type Pieza = keyof typeof PIEZAS
 export const NOMBRES_PIEZAS = Object.keys(PIEZAS) as Pieza[]

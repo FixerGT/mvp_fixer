@@ -1,6 +1,5 @@
-'use client'
-
 import { LOGO } from '@fixer/brand'
+import { ScriptEnLinea } from './script-en-linea'
 
 /**
  * Loader de marca: la casa se dibuja y el destello coral hace "clic" (≈1.2 s en total).
@@ -43,11 +42,5 @@ setTimeout(function(){el.remove()},1250);
 }catch(e){}})();`
 
 export function LoaderMarca() {
-  return (
-    <script
-      type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}
-      suppressHydrationWarning
-      dangerouslySetInnerHTML={{ __html: script }}
-    />
-  )
+  return <ScriptEnLinea codigo={script} />
 }

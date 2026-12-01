@@ -24,7 +24,10 @@ export function ProtegerCliente({ children }: { children: ReactNode }) {
     if (!enCliente || !protegida || autorizado) return
     if (enTransicionDeSesion(pathname)) return
     if (sesionEquipo) return
-    router.replace(`/ingresar?modo=crear&siguiente=${encodeURIComponent(pathname)}`)
+    // Pedir una limpieza sin cuenta lleva a crearla; el resto de pantallas, a entrar.
+    // Las dos entradas resuelven el caso contrario (ya tenía cuenta / aún no tiene).
+    const entrada = pathname.startsWith('/solicitar') ? '/crear-cuenta' : '/ingresar'
+    router.replace(`${entrada}?siguiente=${encodeURIComponent(pathname)}`)
   }, [enCliente, protegida, autorizado, sesionEquipo, router, pathname])
 
   if (!protegida) return children

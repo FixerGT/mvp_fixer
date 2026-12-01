@@ -4,7 +4,7 @@ import { VistaIngresar } from '@/features/acceso/components/vista-ingresar'
 
 export const metadata: Metadata = {
   title: 'Ingresar',
-  description: 'Inicia sesión o crea tu cuenta de cliente en Fixer.',
+  description: 'Entra a tu cuenta de cliente de Fixer con tu teléfono.',
 }
 
 export default function PaginaIngresar() {

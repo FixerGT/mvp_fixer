@@ -2,6 +2,7 @@
 
 import type { SesionAcceso, TipoCuenta } from '@fixer/domain'
 import { useCallback, useSyncExternalStore } from 'react'
+import { CLAVE_SESION } from '../lib/claves'
 
 export type TipoSesion = TipoCuenta
 
@@ -22,7 +23,7 @@ export function sesionDesdeAcceso(s: SesionAcceso): SesionFixer {
   return { tipo: s.tipo, id: s.cuentaId, expiraEn: s.expiraEn, ...(s.token ? { token: s.token } : {}) }
 }
 
-const CLAVE = 'fixer-sesion'
+const CLAVE = CLAVE_SESION
 const EVENTO = 'fixer-sesion-cambio'
 
 /** Claves de navegador que no se borran al cerrar sesión ni al cambiar de cuenta. */

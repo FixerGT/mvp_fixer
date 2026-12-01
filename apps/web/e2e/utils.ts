@@ -73,14 +73,23 @@ export const TELEFONO_ROSA = '55550101'
  * Entra con teléfono + código. El código de prueba aparece en pantalla porque el servidor de
  * las pruebas corre con NEXT_PUBLIC_FIXER_MOCK=1.
  */
-export async function entrarConCodigo(page: Page, ruta: string, telefono: string) {
-  await page.goto(ruta)
-  await page.getByLabel('Teléfono', { exact: true }).fill(telefono)
-  await page.getByRole('button', { name: 'Recibir código' }).click()
-  const codigo = (await page.getByTestId('codigo-prueba').textContent())?.trim()
-  if (!codigo) throw new Error('Sin código de prueba en pantalla')
-  await page.getByLabel('Código de 6 dígitos').fill(codigo)
+export async function entrarConCodigo(page: Page, ruta: string | null, telefono: string) {
+  if (ruta) await page.goto(ruta)
+  await pedirYEscribirCodigo(page, telefono)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+}
+
+/**
+ * Pide el código en la pantalla de entrada que está a la vista y lo escribe.
+ * Filtra por visibles: Next guarda ocultas las pantallas anteriores (para volver con Atrás) y
+ * `getByLabel` / `getByTestId` también encuentran lo oculto.
+ */
+export async function pedirYEscribirCodigo(page: Page, telefono: string) {
+  await page.getByLabel('Teléfono', { exact: true }).filter({ visible: true }).fill(telefono)
+  await page.getByRole('button', { name: 'Recibir código' }).click()
+  const codigo = (await page.getByTestId('codigo-prueba').filter({ visible: true }).textContent())?.trim()
+  if (!codigo) throw new Error('Sin código de prueba en pantalla')
+  await page.getByLabel('Código de 6 dígitos').filter({ visible: true }).fill(codigo)
 }
 
 function sesionesDe(page: Page) {
@@ -117,7 +126,7 @@ export async function crearCliente(
   /** Pasos extra en el formulario de la casa antes de crear la cuenta (p. ej. fijar el pin). */
   antesDeCrear?: (page: Page) => Promise<void>,
 ) {
-  await entrarConCodigo(page, '/ingresar?modo=crear', datos.telefono)
+  await entrarConCodigo(page, '/crear-cuenta', datos.telefono)
   await page.getByLabel('Tu nombre').fill(datos.nombre)
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Nombre corto').waitFor({ state: 'visible', timeout: 15_000 })

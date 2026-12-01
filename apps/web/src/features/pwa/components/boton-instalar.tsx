@@ -1,18 +1,42 @@
 'use client'
 
-import { useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { INSTALAR } from '../content/textos'
 import { useInstalar } from '../hooks/use-instalar'
 
 /** No empieza con `fixer-`: así no se borra al cerrar sesión (es del teléfono, no de la cuenta). */
 const CLAVE_OCULTO = 'fx-instalar-oculto'
+const EVENTO_OCULTO = 'fx-instalar-oculto'
+
+/** Escondido en esta visita aunque no haya almacenamiento. */
+let ocultoEnMemoria = false
 
 function leerOculto(): boolean {
+  if (ocultoEnMemoria) return true
   try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(CLAVE_OCULTO) === '1'
+    return window.localStorage.getItem(CLAVE_OCULTO) === '1'
   } catch {
     return false
   }
+}
+
+function suscribirOculto(aviso: () => void) {
+  window.addEventListener(EVENTO_OCULTO, aviso)
+  window.addEventListener('storage', aviso)
+  return () => {
+    window.removeEventListener(EVENTO_OCULTO, aviso)
+    window.removeEventListener('storage', aviso)
+  }
+}
+
+function ocultar() {
+  ocultoEnMemoria = true
+  try {
+    window.localStorage.setItem(CLAVE_OCULTO, '1')
+  } catch {
+    /* sin almacenamiento: se oculta solo en esta visita */
+  }
+  window.dispatchEvent(new Event(EVENTO_OCULTO))
 }
 
 /**
@@ -21,17 +45,9 @@ function leerOculto(): boolean {
  */
 export function BotonInstalar({ className = '' }: { className?: string }) {
   const { disponible, instalar } = useInstalar()
-  const [oculto, setOculto] = useState(leerOculto)
+  // Se lee del navegador sin tocar el primer render: en el servidor y al hidratar, «no oculto».
+  const oculto = useSyncExternalStore(suscribirOculto, leerOculto, () => false)
   if (!disponible || oculto) return null
-
-  function ocultar() {
-    setOculto(true)
-    try {
-      window.localStorage.setItem(CLAVE_OCULTO, '1')
-    } catch {
-      /* sin almacenamiento: se oculta solo en esta visita */
-    }
-  }
 
   return (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 font-ui ${className}`}>

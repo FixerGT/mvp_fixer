@@ -13,6 +13,28 @@ export const ENTRADAS: Record<TipoCuenta | 'cliente-nuevo', TextosEntrada> = {
   equipo: { titulo: 'Entrar al panel', texto: 'Solo para quien trabaja en Fixer.' },
 }
 
+/** `/ingresar` verificó el teléfono, pero no hay cuenta: se ofrece crearla sin otro código. */
+export const SIN_CUENTA = {
+  titulo: 'Aún no tienes cuenta con este número',
+  texto: 'Puedes crearla ahora mismo. Ya verificamos tu teléfono: no hace falta otro código.',
+  crear: 'Crear mi cuenta',
+  otroNumero: 'Usar otro número',
+} as const
+
+/** `/crear-cuenta` con un teléfono que ya tenía cuenta: entra y se lo decimos al llegar. */
+export const YA_TENIAS_CUENTA = {
+  aMiHogar: 'Ya tenías cuenta: te llevamos a Mi hogar.',
+  aOtraPantalla: 'Ya tenías cuenta con este número: seguimos donde ibas.',
+} as const
+
+/** Entrada de cliente con la sesión ya abierta (p. ej. al volver con Atrás). */
+export const SESION_ABIERTA = {
+  titulo: 'Ya entraste con tu cuenta',
+  texto: 'Sigue en Mi hogar. Si quieres usar otro número, primero cierra la sesión.',
+  ir: 'Ir a Mi hogar',
+  salir: 'Cerrar sesión',
+} as const
+
 export const CODIGO = {
   telefono: 'Teléfono',
   telefonoAyuda: '8 dígitos.',

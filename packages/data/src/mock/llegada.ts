@@ -1,13 +1,11 @@
 import {
   codigosLlegadaPara,
   hogarVerificado,
-  verificacionTrasEditar,
   verificarHogar,
   verificarHogarSchema,
   type Actor,
   type CodigosLlegada,
   type EventoNuevo,
-  type Hogar,
   type VerificacionHogar,
   type VerificarHogarInput,
 } from '@fixer/domain'
@@ -79,14 +77,5 @@ export function verificarHogarEn(
   }
 }
 
-/**
- * Al guardar una casa, la verificación no viene del formulario (el esquema la descarta):
- * se conserva la anterior solo si el lugar no cambió.
- */
-export function conVerificacionAlGuardar(previo: Hogar | null, nuevo: Hogar): Hogar {
-  const { verificacion: _, ...sinVerificacion } = nuevo
-  const v = verificacionTrasEditar(previo, nuevo)
-  if (v) return { ...sinVerificacion, verificacion: v }
-  // Sin campo si nunca lo tuvo: así guardar sin cambios no deja un evento vacío en la bitácora.
-  return previo?.verificacion !== undefined ? { ...sinVerificacion, verificacion: null } : sinVerificacion
-}
+/** Se movió al dominio; se reexporta para no romper importaciones existentes. */
+export { conVerificacionAlGuardar } from '@fixer/domain'

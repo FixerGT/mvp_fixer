@@ -7,12 +7,12 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     files: ['scripts/**/*.mjs'],
-    languageOptions: { globals: { console: 'readonly', process: 'readonly' } },
+    languageOptions: { globals: { console: 'readonly', process: 'readonly', URL: 'readonly' } },
   },
   {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
-      // Nada de console.log suelto: el registro pasa por `registro.ts` (sin datos personales).
+      // Nada de console.log suelto: cada petición deja una sola línea en `deps.registro` (sin datos personales).
       'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
     },
   },

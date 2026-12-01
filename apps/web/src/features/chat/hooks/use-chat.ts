@@ -3,7 +3,7 @@
 import type { Conversacion, FixerRepository, ResultadoRepo } from '@fixer/data'
 import type { Actor, NoLeidosChat } from '@fixer/domain'
 import { useEffect, useRef, useState } from 'react'
-import { repositorio } from '@/shared/lib/repositorio'
+import { avisarFallo, repositorio } from '@/shared/lib/repositorio'
 
 /** Cada cuánto se vuelve a leer aunque no haya cambios (el chat se cierra por hora). */
 const REVISAR_CADA_MS = 60_000
@@ -31,9 +31,12 @@ function useDatosVivos<T>(clave: string | null, consulta: (r: FixerRepository) =
   useEffect(() => {
     if (!clave) return
     let vivo = true
-    ref.current(repositorio()).then((datos) => {
-      if (vivo) setEstado({ clave, datos })
-    })
+    ref.current(repositorio()).then(
+      (datos) => {
+        if (vivo) setEstado({ clave, datos })
+      },
+      (e: unknown) => avisarFallo(clave, e),
+    )
     return () => {
       vivo = false
     }

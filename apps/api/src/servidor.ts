@@ -1,15 +1,16 @@
 import { serve } from '@hono/node-server'
 import { prepararApi } from './arranque'
-import { leerConfig } from './config'
+import { cargarArchivoEnv, leerConfig } from './config'
 
 /**
  * Servicio Node (desarrollo local o VPS). Para funciones de Vercel se exporta la misma app
  * (`crearApp`) con el adaptador de Hono: no cambia el código de las rutas.
  */
 async function main() {
+  cargarArchivoEnv()
   const config = leerConfig()
   const { app, deps } = await prepararApi(config)
-  const servidor = serve({ fetch: app.fetch, port: config.puerto, hostname: process.env.FIXER_API_HOST ?? '127.0.0.1' }, (info) => {
+  const servidor = serve({ fetch: app.fetch, port: config.puerto, hostname: config.host }, (info) => {
     console.info(
       `[api] Fixer escuchando en http://${info.address}:${info.port} · base ${deps.conexion.tipo} · entorno ${config.entorno}` +
         (config.codigoEnPantalla ? ' · código en pantalla para teléfonos de prueba' : ''),

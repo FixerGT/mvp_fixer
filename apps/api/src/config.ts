@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { z } from 'zod'
 
 /**
@@ -16,6 +17,8 @@ const ORIGENES_DESARROLLO = ['http://localhost:3000', 'http://127.0.0.1:3000']
 export interface ConfigApi {
   entorno: Entorno
   puerto: number
+  /** Dónde escucha el servicio Node. 127.0.0.1 en local; 0.0.0.0 detrás de un proxy en un VPS. */
+  host: string
   /** Si viene, Postgres (Neon, Supabase o VPS). Si no, PGlite. */
   databaseUrl: string | null
   /** Carpeta de PGlite, o `memoria` para una base que se borra al cerrar. */
@@ -44,6 +47,7 @@ const bandera = (v: string | undefined, porDefecto: boolean) =>
 const esquemaEntorno = z.object({
   FIXER_ENTORNO: z.enum(ENTORNOS).default('desarrollo'),
   FIXER_API_PUERTO: z.coerce.number().int().min(1).max(65535).default(3510),
+  FIXER_API_HOST: z.string().default('127.0.0.1'),
   DATABASE_URL: z.string().optional(),
   FIXER_PGLITE_DIR: z.string().optional(),
   FIXER_PEPPER: z.string().optional(),
@@ -53,6 +57,11 @@ const esquemaEntorno = z.object({
   FIXER_MIGRAR_AL_ARRANCAR: z.string().optional(),
   FIXER_SEMILLA_AL_ARRANCAR: z.string().optional(),
 })
+
+/** Carga `apps/api/.env` si existe (sin pisar lo que ya viene del entorno). */
+export function cargarArchivoEnv(ruta = '.env') {
+  if (existsSync(ruta)) process.loadEnvFile(ruta)
+}
 
 export function leerConfig(env: Record<string, string | undefined> = process.env): ConfigApi {
   const p = esquemaEntorno.safeParse(env)
@@ -78,6 +87,7 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
   return {
     entorno,
     puerto: e.FIXER_API_PUERTO,
+    host: e.FIXER_API_HOST,
     databaseUrl: e.DATABASE_URL?.trim() || null,
     pgliteDir: e.FIXER_PGLITE_DIR?.trim() || '.pglite',
     pepper,
@@ -100,6 +110,7 @@ export function configDePrueba(cambios: Partial<ConfigApi> = {}): ConfigApi {
   return {
     entorno: 'desarrollo',
     puerto: 0,
+    host: '127.0.0.1',
     databaseUrl: null,
     pgliteDir: 'memoria',
     pepper: 'pepper-de-prueba-0123456789-0123456789',

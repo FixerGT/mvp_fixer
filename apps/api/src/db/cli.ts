@@ -1,4 +1,4 @@
-import { leerConfig } from '../config'
+import { cargarArchivoEnv, leerConfig } from '../config'
 import { conectar } from './conexion'
 import { sembrar } from './semilla'
 
@@ -8,6 +8,7 @@ import { sembrar } from './semilla'
  */
 async function main() {
   const orden = process.argv[2]
+  cargarArchivoEnv()
   const config = leerConfig()
   const conexion = conectar(config)
   try {

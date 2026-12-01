@@ -52,7 +52,7 @@ export function EditorHogarExistente() {
   const enCliente = useEnCliente()
   const sesion = useSesion()
   const clienteId = sesion?.tipo === 'cliente' ? sesion.id : null
-  const hogar = useConsulta(`hogar:${id}`, (r) =>
+  const hogar = useConsulta(`hogar:${id}:${clienteId}`, (r) =>
     (clienteId ? r.listarHogares(clienteId) : Promise.resolve([])).then((lista) =>
       lista.find((h) => h.id === id) ?? null,
     ),
@@ -126,7 +126,10 @@ function FormularioGuardar({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 md:px-8 md:py-12">
-      <Link href="/mi-hogar" className="text-[14px] font-semibold text-anil underline underline-offset-4">
+      <Link
+        href="/mi-hogar"
+        className="inline-flex min-h-11 items-center text-[14px] font-semibold text-anil underline underline-offset-4"
+      >
         Volver a Mi hogar
       </Link>
       <h1 className="mt-4 font-head text-[28px] font-bold text-ink md:text-[32px]">{titulo}</h1>

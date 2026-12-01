@@ -21,7 +21,7 @@ export function SeguimientoSesion() {
 function Contenido({ id }: { id: string }) {
   const sesion = useSesion()
   const clienteId = sesion?.tipo === 'cliente' ? sesion.id : ''
-  const solicitud = useConsulta(`solicitud-cliente:${id}`, async (r) => {
+  const solicitud = useConsulta(`solicitud-cliente:${id}:${clienteId}`, async (r) => {
     const s = await r.obtenerSolicitud(id)
     if (!s || s.clienteId !== clienteId) return null
     return s

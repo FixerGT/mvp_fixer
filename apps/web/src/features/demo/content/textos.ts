@@ -1,0 +1,57 @@
+export const TEXTOS_DEMO = {
+  titulo: 'Así funciona Fixer',
+  descripcion: 'El servicio de punta a punta, visto por el cliente, nuestro equipo y el personal.',
+  irAlInicio: 'Fixer, ir al inicio',
+  cargando: 'Preparando el recorrido…',
+  sinModoPrueba: {
+    titulo: 'El recorrido necesita el modo de prueba',
+    texto:
+      'Aquí se entra con las cuentas de prueba, y eso solo se puede cuando el código de acceso aparece en pantalla. Abajo están todas las pantallas para entrar a mano.',
+  },
+  entrar: {
+    titulo: 'Entrar como…',
+    texto: 'Un clic y estás dentro con su cuenta. El código se pide y se verifica como siempre.',
+    boton: (nombre: string) => `Entrar como ${nombre}`,
+    entrando: 'Entrando…',
+  },
+  recorrido: {
+    titulo: 'El servicio de punta a punta',
+    escena: (n: number, total: number) => `Escena ${n} de ${total}`,
+    quien: (nombre: string, papel: string) => `${nombre} · ${papel}`,
+    anterior: 'Anterior',
+    siguiente: 'Siguiente escena',
+    alFinal: 'Volver a la primera escena',
+    hacerlo: 'Hacerlo por mí',
+    haciendo: 'Un momento…',
+    abrirAqui: 'Abrir en esta pestaña',
+    recargar: 'Volver a cargar la pantalla',
+    teclado: 'También puedes usar las flechas ← y → del teclado.',
+    escenas: 'Escenas del recorrido',
+    pantalla: (nombre: string) => `Lo que ve ${nombre}`,
+    preparando: 'Abriendo la pantalla…',
+  },
+  pantallas: {
+    titulo: 'Todas las pantallas',
+    texto: 'Las que tienen nombre se abren con esa cuenta de prueba.',
+    como: (nombre: string) => `como ${nombre}`,
+  },
+  preguntas: {
+    abrir: 'Preguntas para Edgar',
+    abrirCorto: 'Preguntas',
+    titulo: 'Preguntas para Edgar',
+    intro: 'Reglas del negocio que decide Edgar. Todas se pueden cambiar sin rehacer pantallas.',
+    hoy: 'Hoy',
+    resuelto: 'Ya resuelto',
+    cerrar: 'Cerrar',
+  },
+  reinicio: {
+    abrir: 'Empezar de nuevo',
+    titulo: '¿Empezar de nuevo?',
+    descripcion:
+      'Se borran los datos de prueba de este navegador: cuentas de clientes, solicitudes y bitácora. El equipo y el personal de prueba se quedan.',
+    confirmar: 'Borrar y empezar',
+    cancelar: 'Cancelar',
+    hecho: 'Listo: datos de prueba nuevos. Estás en la escena 1.',
+  },
+  falloAtajo: 'No se pudo hacer este paso. Inténtalo otra vez.',
+} as const

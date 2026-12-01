@@ -1,10 +1,13 @@
 import {
   diferencias,
   esTelefonoGT,
+  MUNICIPIO_IDS,
+  OFICIOS,
   normalizarTelefono,
   type Actor,
   type EntidadBitacora,
   type EventoBitacora,
+  type OficioId,
   type Proveedor,
   type ServicioCatalogo,
   type UsuarioInterno,
@@ -24,7 +27,7 @@ import { eventoDeFila, proveedorDeFila, usuarioDeFila } from './mapeo'
 // Validación de entrada de lo que solo cambia un admin. Las reglas de negocio no viven aquí.
 const servicioSchema = z.object({
   id: z.string().min(1).max(64),
-  oficio: z.enum(['limpieza', 'plomeria', 'electricidad', 'albanileria']),
+  oficio: z.enum(OFICIOS.map((o) => o.id) as [OficioId, ...OficioId[]]),
   nombre: z.string().trim().min(1).max(80),
   descripcion: z.string().trim().max(300),
   tipo: z.enum(['base', 'extra']),
@@ -37,7 +40,7 @@ const proveedorSchema = z.object({
   id: z.string().min(1).max(64),
   nombre: z.string().trim().min(2).max(80),
   telefono: z.string(),
-  municipios: z.array(z.string().min(1).max(64)).max(30),
+  municipios: z.array(z.enum(MUNICIPIO_IDS)).max(30),
   activo: z.boolean(),
   foto: z.string().max(200_000).nullable(),
   identidadVerificadaEn: z.string().nullable(),
@@ -125,7 +128,7 @@ export async function guardarProveedor(deps: Dependencias, actor: Actor, entrada
   if (!p.success) return datosInvalidos(p.error)
   const tel = telefonoValido(p.data.telefono)
   if (!tel.ok) return falla('DATOS_INVALIDOS', tel.mensaje, { telefono: tel.mensaje })
-  const valor = { ...p.data, telefono: tel.telefono } as Proveedor
+  const valor: Proveedor = { ...p.data, telefono: tel.telefono }
   return deps.conexion.db.transaction(async (tx) => {
     const [f] = await tx.select().from(proveedores).where(eq(proveedores.id, valor.id)).for('update')
     const [otro] = await tx.select({ id: proveedores.id }).from(proveedores).where(eq(proveedores.telefono, valor.telefono))

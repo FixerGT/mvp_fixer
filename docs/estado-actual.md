@@ -7,6 +7,27 @@ Fase 1 cerrada: los e2e están en verde en Chromium 1440 y Pixel 7 390, incluido
 
 ---
 
+## Fase 3A — Backend real (30 nov, rama `feat/backend`)
+
+API propia en `apps/api` (Hono + Drizzle + Zod) sobre Postgres; en local y en pruebas, PGlite. La web elige `mock` (por defecto) o `http` con `NEXT_PUBLIC_FIXER_DATOS`. Cómo correrlo: README, «Backend local».
+
+**Tablas:** `servicios`, `usuarios`, `proveedores`, `clientes`, `hogares` + `hogares_privado` (dirección, referencias, acceso, pin y personas de confianza, aparte), `solicitudes` (columnas para buscar y decidir permisos + la solicitud completa del dominio en `jsonb`), `idempotencia`, `bitacora` (solo agregar: trigger contra UPDATE, DELETE y TRUNCATE), `codigos_acceso` (solo HMAC), `sesiones` (solo hash del token), `permisos_alta` (solo hash). Secuencia `solicitud_codigo_seq` para `FX-0001`. Migraciones en `apps/api/drizzle/`.
+
+**En el servidor (mismas reglas de `@fixer/domain`):** acceso completo (pedir y verificar código, alta de cliente, cerrar sesión, sesión actual), clientes y casas (`vistaHogar` por actor y momento; el equipo deja `vio_direccion`), catálogo de servicios, personal y equipo (cambios solo de admin, con bitácora), crear y consultar solicitudes (cliente, personal asignado y equipo), acciones con `aplicar()` + evento en una sola transacción, códigos de llegada solo al cliente dueño, verificación de la casa y bitácora. Vencimiento de la ventana de 24 h al leer (como el mock). El actor sale de la cookie; el que llega en los argumentos se ignora. Nuevas reglas del dominio: `participaEnSolicitud` (dueño, asignada o equipo) y `vistaSeguimientoPorEnlace` (el enlace `/s/[token]` no lleva ubicaciones ni fotos).
+
+**`NO_IMPLEMENTADO` en `HttpRepository` (fase 3B):**
+
+| Métodos | Plan 3B |
+| --- | --- |
+| `crearPostulacion`, `listarPostulaciones`, `obtenerPostulacion`, `moverPostulacion`, `agregarNotaPostulacion` | Tabla `postulaciones` + CV en almacenamiento S3 compatible con enlaces que vencen; aprobar crea el proveedor en la misma transacción. |
+| `listarMensajes`, `enviarMensaje`, `marcarLeidos`, `noLeidos` | Tabla `mensajes` con las reglas de `chat/reglas.ts` (quién, cuándo, ocultar contactos, límite por minuto) y SSE para recibirlos al momento. |
+| `actualizarPosicion`, `posicionEnCamino` | Tabla de última posición por solicitud (sin historial, se borra al llegar) y SSE. |
+| `crearClientePorEquipo`, `crearSolicitudPorEquipo`, `completarCuentaCliente` | Panel que pide por teléfono, con las funciones de `cliente/cuenta.ts` y `solicitud/por-telefono.ts`. |
+
+También para 3B: fotos del servicio y comprobantes en almacenamiento S3 compatible con enlaces que vencen (hoy la miniatura viaja en la solicitud, como en el mock), envío real del código por WhatsApp o SMS (interfaz `EnviadorCodigos` lista; hoy solo consola de desarrollo), límite por IP en el acceso, entrada para funciones de Vercel, y que el mock también use `vistaSeguimientoPorEnlace`. En modo `http` las pantallas que leen algo pendiente se quedan cargando y dejan un aviso en la consola.
+
+---
+
 ## Decisiones de Opus (mandan)
 
 Fuente: `docs/evaluacion-flujos-opus.md`. Plan: `docs/plan-flujos-reales.md`.

@@ -1,0 +1,6 @@
+# Base local de desarrollo (PGlite). Puede tener datos de prueba: no se sube.
+.pglite/
+dist/
+.env
+.env.*
+!.env.example

@@ -1,0 +1,41 @@
+{
+  "name": "@fixer/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/servidor.ts",
+    "start": "node dist/servidor.js",
+    "build": "node scripts/construir.mjs",
+    "lint": "eslint",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "db:generar": "drizzle-kit generate",
+    "db:migrar": "tsx src/db/cli.ts migrar",
+    "db:semilla": "tsx src/db/cli.ts semilla"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.16",
+    "@fixer/data": "workspace:*",
+    "@fixer/domain": "workspace:*",
+    "@hono/node-server": "1.19.19",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.18",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@fixer/config": "workspace:*",
+    "@types/node": "22.19.21",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.5",
+    "tsx": "4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "8.72.2",
+    "vitest": "5.1.2"
+  }
+}

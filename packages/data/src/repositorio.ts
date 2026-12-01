@@ -44,6 +44,12 @@ export type ErrorRepo =
   | ErrorChat
   | { codigo: 'DATOS_INVALIDOS'; mensaje: string; campos: Record<string, string> }
   | { codigo: 'NO_ENCONTRADA'; mensaje: string }
+  /** Solo `HttpRepository`: no hay sesión o venció. Hay que volver a entrar con el código. */
+  | { codigo: 'SIN_SESION'; mensaje: string }
+  /** Solo `HttpRepository`: el servidor todavía no tiene este método (ver docs/estado-actual.md). */
+  | { codigo: 'NO_IMPLEMENTADO'; mensaje: string }
+  /** Solo `HttpRepository`: falló la red o el servidor. Se puede reintentar. */
+  | { codigo: 'ERROR_SERVIDOR'; mensaje: string }
 
 export type ResultadoRepo<T> = { ok: true; valor: T } | { ok: false; error: ErrorRepo }
 
@@ -110,7 +116,9 @@ export interface MensajeEnviado {
 /**
  * Contrato único de acceso a datos. Lo implementan:
  *  - `MockRepository` (demo, en el navegador)
- *  - `HttpRepository` (fase 2, contra la API)
+ *  - `HttpRepository` (fase 3, contra `apps/api`). El servidor ignora el `actor` que llega en los
+ *    argumentos: lo saca de la sesión (cookie httpOnly). Las mismas pruebas de contrato
+ *    (`src/contrato`) corren contra los dos.
  */
 export interface FixerRepository {
   crearSolicitud(input: NuevaSolicitudInput, actor: Actor): Promise<ResultadoRepo<Solicitud>>

@@ -61,6 +61,33 @@ No hay clientes de ejemplo: en `/ingresar` usa cualquier teléfono de 8 dígitos
 
 Las pruebas de navegador usan un estilo sin mosaicos (`public/mapa/estilo-sin-mosaicos.json`): no dependen de la red.
 
+## Backend local
+
+`apps/api`: API propia con Hono + Drizzle + Zod sobre Postgres. En local usa **PGlite** (Postgres embebido, sin instalar nada) en `apps/api/.pglite` (no se sube). La web sigue en modo `mock` mientras no le digas otra cosa.
+
+```bash
+cp apps/api/.env.example apps/api/.env      # opcional: sin .env arranca en desarrollo con PGlite
+pnpm dev:api                                # API en http://127.0.0.1:3510 (migra y siembra al arrancar)
+pnpm --filter @fixer/api db:migrar          # solo migraciones
+pnpm --filter @fixer/api db:semilla         # migraciones + semilla (catálogo, equipo y personal de prueba)
+pnpm --filter @fixer/api db:generar         # nueva migración después de cambiar src/db/esquema.ts
+```
+
+**Web contra la API** (en `apps/web/.env.local`; el mismo host en las dos URLs, porque la cookie de sesión es `SameSite=Lax`):
+
+```bash
+NEXT_PUBLIC_FIXER_DATOS=http
+NEXT_PUBLIC_FIXER_API_URL=http://localhost:3510
+NEXT_PUBLIC_FIXER_MOCK=1          # para ver el código en pantalla (si la API lo manda)
+```
+
+y en `apps/api/.env`: `FIXER_CODIGO_EN_PANTALLA=1` con `FIXER_TELEFONOS_PRUEBA=5555*`. Después, `pnpm dev:http` levanta web y API. En desarrollo la API también imprime el código en su consola (solo los 2 últimos dígitos del teléfono).
+
+- **Variables:** todas en `apps/api/.env.example` (entorno, puerto, `DATABASE_URL`, `FIXER_PEPPER`, orígenes, código en pantalla, migrar y sembrar al arrancar).
+- **Seguridad del acceso:** el código se guarda como HMAC con `FIXER_PEPPER`; la sesión es un token aleatorio en una cookie httpOnly (Secure y `__Host-` fuera de desarrollo) y en la base solo su hash. Los límites (6 dígitos, 10 min, 5 intentos, 3 códigos por hora, 30 días) son los de `@fixer/domain` y se aplican en el servidor. La bitácora no se puede editar ni borrar: lo impide un trigger en la base.
+- **Pruebas:** `pnpm --filter @fixer/api test` corre las pruebas de la API y las de contrato (el mismo escenario contra `MockRepository` y contra `HttpRepository`), con PGlite en memoria.
+- **Salida a la nube, sin reescribir:** crea la base en Neon o Supabase (como Postgres plano) o en un VPS, pon `DATABASE_URL`, `FIXER_ENTORNO=piloto|produccion`, `FIXER_PEPPER` y `FIXER_ORIGENES`, corre `db:migrar` y despliega: `pnpm --filter @fixer/api build && node apps/api/dist/servidor.js` en un VPS (detrás de un proxy con HTTPS). Para funciones de Vercel se monta la misma app de Hono (`crearApp`) con su adaptador: falta ese archivo de entrada y probarlo, no las rutas. Lo que falta del servidor y el plan: `docs/estado-actual.md`.
+
 ## Checks
 
 ```bash

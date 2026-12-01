@@ -63,6 +63,18 @@ export function verificacionTrasEditar(
   return mismoLugar(previo, nuevo, umbralPinM) ? previo.verificacion : null
 }
 
+/**
+ * Al guardar una casa, la verificación no viene del formulario (el esquema la descarta):
+ * se conserva la anterior solo si el lugar no cambió.
+ */
+export function conVerificacionAlGuardar(previo: Hogar | null, nuevo: Hogar): Hogar {
+  const { verificacion: _, ...sinVerificacion } = nuevo
+  const v = verificacionTrasEditar(previo, nuevo)
+  if (v) return { ...sinVerificacion, verificacion: v }
+  // Sin campo si nunca lo tuvo: así guardar sin cambios no deja un evento vacío en la bitácora.
+  return previo?.verificacion !== undefined ? { ...sinVerificacion, verificacion: null } : sinVerificacion
+}
+
 type Fallo = Extract<Resultado<never>, { ok: false }>
 const fallo = (codigo: 'SIN_PERMISO' | 'ESTADO_INVALIDO', mensaje: string): Fallo => ({
   ok: false,

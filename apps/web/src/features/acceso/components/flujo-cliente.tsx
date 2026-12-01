@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useEnCliente } from '@/shared/lib/en-cliente'
+import { RUTAS } from '@/shared/lib/rutas'
 import { Alerta } from '@/shared/ui/alerta'
 import { Boton, claseBoton } from '@/shared/ui/boton'
 import { ENTRADAS, SESION_ABIERTA, SIN_CUENTA, YA_TENIAS_CUENTA } from '../content/textos'
@@ -52,9 +53,9 @@ function ConSesion({ modo }: { modo: ModoEntrada }) {
   const pedido = params.get('siguiente')
   const destinos = {
     // Con cuenta: a donde iba o a Mi hogar.
-    sesion: rutaSiguientePara('cliente', pedido, '/mi-hogar'),
+    sesion: rutaSiguientePara('cliente', pedido, RUTAS.miHogar),
     // Cuenta nueva: a donde iba o a pedir su primera limpieza.
-    alta: rutaSiguientePara('cliente', pedido, '/solicitar'),
+    alta: rutaSiguientePara('cliente', pedido, RUTAS.solicitar),
   }
 
   return (
@@ -73,7 +74,7 @@ function ConSesion({ modo }: { modo: ModoEntrada }) {
 
       <p className="mt-10 text-center text-[14px] text-mut">
         ¿Quieres trabajar con Fixer?{' '}
-        <Link href="/trabaja" className="font-bold text-anil underline underline-offset-4">
+        <Link href={RUTAS.trabaja} className="font-bold text-anil underline underline-offset-4">
           Postúlate
         </Link>
       </p>
@@ -109,7 +110,7 @@ function Pasos({
   function yaTeniaCuenta(sesion: SesionAcceso) {
     alEntrar()
     guardarSesion(sesionDesdeAcceso(sesion))
-    dejarAvisoEntrada(destinos.sesion === '/mi-hogar' ? YA_TENIAS_CUENTA.aMiHogar : YA_TENIAS_CUENTA.aOtraPantalla)
+    dejarAvisoEntrada(destinos.sesion === RUTAS.miHogar ? YA_TENIAS_CUENTA.aMiHogar : YA_TENIAS_CUENTA.aOtraPantalla)
     router.replace(destinos.sesion)
   }
 
@@ -179,7 +180,7 @@ function SesionAbierta() {
       <h1 className={claseTitulo}>{SESION_ABIERTA.titulo}</h1>
       <p className="mt-2 text-[17px] text-mut">{SESION_ABIERTA.texto}</p>
       <div className="mt-7 grid gap-3">
-        <Link href="/mi-hogar" className={claseBoton('principal', 'w-full')}>
+        <Link href={RUTAS.miHogar} className={claseBoton('principal', 'w-full')}>
           {SESION_ABIERTA.ir}
         </Link>
         <Boton variante="fantasma" onClick={() => void salir()} className="w-full">

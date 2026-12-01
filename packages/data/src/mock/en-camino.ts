@@ -69,15 +69,8 @@ export function posicionEnCaminoEn(
   return vistaEnCamino(s, posicion, lector, ahora, config.enCamino, casa)
 }
 
-/**
- * La bitácora de la casa no guarda el pin: solo si está fijado. Así un cambio de pin queda
- * registrado sin dejar las coordenadas para siempre en un registro que no se borra.
- */
-export function sinPinParaBitacora(r: Record<string, unknown> | null): Record<string, unknown> | null {
-  if (!r || typeof r.privado !== 'object' || r.privado === null) return r
-  const { coordenadas, ...privado } = r.privado as Record<string, unknown>
-  return { ...r, privado: { ...privado, pin: coordenadas ? 'fijado' : 'sin pin' } }
-}
+/** Se movió al dominio; se reexporta para no romper importaciones existentes. */
+export { sinPinParaBitacora } from '@fixer/domain'
 
 /** Borra las ubicaciones de quien ya no va en camino. Sin historial: no queda nada. */
 export function sinPosicionesTerminadas(e: EstadoDemo): EstadoDemo {

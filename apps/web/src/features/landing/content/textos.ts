@@ -4,19 +4,20 @@
  * No se dicen "app", "plataforma", "programa", "sistema" ni "CRM".
  */
 import { FIXO_CONFIG, MUNICIPIOS, OFICIOS, REGLAS_ACCESO, TURNOS } from '@fixer/domain'
+import { RUTAS } from '@/shared/lib/rutas'
 
 /** Lo que eligió la persona en el selector de la portada. */
 export type Rol = 'cliente' | 'oficio'
 
 export const ENLACES = {
-  solicitar: '/solicitar',
-  ingresar: '/ingresar',
-  crearCuenta: '/crear-cuenta',
-  trabaja: '/trabaja',
-  proveedorEntrar: '/proveedor/entrar',
-  miHogar: '/mi-hogar',
-  panel: '/panel',
-  proveedor: '/proveedor',
+  solicitar: RUTAS.solicitar,
+  ingresar: RUTAS.ingresar,
+  crearCuenta: RUTAS.crearCuenta,
+  trabaja: RUTAS.trabaja,
+  proveedorEntrar: RUTAS.entrarPersonal,
+  miHogar: RUTAS.miHogar,
+  panel: RUTAS.panel,
+  proveedor: RUTAS.personal,
   terminos: '/terminos',
   privacidad: '/privacidad',
   whatsapp: `https://wa.me/502${FIXO_CONFIG.whatsapp.numeroAtencion}`,

@@ -73,3 +73,12 @@ export function vistaHogar(
 export function requiereBitacoraDireccion(lector: Lector): boolean {
   return lector.tipo === 'agente' || lector.tipo === 'admin'
 }
+/**
+ * La bitácora no guarda el pin de la casa: solo si está fijado o no.
+ * Se aplica a `antes` y `despues` al registrar cambios de una casa.
+ */
+export function sinPinParaBitacora(r: Record<string, unknown> | null): Record<string, unknown> | null {
+  if (!r || typeof r.privado !== 'object' || r.privado === null) return r
+  const { coordenadas, ...privado } = r.privado as Record<string, unknown>
+  return { ...r, privado: { ...privado, pin: coordenadas ? 'fijado' : 'sin pin' } }
+}

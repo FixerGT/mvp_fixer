@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
+import { EnlaceDemo } from '@/features/demo/components/enlace-demo'
 import { ENTRADAS } from '../content/textos'
 import { rutaSiguientePara } from '../lib/siguiente'
 import { EntrarConCodigo } from './entrar-con-codigo'
@@ -23,6 +24,7 @@ function Contenido() {
   return (
     <main className="mx-auto w-full max-w-lg px-4 pt-8 pb-16 font-ui md:pt-12">
       <EntrarConCodigo key={bfcacheId} tipo="equipo" textos={ENTRADAS.equipo} siguiente={siguiente} />
+      <EnlaceDemo className="mt-10" />
     </main>
   )
 }

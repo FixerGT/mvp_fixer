@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { EnlaceDemo } from '@/features/demo/components/enlace-demo'
 import { Logo } from '@/shared/ui/logo'
 import { ENLACES, PIE } from '../content/textos'
 
@@ -10,7 +11,7 @@ function IconoWhatsApp() {
   )
 }
 
-/** Pie de página: WhatsApp de atención, Mi hogar, trabajar con Fixer, términos y privacidad. */
+/** Pie de página: WhatsApp de atención, Mi hogar, trabajar con Fixer, términos y privacidad (y /demo en modo de prueba). */
 export function Pie() {
   return (
     <footer className="bg-bg pt-16 pb-28 md:pt-20 md:pb-16">
@@ -54,6 +55,8 @@ export function Pie() {
           </li>
         </ul>
       </div>
+      {/* Solo en modo de prueba: lleva al recorrido de /demo. */}
+      <EnlaceDemo className="mt-8 px-4" />
     </footer>
   )
 }

@@ -11,7 +11,7 @@ export function MarcoIngresar({ children }: { children: React.ReactNode }) {
         </Link>
         <Link
           href="/"
-          className="rounded text-sm font-bold text-anil underline underline-offset-4"
+          className="inline-flex min-h-11 items-center rounded text-sm font-bold text-anil underline underline-offset-4"
         >
           Volver al inicio
         </Link>

@@ -291,7 +291,7 @@ function NavegacionInferior({
 function InsigniaContador({ n }: { n: number }) {
   if (n <= 0) return null
   return (
-    <span className="ml-auto rounded-full bg-coral px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+    <span className="ml-auto rounded-full bg-coral-d px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
       {n > 99 ? '99+' : n}
     </span>
   )
@@ -324,7 +324,7 @@ function ItemInferior({
         <span className="relative">
           <Icono width={20} height={20} />
           {insignia > 0 && (
-            <span className="absolute -top-1 -right-2 flex min-w-[16px] items-center justify-center rounded-full bg-coral px-0.5 text-[9px] font-bold text-white">
+            <span className="absolute -top-1 -right-2 flex min-w-[16px] items-center justify-center rounded-full bg-coral-d px-0.5 text-[9px] font-bold text-white">
               {insignia > 9 ? '9+' : insignia}
             </span>
           )}

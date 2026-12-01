@@ -48,7 +48,7 @@ const ETIQUETA_ROL: Record<Actor['tipo'], string> = {
   agente: 'Agente',
   cliente: 'Cliente',
   proveedor: 'Proveedor',
-  sistema: 'Sistema',
+  sistema: 'Automático',
 }
 
 export const ETIQUETA_RESULTADO_LLAMADA: Record<LlamadaCierre['resultado'], string> = {
@@ -109,9 +109,11 @@ export function etiquetaAccion(ev: Pick<EventoBitacora, 'accion' | 'entidad'>): 
   return ACCIONES[ev.accion] ?? ev.accion
 }
 
-/** "Lucía Pérez · Agente", "Gabriela López · Cliente". Sin nombre: "Cliente". */
+/** "Lucía Pérez · Agente", "Gabriela López · Cliente". Sin nombre: "Cliente". Fixer solo: "Automático". */
 export function etiquetaActor(a: Actor): string {
   const nombre = a.nombre?.trim()
+  // Lo que hace Fixer solo (vencimientos, avisos): sin nombre de persona.
+  if (a.tipo === 'sistema') return ETIQUETA_ROL.sistema
   if (a.tipo === 'cliente' && (!nombre || nombre === ETIQUETA_ROL.cliente)) return ETIQUETA_ROL.cliente
   return `${nombre} · ${ETIQUETA_ROL[a.tipo]}`
 }

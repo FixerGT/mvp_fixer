@@ -60,7 +60,7 @@ export function DocumentoLegal({ doc }: { doc: DocumentoLegal }) {
               </section>
             ))}
           </div>
-          <Link href="/" className="mt-16 inline-block font-bold text-anil underline underline-offset-4">
+          <Link href="/" className="mt-16 inline-flex min-h-11 items-center font-bold text-anil underline underline-offset-4">
             Volver al inicio
           </Link>
         </main>

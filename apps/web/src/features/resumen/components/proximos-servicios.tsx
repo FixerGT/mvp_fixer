@@ -21,7 +21,7 @@ export function ProximosServicios({
     <Seccion
       titulo="Próximos servicios"
       acciones={
-        <Link href="/panel?estado=asignada" className={claseBotonPanel('fantasma', 'h-8 px-2')}>
+        <Link href="/panel?estado=asignada" className={claseBotonPanel('fantasma', 'px-2')}>
           Ver todas<span className="sr-only"> las solicitudes asignadas</span>
         </Link>
       }

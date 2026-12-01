@@ -11,7 +11,7 @@ export function Nav() {
         aria-label="Principal"
         className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 md:h-20 md:px-8"
       >
-        <Link href="/" aria-label="Fixer, inicio" className="mr-auto shrink-0 rounded-lg text-[20px] md:text-2xl">
+        <Link href="/" aria-label="Fixer, inicio" className="mr-auto inline-flex min-h-11 shrink-0 items-center rounded-lg text-[20px] md:text-2xl">
           <Logo />
         </Link>
         <ul className="flex min-w-0 items-center text-[14px] whitespace-nowrap min-[400px]:text-[15px] md:text-base">
@@ -19,20 +19,23 @@ export function Nav() {
             <li
               key={n.href}
               className={
-                n.href === '#oficios' || n.href === '/trabaja' ? 'hidden lg:block' : undefined
+                // En teléfono y tableta solo caben dos enlaces junto a los botones.
+                n.href === '#oficios' || n.href === '/trabaja' || n.href === '#confianza'
+                  ? 'hidden lg:block'
+                  : undefined
               }
             >
               {'interno' in n && n.interno ? (
                 <Link
                   href={n.href}
-                  className="block rounded-full px-2 py-2.5 font-semibold text-ink/80 transition-colors hover:bg-anil-l hover:text-anil md:px-4"
+                  className="flex min-h-11 items-center rounded-full px-2 font-semibold text-ink/80 transition-colors hover:bg-anil-l hover:text-anil md:px-4"
                 >
                   {n.texto}
                 </Link>
               ) : (
                 <a
                   href={n.href}
-                  className="block rounded-full px-2 py-2.5 font-semibold text-ink/80 transition-colors hover:bg-anil-l hover:text-anil md:px-4"
+                  className="flex min-h-11 items-center rounded-full px-2 font-semibold text-ink/80 transition-colors hover:bg-anil-l hover:text-anil md:px-4"
                 >
                   {n.texto}
                 </a>
@@ -42,8 +45,9 @@ export function Nav() {
         </ul>
         <div className="hidden items-center gap-3 md:flex lg:ml-4">
           <EnlaceNavSesion />
-          <Ingresar estilo="secundario" className="min-h-[46px] px-5" />
-          <CrearCuenta estilo="principal" className="min-h-[46px] px-6" />
+          {/* El botón principal de la pantalla es el de la portada: aquí van en segundo plano. */}
+          <Ingresar estilo="fantasma" className="min-h-[46px] px-5" />
+          <CrearCuenta estilo="secundario" className="min-h-[46px] px-6" />
         </div>
       </nav>
     </header>

@@ -164,7 +164,7 @@ export function ConfirmarLlegada({
           type="file"
           accept="image/*"
           capture="environment"
-          className="w-full text-[15px]"
+          className="min-h-11 w-full text-[15px] file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border-2 file:border-anil file:bg-transparent file:px-4 file:font-semibold file:text-anil"
           onChange={() => setError(null)}
         />
       </label>

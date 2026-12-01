@@ -100,7 +100,7 @@ export function ListaBandeja({
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             placeholder="Código, nombre, teléfono o dirección"
-            className="h-9 w-full rounded-full border border-line bg-soft pr-3 pl-9 text-[13.5px] placeholder:text-mut focus-visible:bg-white"
+            className="h-11 w-full rounded-full border border-line bg-soft pr-3 pl-9 lg:h-9 text-[13.5px] placeholder:text-mut focus-visible:bg-white"
           />
         </div>
         <FilaConScroll role="group" aria-label="Filtrar por estado">

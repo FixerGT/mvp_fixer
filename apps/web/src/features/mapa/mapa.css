@@ -40,3 +40,14 @@
 .maplibregl-ctrl-attrib {
   font-size: 11px;
 }
+
+/* Controles de acercar, alejar y brújula: 44 px para tocarlos con el dedo. */
+.maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+
+.maplibregl-ctrl-group button:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: -3px;
+}

@@ -17,7 +17,7 @@ export function Hero() {
             </h1>
             <p className="mt-6 max-w-[34ch] text-lg leading-relaxed text-mut md:mt-8 md:text-xl">{HERO.texto}</p>
           </div>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div id="portada-acciones" className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <CrearCuenta estilo="principal" className="min-h-[52px] px-8" />
             <Ingresar estilo="secundario" className="min-h-[52px] px-6" />
           </div>
@@ -39,7 +39,7 @@ export function Hero() {
           </p>
           <a
             href="#historia"
-            className="mt-6 inline-flex items-center gap-2 rounded-full py-2 font-bold text-anil underline decoration-anil/30 decoration-2 underline-offset-[6px] transition-colors hover:decoration-anil"
+            className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full font-bold text-anil underline decoration-anil/30 decoration-2 underline-offset-[6px] transition-colors hover:decoration-anil"
           >
             Conoce a Don Neto
             <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

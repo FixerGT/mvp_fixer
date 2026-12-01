@@ -12,7 +12,7 @@ export function AsiFunciona() {
           </h2>
           <Link
             href={ENLACES.trabaja}
-            className="self-start rounded-full py-2 text-left font-bold text-anil underline decoration-anil/30 decoration-2 underline-offset-[6px] hover:decoration-anil md:self-auto"
+            className="inline-flex min-h-11 items-center self-start rounded-full text-left font-bold text-anil underline decoration-anil/30 decoration-2 underline-offset-[6px] hover:decoration-anil md:self-auto"
           >
             {ASI_FUNCIONA.enlaceOficio}
           </Link>

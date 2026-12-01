@@ -88,7 +88,8 @@ export function PasoCasa({
             errorId={`${id}-error`}
           >
             <div className="flex gap-3">
-              <CasaIsometrica
+              <div className="w-[72px] shrink-0">
+                <CasaIsometrica
                 inmueble={{
                   tipo: h.tipo,
                   habitaciones: h.habitaciones,
@@ -97,12 +98,13 @@ export function PasoCasa({
                   mascotas: h.mascotas,
                   notas: '',
                 }}
-                className="w-[72px] shrink-0"
-              />
-              <div>
+                />
+              </div>
+              <div className="min-w-0">
                 <span className="block text-[17px] font-bold text-ink">{h.alias}</span>
                 <span className="mt-0.5 block text-[14px] text-mut">
-                  {h.habitaciones} cuartos · {h.banos} baños
+                  {h.habitaciones} {h.habitaciones === 1 ? 'cuarto' : 'cuartos'} · {h.banos}{' '}
+                  {h.banos === 1 ? 'baño' : 'baños'}
                   {h.ubicacion.zona ? ` · Zona ${h.ubicacion.zona}` : ''}
                 </span>
                 <span className="mt-0.5 block text-[13px] text-mut">

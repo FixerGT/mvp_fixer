@@ -5,7 +5,7 @@ import { claseBoton } from '@/shared/ui/boton'
 import { useSesion, type TipoSesion } from '@/features/acceso/hooks/use-sesion'
 import { CTA_POR_SESION } from '../content/textos'
 
-type Estilo = 'principal' | 'secundario' | 'sol' | 'contorno-claro'
+type Estilo = 'principal' | 'secundario' | 'fantasma' | 'sol' | 'contorno-claro'
 
 const CONTORNO_CLARO =
   'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 font-bold whitespace-nowrap ' +

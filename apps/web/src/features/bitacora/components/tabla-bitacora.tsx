@@ -153,7 +153,7 @@ export function TablaBitacora() {
                     {ev.entidad === 'solicitud' ? (
                       <Link
                         href={`/panel/solicitud/${ev.entidadId}`}
-                        className="font-semibold text-anil underline-offset-2 hover:underline"
+                        className="inline-flex min-h-11 items-center font-semibold text-anil underline-offset-2 hover:underline lg:min-h-0"
                       >
                         {nombreEntidad(ev)}
                       </Link>

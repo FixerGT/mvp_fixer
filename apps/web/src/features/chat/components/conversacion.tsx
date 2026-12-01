@@ -60,7 +60,7 @@ function ListaMensajes({
   actorId: string
   compacta: boolean
 }) {
-  const ref = useRef<HTMLOListElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const cantidad = c.mensajes.length
 
   // Siempre a la vista el último mensaje. Sin animación: respeta «reducir movimiento».
@@ -70,22 +70,23 @@ function ListaMensajes({
   }, [cantidad])
 
   return (
-    <ol
+    // El registro (role="log") envuelve a la lista: así la lista conserva su semántica.
+    <div
       ref={ref}
       role="log"
       aria-live="polite"
       aria-relevant="additions"
       aria-label={CHAT.lista}
       tabIndex={0}
-      className={`flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto rounded-control bg-soft p-3 ${compacta ? 'max-h-96 min-h-32' : 'min-h-40'}`}
+      className={`flex min-h-0 flex-1 flex-col overflow-y-auto rounded-control bg-soft p-3 ${compacta ? 'max-h-96 min-h-32' : 'min-h-40'}`}
     >
-      {cantidad === 0 && (
-        <li className="m-auto text-center text-mut">{CHAT.sinMensajes}</li>
-      )}
-      {c.mensajes.map((m) => (
-        <Burbuja key={m.id} mensaje={m} conversacion={c} actorId={actorId} compacta={compacta} />
-      ))}
-    </ol>
+      <ol className="flex flex-1 flex-col gap-3">
+        {cantidad === 0 && <li className="m-auto text-center text-mut">{CHAT.sinMensajes}</li>}
+        {c.mensajes.map((m) => (
+          <Burbuja key={m.id} mensaje={m} conversacion={c} actorId={actorId} compacta={compacta} />
+        ))}
+      </ol>
+    </div>
   )
 }
 

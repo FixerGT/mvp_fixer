@@ -129,7 +129,7 @@ export function PaletaComandos({ abierta, cerrar }: { abierta: boolean; cerrar: 
         <h2 id={`${id}-titulo`} className="sr-only">
           Buscar en el panel
         </h2>
-        <div className="flex items-center gap-2 border-b border-line px-3">
+        <div className="flex items-center gap-2 border-b border-line px-3 focus-within:ring-2 focus-within:ring-anil focus-within:ring-inset">
           <IconoBuscar width={18} height={18} className="text-mut" />
           <input
             ref={inputRef}
@@ -137,6 +137,7 @@ export function PaletaComandos({ abierta, cerrar }: { abierta: boolean; cerrar: 
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             placeholder="Código, nombre, teléfono, dirección…"
+            aria-label="Buscar en el panel"
             className="h-12 w-full text-[14px] outline-none"
             aria-controls={`${id}-lista`}
           />
@@ -250,7 +251,7 @@ function ChipFiltro({
     <button
       type="button"
       onClick={onClick}
-      className={`min-h-9 rounded-full px-2.5 text-[12px] font-semibold ${
+      className={`min-h-11 rounded-full px-2.5 text-[12px] font-semibold lg:min-h-9 ${
         activo ? 'bg-anil text-white' : 'bg-soft text-mut'
       }`}
     >

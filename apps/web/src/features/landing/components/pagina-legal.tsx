@@ -20,7 +20,7 @@ export function PaginaLegal({ titulo, puntos }: { titulo: string; puntos: string
             <li key={p}>{p}</li>
           ))}
         </ul>
-        <Link href="/" className="mt-12 inline-block font-bold text-anil underline underline-offset-4">
+        <Link href="/" className="mt-12 inline-flex min-h-11 items-center font-bold text-anil underline underline-offset-4">
           Volver al inicio
         </Link>
       </main>

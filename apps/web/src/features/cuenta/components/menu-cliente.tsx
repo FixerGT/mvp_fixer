@@ -9,7 +9,7 @@ import { MensajesCliente } from '@/features/chat/components/menu-mensajes'
 import { MENU } from '../content/textos'
 
 const claseEnlace =
-  'inline-flex min-h-11 items-center rounded-control px-2.5 text-[15px] font-semibold text-mut hover:bg-soft hover:text-ink'
+  'inline-flex min-h-11 items-center whitespace-nowrap rounded-control px-2 text-[14px] font-semibold text-mut hover:bg-soft hover:text-ink sm:px-2.5 sm:text-[15px]'
 
 /** Menú de Mi hogar en la barra del cliente. Solo aparece con sesión de cliente. */
 export function MenuCliente() {

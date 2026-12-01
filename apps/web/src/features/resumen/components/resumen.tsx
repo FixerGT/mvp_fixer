@@ -92,7 +92,7 @@ export function Resumen() {
                       <Link
                         href={`/panel?estado=${e}`}
                         aria-label={`${ETIQUETA_ESTADO[e]}: ${conteo[e]}. Abrir en solicitudes`}
-                        className={`flex items-center justify-between gap-2 rounded-control border px-3 py-2 hover:bg-soft ${
+                        className={`flex min-h-11 items-center justify-between gap-2 rounded-control border px-3 py-2 hover:bg-soft ${
                           activa ? 'border-anil/40' : 'border-line'
                         }`}
                       >

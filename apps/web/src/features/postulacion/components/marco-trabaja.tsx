@@ -12,7 +12,7 @@ export function MarcoTrabaja({ children }: { children: React.ReactNode }) {
         </Link>
         <Link
           href="/"
-          className="hidden rounded text-sm font-bold text-anil underline underline-offset-4 sm:inline"
+          className="hidden min-h-11 items-center rounded text-sm font-bold text-anil underline underline-offset-4 sm:inline-flex"
         >
           Volver al inicio
         </Link>

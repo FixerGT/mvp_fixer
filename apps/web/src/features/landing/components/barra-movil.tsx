@@ -5,17 +5,29 @@ import { CrearCuenta, Ingresar } from './botones-cuenta'
 
 /**
  * Barra fija abajo en móvil con los dos botones.
- * Se esconde cuando el cierre ("Crear cuenta" principal) está en pantalla,
+ * Se esconde mientras los botones de la portada o el cierre están en pantalla,
  * para no tener dos botones principales a la vez.
  */
 export function BarraMovil() {
-  const [oculta, setOculta] = useState(false)
+  const [oculta, setOculta] = useState(true)
 
   useEffect(() => {
-    const cierre = document.getElementById('empezar')
-    if (!cierre) return
-    const io = new IntersectionObserver(([e]) => setOculta(e.isIntersecting), { threshold: 0.15 })
-    io.observe(cierre)
+    const vigilados = ['portada-acciones', 'empezar']
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => !!el)
+    // El observador avisa del estado inicial de cada uno: de ahí sale si la barra se ve.
+    const visibles = new Set<Element>()
+    const io = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) visibles.add(e.target)
+          else visibles.delete(e.target)
+        }
+        setOculta(visibles.size > 0)
+      },
+      { threshold: 0.15 },
+    )
+    for (const el of vigilados) io.observe(el)
     return () => io.disconnect()
   }, [])
 
@@ -27,8 +39,8 @@ export function BarraMovil() {
       inert={oculta}
     >
       <div className="grid grid-cols-2 gap-3">
-        <CrearCuenta estilo="secundario" className="min-h-[50px] px-3" />
-        <Ingresar estilo="principal" className="min-h-[50px] px-3" />
+        <Ingresar estilo="secundario" className="min-h-[50px] px-3" />
+        <CrearCuenta estilo="principal" className="min-h-[50px] px-3" />
       </div>
     </div>
   )

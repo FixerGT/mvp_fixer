@@ -200,6 +200,12 @@ Saltadas, todas por proyecto y con razón escrita en la prueba:
 | `/panel/postulaciones` · `/panel/proveedores` · `/panel/equipo` | Talento y equipo |
 | `/panel/bitacora` · `/panel/ayuda` · `/panel/ajustes` | Bitácora, recorrido, borrar datos de prueba (admin) |
 
+### Recorrido (solo modo de prueba)
+
+| Ruta | Qué es |
+|---|---|
+| `/demo` | «Entrar como…» (Gabriela, Andrea, Lucía, Rosa), guion por escenas con la pantalla real de cada quien, «Todas las pantallas» y «Preguntas para Edgar». Sin modo de prueba, solo aviso y lista. Tabla completa de rutas en el `README.md`. |
+
 ---
 
 ## Cómo correrlo en local

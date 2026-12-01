@@ -6,7 +6,12 @@ import type { NextConfig } from 'next'
  */
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
-  { key: 'X-Frame-Options', value: 'DENY' },
+  // El recorrido /demo muestra las pantallas reales dentro de un marco del mismo sitio, y solo
+  // existe en modo de prueba. Sin modo de prueba, ninguna página se puede enmarcar.
+  {
+    key: 'X-Frame-Options',
+    value: process.env.NEXT_PUBLIC_FIXER_MOCK === '1' ? 'SAMEORIGIN' : 'DENY',
+  },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   // camera=(self): quien llega a la casa escanea con la cámara trasera el QR de llegada que le
   // muestra el cliente (`/proveedor/servicio/[id]`). Solo este sitio la usa; ningún iframe ni

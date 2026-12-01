@@ -37,7 +37,12 @@ type Expect = (valor: unknown) => {
   toMatch(v: RegExp): void
   toHaveLength(n: number): void
   toContain(v: unknown): void
-  not: { toBe(v: unknown): void; toBeNull(): void; toContain(v: unknown): void; toMatch(v: RegExp): void }
+  not: {
+    toBe(v: unknown): void
+    toBeNull(): void
+    toContain(v: unknown): void
+    toMatch(v: RegExp): void
+  }
 }
 
 export interface Herramientas {
@@ -94,7 +99,11 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
     if (!pedido.ok) throw new Error(`no se pudo pedir el código: ${pedido.error.codigo}`)
     const v = await r.verificarCodigo({ tipo, telefono, codigo: CODIGO })
     if (!v.ok || v.valor.resultado !== 'sesion') throw new Error(`no entró: ${JSON.stringify(v)}`)
-    const actor: Actor = { tipo: rol ?? (tipo === 'equipo' ? 'agente' : tipo), id: v.valor.cuenta.id, nombre: v.valor.cuenta.nombre }
+    const actor: Actor = {
+      tipo: rol ?? (tipo === 'equipo' ? 'agente' : tipo),
+      id: v.valor.cuenta.id,
+      nombre: v.valor.cuenta.nombre,
+    }
     return { r, actor }
   }
 
@@ -104,11 +113,21 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
     if (!pedido.ok) throw new Error(pedido.error.codigo)
     const v = await r.verificarCodigo({ tipo: 'cliente', telefono, codigo: CODIGO })
     if (!v.ok || v.valor.resultado !== 'alta') throw new Error('se esperaba alta')
-    const alta = await r.crearCuentaCliente({ permisoAlta: v.valor.permisoAlta, nombre, primerHogar: hogarDePrueba() })
+    const alta = await r.crearCuentaCliente({
+      permisoAlta: v.valor.permisoAlta,
+      nombre,
+      primerHogar: hogarDePrueba(),
+    })
     if (!alta.ok) throw new Error(alta.error.codigo)
     const actor: Actor = { tipo: 'cliente', id: alta.valor.cliente.id, nombre }
     const [hogar] = await r.listarHogares(actor.id)
-    return { r, actor, cliente: alta.valor.cliente, hogar: hogar!, permisoAlta: v.valor.permisoAlta }
+    return {
+      r,
+      actor,
+      cliente: alta.valor.cliente,
+      hogar: hogar!,
+      permisoAlta: v.valor.permisoAlta,
+    }
   }
 
   const pedido = (hogarId: string, idempotencyKey = '0b9d2a52-3c1e-4f0a-8d7b-6e5f4a3b2c1d') => ({
@@ -129,18 +148,37 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
     const id = creada.valor.id
     const lucia = await entrar('equipo', LUCIA.telefono, 'agente')
     const pasos: [FixerRepository, Actor, Parameters<FixerRepository['ejecutar']>[1]][] = [
-      [lucia.r, lucia.actor, { tipo: 'cotizar', montoCentavos: 35000, detalle: 'Limpieza básica de 3 habitaciones' }],
+      [
+        lucia.r,
+        lucia.actor,
+        { tipo: 'cotizar', montoCentavos: 35000, detalle: 'Limpieza básica de 3 habitaciones' },
+      ],
       [cli.r, cli.actor, { tipo: 'aceptar_cotizacion', version: 1 }],
-      [cli.r, cli.actor, { tipo: 'subir_comprobante', archivo: { nombre: 'pago.jpg', tipoMime: 'image/jpeg', tamanoBytes: 2048 } }],
+      [
+        cli.r,
+        cli.actor,
+        {
+          tipo: 'subir_comprobante',
+          archivo: { nombre: 'pago.jpg', tipoMime: 'image/jpeg', tamanoBytes: 2048 },
+        },
+      ],
       [lucia.r, lucia.actor, { tipo: 'verificar_comprobante' }],
     ]
     for (const [r, actor, accion] of pasos) {
       const x = await r.ejecutar(id, accion, actor)
       if (!x.ok) throw new Error(`${accion.tipo}: ${x.error.codigo}`)
     }
-    const v = await lucia.r.verificarHogar(cli.hogar.id, { metodo: 'llamada', nota: 'Confirmó por teléfono' }, lucia.actor)
+    const v = await lucia.r.verificarHogar(
+      cli.hogar.id,
+      { metodo: 'llamada', nota: 'Confirmó por teléfono' },
+      lucia.actor,
+    )
     if (!v.ok) throw new Error(v.error.codigo)
-    const asignada = await lucia.r.ejecutar(id, { tipo: 'asignar', proveedorId: ROSA.id }, lucia.actor)
+    const asignada = await lucia.r.ejecutar(
+      id,
+      { tipo: 'asignar', proveedorId: ROSA.id },
+      lucia.actor,
+    )
     if (!asignada.ok) throw new Error(asignada.error.codigo)
     return { cli, lucia, id, solicitud: asignada.valor }
   }
@@ -163,7 +201,11 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
     it('código válido abre una sesión de 30 días con la cuenta y el rol', async () => {
       const r = mundo.navegador()
       await r.solicitarCodigo({ tipo: 'equipo', telefono: ANDREA.telefono })
-      const v = await r.verificarCodigo({ tipo: 'equipo', telefono: ANDREA.telefono, codigo: CODIGO })
+      const v = await r.verificarCodigo({
+        tipo: 'equipo',
+        telefono: ANDREA.telefono,
+        codigo: CODIGO,
+      })
       expect(v.ok).toBe(true)
       if (!v.ok || v.valor.resultado !== 'sesion') throw new Error('sin sesión')
       expect(v.valor.cuenta).toEqual({ id: ANDREA.id, nombre: 'Andrea Ramírez', rol: 'admin' })
@@ -175,13 +217,26 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
     it('código incorrecto cuenta intentos y al quinto pide uno nuevo', async () => {
       const r = mundo.navegador()
       await r.solicitarCodigo({ tipo: 'proveedor', telefono: ROSA.telefono })
-      const uno = await r.verificarCodigo({ tipo: 'proveedor', telefono: ROSA.telefono, codigo: '000000' })
+      const uno = await r.verificarCodigo({
+        tipo: 'proveedor',
+        telefono: ROSA.telefono,
+        codigo: '000000',
+      })
       expect(!uno.ok && uno.error.codigo).toBe('CODIGO_NO_COINCIDE')
       expect(!uno.ok && uno.error.mensaje).toMatch(/4 intentos/)
-      for (let i = 0; i < 3; i++) await r.verificarCodigo({ tipo: 'proveedor', telefono: ROSA.telefono, codigo: '000000' })
-      const quinto = await r.verificarCodigo({ tipo: 'proveedor', telefono: ROSA.telefono, codigo: '000000' })
+      for (let i = 0; i < 3; i++)
+        await r.verificarCodigo({ tipo: 'proveedor', telefono: ROSA.telefono, codigo: '000000' })
+      const quinto = await r.verificarCodigo({
+        tipo: 'proveedor',
+        telefono: ROSA.telefono,
+        codigo: '000000',
+      })
       expect(!quinto.ok && quinto.error.codigo).toBe('INTENTOS_AGOTADOS')
-      const tarde = await r.verificarCodigo({ tipo: 'proveedor', telefono: ROSA.telefono, codigo: CODIGO })
+      const tarde = await r.verificarCodigo({
+        tipo: 'proveedor',
+        telefono: ROSA.telefono,
+        codigo: CODIGO,
+      })
       expect(!tarde.ok && tarde.error.codigo).toBe('CODIGO_VENCIDO')
     })
 
@@ -189,12 +244,24 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       const r = mundo.navegador()
       await r.solicitarCodigo({ tipo: 'proveedor', telefono: ROSA.telefono })
       ahora = '2026-11-28T15:10:00.000Z'
-      const vencido = await r.verificarCodigo({ tipo: 'proveedor', telefono: ROSA.telefono, codigo: CODIGO })
+      const vencido = await r.verificarCodigo({
+        tipo: 'proveedor',
+        telefono: ROSA.telefono,
+        codigo: CODIGO,
+      })
       expect(!vencido.ok && vencido.error.codigo).toBe('CODIGO_VENCIDO')
       await r.solicitarCodigo({ tipo: 'proveedor', telefono: ROSA.telefono })
-      const bien = await r.verificarCodigo({ tipo: 'proveedor', telefono: ROSA.telefono, codigo: CODIGO })
+      const bien = await r.verificarCodigo({
+        tipo: 'proveedor',
+        telefono: ROSA.telefono,
+        codigo: CODIGO,
+      })
       expect(bien.ok).toBe(true)
-      const otraVez = await r.verificarCodigo({ tipo: 'proveedor', telefono: ROSA.telefono, codigo: CODIGO })
+      const otraVez = await r.verificarCodigo({
+        tipo: 'proveedor',
+        telefono: ROSA.telefono,
+        codigo: CODIGO,
+      })
       expect(!otraVez.ok && otraVez.error.codigo).toBe('CODIGO_VENCIDO')
     })
 
@@ -223,7 +290,9 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       expect(hogar.alias).toBe('Casa')
       expect(hogar.privado.direccion).toBe('5a avenida 10-20, Las Charcas')
       expect(await r.obtenerCliente(cliente.id)).toEqual(cliente)
-      const otra = await mundo.navegador().crearCuentaCliente({ permisoAlta, nombre: 'Otra', primerHogar: hogarDePrueba() })
+      const otra = await mundo
+        .navegador()
+        .crearCuentaCliente({ permisoAlta, nombre: 'Otra', primerHogar: hogarDePrueba() })
       expect(!otra.ok && otra.error.codigo).toBe('ALTA_VENCIDA')
     })
 
@@ -232,9 +301,15 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       await r.solicitarCodigo({ tipo: 'cliente', telefono: '55551234' })
       const v = await r.verificarCodigo({ tipo: 'cliente', telefono: '55551234', codigo: CODIGO })
       if (!v.ok || v.valor.resultado !== 'alta') throw new Error('se esperaba alta')
-      const alta = await r.crearCuentaCliente({ permisoAlta: v.valor.permisoAlta, nombre: 'A', primerHogar: hogarDePrueba() })
+      const alta = await r.crearCuentaCliente({
+        permisoAlta: v.valor.permisoAlta,
+        nombre: 'A',
+        primerHogar: hogarDePrueba(),
+      })
       expect(!alta.ok && alta.error.codigo).toBe('DATOS_INVALIDOS')
-      expect(!alta.ok && alta.error.codigo === 'DATOS_INVALIDOS' && Object.keys(alta.error.campos)).toContain('nombre')
+      expect(
+        !alta.ok && alta.error.codigo === 'DATOS_INVALIDOS' && Object.keys(alta.error.campos),
+      ).toContain('nombre')
     })
 
     it('cliente que ya existe entra directo a su sesión', async () => {
@@ -283,9 +358,20 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       expect(b.valor.id).toBe(a.valor.id)
       expect(a.valor.codigo).toBe('FX-0001')
       expect(a.valor.estado).toBe('solicitada')
-      expect(a.valor.hogarSnapshot).toEqual({ tipo: 'casa', habitaciones: 3, banos: 2, niveles: 1, mascotas: false, municipioId: 'mixco', zona: 7 })
+      expect(a.valor.hogarSnapshot).toEqual({
+        tipo: 'casa',
+        habitaciones: 3,
+        banos: 2,
+        niveles: 1,
+        mascotas: false,
+        municipioId: 'mixco',
+        zona: 7,
+      })
       ahora = '2026-11-28T15:05:00.000Z'
-      const otra = await r.crearSolicitud(pedido(hogar.id, '1c9d2a52-3c1e-4f0a-8d7b-6e5f4a3b2c1d'), actor)
+      const otra = await r.crearSolicitud(
+        pedido(hogar.id, '1c9d2a52-3c1e-4f0a-8d7b-6e5f4a3b2c1d'),
+        actor,
+      )
       expect(otra.ok && otra.valor.codigo).toBe('FX-0002')
       const mias = await r.listarSolicitudesDeCliente(actor.id)
       expect(mias.map((s) => s.codigo)).toEqual(['FX-0002', 'FX-0001'])
@@ -320,28 +406,67 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       const id = creada.valor.id
       const lucia = await entrar('equipo', LUCIA.telefono, 'agente')
 
-      const sinPermiso = await cli.r.ejecutar(id, { tipo: 'cotizar', montoCentavos: 100, detalle: 'Detalle' }, cli.actor)
+      const sinPermiso = await cli.r.ejecutar(
+        id,
+        { tipo: 'cotizar', montoCentavos: 100, detalle: 'Detalle' },
+        cli.actor,
+      )
       expect(!sinPermiso.ok && sinPermiso.error.codigo).toBe('SIN_PERMISO')
-      const invalida = await lucia.r.ejecutar(id, { tipo: 'cotizar', montoCentavos: -1, detalle: 'x' }, lucia.actor)
+      const invalida = await lucia.r.ejecutar(
+        id,
+        { tipo: 'cotizar', montoCentavos: -1, detalle: 'x' },
+        lucia.actor,
+      )
       expect(!invalida.ok && invalida.error.codigo).toBe('DATOS_INVALIDOS')
 
-      const cot = await lucia.r.ejecutar(id, { tipo: 'cotizar', montoCentavos: 35000, detalle: 'Limpieza básica' }, lucia.actor)
+      const cot = await lucia.r.ejecutar(
+        id,
+        { tipo: 'cotizar', montoCentavos: 35000, detalle: 'Limpieza básica' },
+        lucia.actor,
+      )
       expect(cot.ok && cot.valor.estado).toBe('cotizada')
-      const version = await cli.r.ejecutar(id, { tipo: 'aceptar_cotizacion', version: 9 }, cli.actor)
+      const version = await cli.r.ejecutar(
+        id,
+        { tipo: 'aceptar_cotizacion', version: 9 },
+        cli.actor,
+      )
       expect(!version.ok && version.error.codigo).toBe('VERSION_NO_VIGENTE')
       const acepta = await cli.r.ejecutar(id, { tipo: 'aceptar_cotizacion', version: 1 }, cli.actor)
       expect(acepta.ok && acepta.valor.estado).toBe('confirmada')
-      await cli.r.ejecutar(id, { tipo: 'subir_comprobante', archivo: { nombre: 'pago.jpg', tipoMime: 'image/jpeg', tamanoBytes: 2048 } }, cli.actor)
+      await cli.r.ejecutar(
+        id,
+        {
+          tipo: 'subir_comprobante',
+          archivo: { nombre: 'pago.jpg', tipoMime: 'image/jpeg', tamanoBytes: 2048 },
+        },
+        cli.actor,
+      )
       await lucia.r.ejecutar(id, { tipo: 'verificar_comprobante' }, lucia.actor)
 
-      const sinCasa = await lucia.r.ejecutar(id, { tipo: 'asignar', proveedorId: ROSA.id }, lucia.actor)
+      const sinCasa = await lucia.r.ejecutar(
+        id,
+        { tipo: 'asignar', proveedorId: ROSA.id },
+        lucia.actor,
+      )
       expect(!sinCasa.ok && sinCasa.error.codigo).toBe('HOGAR_SIN_VERIFICAR')
-      const verif = await lucia.r.verificarHogar(cli.hogar.id, { metodo: 'llamada', nota: '' }, lucia.actor)
+      const verif = await lucia.r.verificarHogar(
+        cli.hogar.id,
+        { metodo: 'llamada', nota: '' },
+        lucia.actor,
+      )
       expect(verif.ok && verif.valor.metodo).toBe('llamada')
       expect((await lucia.r.verificacionHogar(cli.hogar.id))?.metodo).toBe('llamada')
-      const fuera = await lucia.r.ejecutar(id, { tipo: 'asignar', proveedorId: 'p-marta' }, lucia.actor)
+      const fuera = await lucia.r.ejecutar(
+        id,
+        { tipo: 'asignar', proveedorId: 'p-marta' },
+        lucia.actor,
+      )
       expect(!fuera.ok && fuera.error.codigo).toBe('PROVEEDOR_FUERA_DE_ZONA')
-      const asignada = await lucia.r.ejecutar(id, { tipo: 'asignar', proveedorId: ROSA.id }, lucia.actor)
+      const asignada = await lucia.r.ejecutar(
+        id,
+        { tipo: 'asignar', proveedorId: ROSA.id },
+        lucia.actor,
+      )
       expect(asignada.ok && asignada.valor.estado).toBe('asignada')
       if (!asignada.ok) return
       // El código de llegada nunca sale en las lecturas.
@@ -349,7 +474,9 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       expect((await cli.r.obtenerSolicitud(id))?.verificacion.codigoLlegada).toBe(MASCARA_SECRETO)
 
       // Los eventos del chat (`chat_*`) son de la fase 3B: el mock los registra, el servidor todavía no.
-      const eventos = (await lucia.r.bitacora({ entidadId: id })).filter((e) => !e.accion.startsWith('chat_'))
+      const eventos = (await lucia.r.bitacora({ entidadId: id })).filter(
+        (e) => !e.accion.startsWith('chat_'),
+      )
       expect(eventos.map((e) => e.accion)).toEqual([
         'asignar',
         'verificar_comprobante',
@@ -375,7 +502,10 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       const { cli, id } = await solicitudAsignada()
       const rosa = await entrar('proveedor', ROSA.telefono)
       const lector = { tipo: 'proveedor' as const, id: ROSA.id }
-      const suyos = await rosa.r.listarServiciosDeProveedor(ROSA.id, { desde: '2026-11-28', hasta: '2026-12-05' })
+      const suyos = await rosa.r.listarServiciosDeProveedor(ROSA.id, {
+        desde: '2026-11-28',
+        hasta: '2026-12-05',
+      })
       expect(suyos.map((s: Solicitud) => s.id)).toEqual([id])
       expect((await rosa.r.obtenerServicioParaProveedor(id, ROSA.id))?.id).toBe(id)
 
@@ -390,7 +520,10 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
 
     it('el equipo ve la dirección y queda en la bitácora', async () => {
       const { cli, lucia, id } = await solicitudAsignada()
-      const vista = await lucia.r.obtenerHogarPara(cli.hogar.id, id, { tipo: 'agente', id: LUCIA.id })
+      const vista = await lucia.r.obtenerHogarPara(cli.hogar.id, id, {
+        tipo: 'agente',
+        id: LUCIA.id,
+      })
       expect(vista?.privado?.direccion).toBe('5a avenida 10-20, Las Charcas')
       const [ev] = await lucia.r.bitacora({ entidadId: cli.hogar.id })
       expect(ev?.accion).toBe('vio_direccion')
@@ -401,7 +534,14 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       const { cli, lucia } = await solicitudAsignada()
       const [h] = await cli.r.listarHogares(cli.actor.id)
       const editada = await cli.r.guardarHogar(
-        { ...h!, privado: { ...h!.privado, direccion: '6a avenida 1-1', coordenadas: { lat: 14.64, lng: -90.6 } } },
+        {
+          ...h!,
+          privado: {
+            ...h!.privado,
+            direccion: '6a avenida 1-1',
+            coordenadas: { lat: 14.64, lng: -90.6 },
+          },
+        },
         cli.actor,
       )
       expect(editada.ok).toBe(true)

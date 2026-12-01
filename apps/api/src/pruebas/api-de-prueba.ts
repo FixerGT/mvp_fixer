@@ -52,7 +52,12 @@ export async function apiDePrueba(
     },
   }
   const { app, deps } = await prepararApi(
-    configDePrueba({ migrarAlArrancar: false, semillaAlArrancar: false, origenes: [ORIGEN_WEB], ...op.config }),
+    configDePrueba({
+      migrarAlArrancar: false,
+      semillaAlArrancar: false,
+      origenes: [ORIGEN_WEB],
+      ...op.config,
+    }),
     {
       conexion,
       enviador,
@@ -78,7 +83,11 @@ export async function apiDePrueba(
       }
       return res
     }) as typeof fetch
-    return { fetch: f, cookies, repo: new HttpRepository({ baseUrl: URL_API, fetch: f, intervaloMs: 0 }) }
+    return {
+      fetch: f,
+      cookies,
+      repo: new HttpRepository({ baseUrl: URL_API, fetch: f, intervaloMs: 0 }),
+    }
   }
 
   return { app, deps, registro, enviados, navegador, cerrar: () => conexion.cerrar() }

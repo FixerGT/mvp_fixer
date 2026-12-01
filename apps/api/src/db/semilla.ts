@@ -12,7 +12,9 @@ import { proveedores, servicios, usuarios } from './esquema'
 export async function sembrar(db: Ejecutor): Promise<void> {
   await db
     .insert(servicios)
-    .values(SERVICIOS_INICIALES.map((s, orden) => ({ id: s.id, orden, activo: s.activo, datos: s })))
+    .values(
+      SERVICIOS_INICIALES.map((s, orden) => ({ id: s.id, orden, activo: s.activo, datos: s })),
+    )
     .onConflictDoNothing()
   await db.insert(usuarios).values(USUARIOS_DEMO).onConflictDoNothing()
   await db.insert(proveedores).values(PROVEEDORES_DEMO).onConflictDoNothing()

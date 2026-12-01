@@ -113,7 +113,9 @@ export const hogaresPrivado = pgTable('hogares_privado', {
   acceso: jsonb('acceso').$type<Hogar['privado']['acceso']>().notNull(),
   lat: doublePrecision('lat'),
   lng: doublePrecision('lng'),
-  personasDeConfianza: jsonb('personas_de_confianza').$type<Hogar['privado']['personasDeConfianza']>().notNull(),
+  personasDeConfianza: jsonb('personas_de_confianza')
+    .$type<Hogar['privado']['personasDeConfianza']>()
+    .notNull(),
 })
 
 // ---------- solicitudes ----------

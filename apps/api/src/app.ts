@@ -99,7 +99,8 @@ export function crearApp(deps: Dependencias) {
   app.use('*', async (c, next) => {
     if (METODOS_QUE_CAMBIAN.has(c.req.method)) {
       const origen = c.req.header('Origin')
-      if (origen && !config.origenes.includes(origen)) return c.json(falla('SIN_PERMISO', 'Origen no permitido.'), 403)
+      if (origen && !config.origenes.includes(origen))
+        return c.json(falla('SIN_PERMISO', 'Origen no permitido.'), 403)
       if (!c.req.header('Content-Type')?.toLowerCase().startsWith('application/json')) {
         return c.json(falla('DATOS_INVALIDOS', 'Envía los datos en JSON.'), 415)
       }
@@ -116,7 +117,8 @@ export function crearApp(deps: Dependencias) {
   const responder = <T>(c: Context<Entorno>, r: Resultado<T>) =>
     r.ok ? c.json(r, 200) : c.json(r, (ESTADO_HTTP[r.error.codigo] ?? 422) as 400)
   const valor = <T>(c: Context<Entorno>, v: T) => c.json({ ok: true, valor: v })
-  const cuerpo = async (c: Context<Entorno>): Promise<unknown> => c.req.json().catch(() => undefined)
+  const cuerpo = async (c: Context<Entorno>): Promise<unknown> =>
+    c.req.json().catch(() => undefined)
 
   /** El actor de la sesión (cookie), o null si no hay sesión vigente. */
   function actorDe(c: Context<Entorno>): Actor | null {
@@ -140,7 +142,9 @@ export function crearApp(deps: Dependencias) {
 
   // ---------- acceso ----------
 
-  app.post('/v1/acceso/codigo', async (c) => responder(c, await acceso.solicitarCodigo(deps, await cuerpo(c))))
+  app.post('/v1/acceso/codigo', async (c) =>
+    responder(c, await acceso.solicitarCodigo(deps, await cuerpo(c))),
+  )
 
   app.post('/v1/acceso/verificar', async (c) => {
     const r = await acceso.verificarCodigo(deps, await cuerpo(c))
@@ -180,7 +184,9 @@ export function crearApp(deps: Dependencias) {
     return responder(c, await catalogo.guardarServicio(deps, actor, entrada))
   })
 
-  app.get('/v1/proveedores', async (c) => valor(c, await catalogo.listarProveedores(deps, actorDe(c))))
+  app.get('/v1/proveedores', async (c) =>
+    valor(c, await catalogo.listarProveedores(deps, actorDe(c))),
+  )
   app.put('/v1/proveedores/:id', async (c) => {
     const actor = actorDe(c)
     if (!actor) return sinSesion(c)
@@ -193,12 +199,23 @@ export function crearApp(deps: Dependencias) {
     if (!actor) return sinSesion(c)
     const q = rangoSchema.safeParse(c.req.query())
     if (!q.success) return responder(c, falla('DATOS_INVALIDOS', 'Revisa las fechas.'))
-    return valor(c, await solicitudes.listarServiciosDeProveedor(deps, actor, c.req.param('id'), q.data))
+    return valor(
+      c,
+      await solicitudes.listarServiciosDeProveedor(deps, actor, c.req.param('id'), q.data),
+    )
   })
   app.get('/v1/proveedores/:id/servicios/:solicitudId', async (c) => {
     const actor = actorDe(c)
     if (!actor) return sinSesion(c)
-    return valor(c, await solicitudes.obtenerServicioParaProveedor(deps, actor, c.req.param('solicitudId'), c.req.param('id')))
+    return valor(
+      c,
+      await solicitudes.obtenerServicioParaProveedor(
+        deps,
+        actor,
+        c.req.param('solicitudId'),
+        c.req.param('id'),
+      ),
+    )
   })
 
   app.get('/v1/usuarios', async (c) => {
@@ -259,7 +276,15 @@ export function crearApp(deps: Dependencias) {
   app.get('/v1/hogares/:id', async (c) => {
     const actor = actorDe(c)
     if (!actor) return sinSesion(c)
-    return valor(c, await hogares.obtenerHogarPara(deps, actor, c.req.param('id'), c.req.query('solicitudId') ?? null))
+    return valor(
+      c,
+      await hogares.obtenerHogarPara(
+        deps,
+        actor,
+        c.req.param('id'),
+        c.req.query('solicitudId') ?? null,
+      ),
+    )
   })
   app.get('/v1/hogares/:id/verificacion', async (c) => {
     const actor = actorDe(c)
@@ -269,7 +294,10 @@ export function crearApp(deps: Dependencias) {
   app.post('/v1/hogares/:id/verificacion', async (c) => {
     const actor = actorDe(c)
     if (!actor) return sinSesion(c)
-    return responder(c, await hogares.verificarHogar(deps, actor, c.req.param('id'), await cuerpo(c)))
+    return responder(
+      c,
+      await hogares.verificarHogar(deps, actor, c.req.param('id'), await cuerpo(c)),
+    )
   })
 
   // ---------- solicitudes ----------
@@ -283,7 +311,10 @@ export function crearApp(deps: Dependencias) {
     const actor = actorDe(c)
     if (!actor) return sinSesion(c)
     const estados = c.req.query('estados')?.split(',').filter(Boolean) as never[] | undefined
-    return valor(c, await solicitudes.listarSolicitudes(deps, actor, { estados, texto: c.req.query('texto') }))
+    return valor(
+      c,
+      await solicitudes.listarSolicitudes(deps, actor, { estados, texto: c.req.query('texto') }),
+    )
   })
   app.get('/v1/solicitudes/:id', async (c) => {
     const actor = actorDe(c)
@@ -302,7 +333,9 @@ export function crearApp(deps: Dependencias) {
   })
 
   // Enlace de seguimiento: sin sesión, solo con el token.
-  app.get('/v1/seguimiento/:token', async (c) => valor(c, await solicitudes.obtenerPorToken(deps, c.req.param('token'))))
+  app.get('/v1/seguimiento/:token', async (c) =>
+    valor(c, await solicitudes.obtenerPorToken(deps, c.req.param('token'))),
+  )
 
   // ---------- errores ----------
 

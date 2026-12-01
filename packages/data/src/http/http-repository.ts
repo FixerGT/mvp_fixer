@@ -106,13 +106,20 @@ export class HttpRepository implements FixerRepository {
 
   // ---------- transporte ----------
 
-  private async pedir<T>(metodo: Metodo, ruta: string, cuerpo?: unknown): Promise<ResultadoRepo<T>> {
+  private async pedir<T>(
+    metodo: Metodo,
+    ruta: string,
+    cuerpo?: unknown,
+  ): Promise<ResultadoRepo<T>> {
     let res: Response
     try {
       res = await this.hacerFetch(`${this.base}${ruta}`, {
         method: metodo,
         credentials: 'include',
-        headers: metodo === 'GET' ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+        headers:
+          metodo === 'GET'
+            ? { Accept: 'application/json' }
+            : { Accept: 'application/json', 'Content-Type': 'application/json' },
         ...(metodo === 'GET' ? {} : { body: JSON.stringify(cuerpo ?? {}) }),
       })
     } catch {
@@ -129,7 +136,11 @@ export class HttpRepository implements FixerRepository {
   }
 
   /** Cambio: devuelve el `ResultadoRepo` tal cual y avisa a quien escucha si salió bien. */
-  private async cambiar<T>(metodo: 'POST' | 'PUT', ruta: string, cuerpo?: unknown): Promise<ResultadoRepo<T>> {
+  private async cambiar<T>(
+    metodo: 'POST' | 'PUT',
+    ruta: string,
+    cuerpo?: unknown,
+  ): Promise<ResultadoRepo<T>> {
     const r = await this.pedir<T>(metodo, ruta, cuerpo)
     if (r.ok) this.avisar()
     return r
@@ -179,7 +190,11 @@ export class HttpRepository implements FixerRepository {
   }
 
   crearCuentaCliente(input: CrearCuentaInput & { primerHogar: NuevoHogarInput }) {
-    return this.cambiar<{ cliente: Cliente; sesion: SesionAcceso }>('POST', '/v1/acceso/alta', input)
+    return this.cambiar<{ cliente: Cliente; sesion: SesionAcceso }>(
+      'POST',
+      '/v1/acceso/alta',
+      input,
+    )
   }
 
   async cerrarSesion(_token?: string): Promise<void> {
@@ -227,11 +242,17 @@ export class HttpRepository implements FixerRepository {
   }
 
   obtenerServicioParaProveedor(solicitudId: string, proveedorId: string) {
-    return this.leer<Solicitud | null>(`/v1/proveedores/${q(proveedorId)}/servicios/${q(solicitudId)}`, null)
+    return this.leer<Solicitud | null>(
+      `/v1/proveedores/${q(proveedorId)}/servicios/${q(solicitudId)}`,
+      null,
+    )
   }
 
   codigosDeLlegada(solicitudId: string, _actor: Actor) {
-    return this.leer<CodigosLlegada | null>(`/v1/solicitudes/${q(solicitudId)}/codigos-llegada`, null)
+    return this.leer<CodigosLlegada | null>(
+      `/v1/solicitudes/${q(solicitudId)}/codigos-llegada`,
+      null,
+    )
   }
 
   // ---------- catálogo, equipo y bitácora ----------
@@ -309,14 +330,22 @@ export class HttpRepository implements FixerRepository {
   ): Promise<ResultadoRepo<Postulacion>> {
     return { ok: false, error: NO_IMPLEMENTADO('postulaciones') }
   }
-  async agregarNotaPostulacion(_id: string, _texto: string, _actor: Actor): Promise<ResultadoRepo<Postulacion>> {
+  async agregarNotaPostulacion(
+    _id: string,
+    _texto: string,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<Postulacion>> {
     return { ok: false, error: NO_IMPLEMENTADO('postulaciones') }
   }
 
   async listarMensajes(_solicitudId: string, _actor: Actor): Promise<ResultadoRepo<Conversacion>> {
     return { ok: false, error: NO_IMPLEMENTADO('chat') }
   }
-  async enviarMensaje(_solicitudId: string, _texto: string, _actor: Actor): Promise<ResultadoRepo<MensajeEnviado>> {
+  async enviarMensaje(
+    _solicitudId: string,
+    _texto: string,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<MensajeEnviado>> {
     return { ok: false, error: NO_IMPLEMENTADO('chat') }
   }
   async marcarLeidos(_solicitudId: string, _actor: Actor): Promise<void> {
@@ -326,13 +355,23 @@ export class HttpRepository implements FixerRepository {
     throw new ErrorHttp(NO_IMPLEMENTADO('chat'))
   }
 
-  async crearClientePorEquipo(_input: ClientePorEquipoInput, _actor: Actor): Promise<ResultadoRepo<Cliente>> {
+  async crearClientePorEquipo(
+    _input: ClientePorEquipoInput,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<Cliente>> {
     return { ok: false, error: NO_IMPLEMENTADO('clientes que llaman por teléfono') }
   }
-  async crearSolicitudPorEquipo(_input: NuevaSolicitudPorEquipoInput, _actor: Actor): Promise<ResultadoRepo<Solicitud>> {
+  async crearSolicitudPorEquipo(
+    _input: NuevaSolicitudPorEquipoInput,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<Solicitud>> {
     return { ok: false, error: NO_IMPLEMENTADO('solicitudes por teléfono') }
   }
-  async completarCuentaCliente(_clienteId: string, _input: CompletarCuentaInput, _actor: Actor): Promise<ResultadoRepo<Cliente>> {
+  async completarCuentaCliente(
+    _clienteId: string,
+    _input: CompletarCuentaInput,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<Cliente>> {
     return { ok: false, error: NO_IMPLEMENTADO('completar la cuenta') }
   }
 

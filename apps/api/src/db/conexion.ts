@@ -24,7 +24,10 @@ export interface Conexion {
 
 /** Carpeta `drizzle/` con las migraciones, desde el código fuente o desde `dist/`. */
 export function carpetaMigraciones(): string {
-  const candidatas = [new URL('../../drizzle', import.meta.url), new URL('../drizzle', import.meta.url)]
+  const candidatas = [
+    new URL('../../drizzle', import.meta.url),
+    new URL('../drizzle', import.meta.url),
+  ]
   for (const c of candidatas) {
     const ruta = fileURLToPath(c)
     if (existsSync(`${ruta}/meta/_journal.json`)) return ruta

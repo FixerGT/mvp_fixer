@@ -12,7 +12,12 @@ export default defineConfig({
   ...base,
   testDir: './e2e-http',
   use: { ...base.use, baseURL: WEB },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
+  ],
   webServer: [
     {
       command: 'pnpm exec tsx src/servidor.ts',

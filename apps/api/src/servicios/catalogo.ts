@@ -16,7 +16,15 @@ import { asc, desc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Ejecutor } from '../db/conexion'
 import { bitacora, proveedores, servicios, usuarios } from '../db/esquema'
-import { datosInvalidos, esEquipo, falla, ok, registrarEvento, type Dependencias, type Resultado } from './base'
+import {
+  datosInvalidos,
+  esEquipo,
+  falla,
+  ok,
+  registrarEvento,
+  type Dependencias,
+  type Resultado,
+} from './base'
 import { eventoDeFila, proveedorDeFila, usuarioDeFila } from './mapeo'
 
 /**
@@ -32,7 +40,11 @@ const servicioSchema = z.object({
   descripcion: z.string().trim().max(300),
   tipo: z.enum(['base', 'extra']),
   precioDesdeCentavos: z.number().int().nonnegative().nullable(),
-  minutosMinimos: z.number().int().nonnegative().max(24 * 60),
+  minutosMinimos: z
+    .number()
+    .int()
+    .nonnegative()
+    .max(24 * 60),
   activo: z.boolean(),
 })
 
@@ -81,19 +93,30 @@ async function cambio(
 
 const soloAdmin = () => falla('SIN_PERMISO', 'Solo un admin puede cambiar esto.')
 
-function telefonoValido(telefono: string): { ok: true; telefono: string } | { ok: false; mensaje: string } {
+function telefonoValido(
+  telefono: string,
+): { ok: true; telefono: string } | { ok: false; mensaje: string } {
   const t = normalizarTelefono(telefono)
-  return esTelefonoGT(t) ? { ok: true, telefono: t } : { ok: false, mensaje: 'Escribe un teléfono de Guatemala de 8 dígitos.' }
+  return esTelefonoGT(t)
+    ? { ok: true, telefono: t }
+    : { ok: false, mensaje: 'Escribe un teléfono de Guatemala de 8 dígitos.' }
 }
 
 // ---------- servicios ----------
 
 export async function listarServicios(deps: Dependencias): Promise<ServicioCatalogo[]> {
-  const filas = await deps.conexion.db.select({ datos: servicios.datos }).from(servicios).orderBy(asc(servicios.orden))
+  const filas = await deps.conexion.db
+    .select({ datos: servicios.datos })
+    .from(servicios)
+    .orderBy(asc(servicios.orden))
   return filas.map((f) => f.datos)
 }
 
-export async function guardarServicio(deps: Dependencias, actor: Actor, entrada: unknown): Promise<Resultado<ServicioCatalogo>> {
+export async function guardarServicio(
+  deps: Dependencias,
+  actor: Actor,
+  entrada: unknown,
+): Promise<Resultado<ServicioCatalogo>> {
   if (actor.tipo !== 'admin') return soloAdmin()
   const p = servicioSchema.safeParse(entrada)
   if (!p.success) return datosInvalidos(p.error)
@@ -101,10 +124,16 @@ export async function guardarServicio(deps: Dependencias, actor: Actor, entrada:
   return deps.conexion.db.transaction(async (tx) => {
     const [f] = await tx.select().from(servicios).where(eq(servicios.id, valor.id)).for('update')
     if (!(await cambio(tx, deps, actor, 'servicio', f?.datos ?? null, valor))) return ok(valor)
-    if (f) await tx.update(servicios).set({ activo: valor.activo, datos: valor }).where(eq(servicios.id, valor.id))
+    if (f)
+      await tx
+        .update(servicios)
+        .set({ activo: valor.activo, datos: valor })
+        .where(eq(servicios.id, valor.id))
     else {
       const total = (await tx.select({ id: servicios.id }).from(servicios)).length
-      await tx.insert(servicios).values({ id: valor.id, orden: total, activo: valor.activo, datos: valor })
+      await tx
+        .insert(servicios)
+        .values({ id: valor.id, orden: total, activo: valor.activo, datos: valor })
     }
     return ok(valor)
   })
@@ -116,13 +145,20 @@ export async function guardarServicio(deps: Dependencias, actor: Actor, entrada:
  * El equipo ve todo. Los demás (cliente, personal, enlace de seguimiento) solo ven el nombre y lo
  * público: el teléfono de una persona del personal no sale de Fixer.
  */
-export async function listarProveedores(deps: Dependencias, actor: Actor | null): Promise<Proveedor[]> {
+export async function listarProveedores(
+  deps: Dependencias,
+  actor: Actor | null,
+): Promise<Proveedor[]> {
   const filas = await deps.conexion.db.select().from(proveedores).orderBy(asc(proveedores.nombre))
   const lista = filas.map(proveedorDeFila)
   return esEquipo(actor) ? lista : lista.map((p) => ({ ...p, telefono: '' }))
 }
 
-export async function guardarProveedor(deps: Dependencias, actor: Actor, entrada: unknown): Promise<Resultado<Proveedor>> {
+export async function guardarProveedor(
+  deps: Dependencias,
+  actor: Actor,
+  entrada: unknown,
+): Promise<Resultado<Proveedor>> {
   if (actor.tipo !== 'admin') return soloAdmin()
   const p = proveedorSchema.safeParse(entrada)
   if (!p.success) return datosInvalidos(p.error)
@@ -130,13 +166,21 @@ export async function guardarProveedor(deps: Dependencias, actor: Actor, entrada
   if (!tel.ok) return falla('DATOS_INVALIDOS', tel.mensaje, { telefono: tel.mensaje })
   const valor: Proveedor = { ...p.data, telefono: tel.telefono }
   return deps.conexion.db.transaction(async (tx) => {
-    const [f] = await tx.select().from(proveedores).where(eq(proveedores.id, valor.id)).for('update')
-    const [otro] = await tx.select({ id: proveedores.id }).from(proveedores).where(eq(proveedores.telefono, valor.telefono))
+    const [f] = await tx
+      .select()
+      .from(proveedores)
+      .where(eq(proveedores.id, valor.id))
+      .for('update')
+    const [otro] = await tx
+      .select({ id: proveedores.id })
+      .from(proveedores)
+      .where(eq(proveedores.telefono, valor.telefono))
     if (otro && otro.id !== valor.id) {
       const mensaje = 'Ese teléfono ya es de otra persona del personal.'
       return falla('DATOS_INVALIDOS', mensaje, { telefono: mensaje })
     }
-    if (!(await cambio(tx, deps, actor, 'proveedor', f ? proveedorDeFila(f) : null, valor))) return ok(valor)
+    if (!(await cambio(tx, deps, actor, 'proveedor', f ? proveedorDeFila(f) : null, valor)))
+      return ok(valor)
     if (f) await tx.update(proveedores).set(valor).where(eq(proveedores.id, valor.id))
     else await tx.insert(proveedores).values(valor)
     return ok(valor)
@@ -151,7 +195,11 @@ export async function listarUsuarios(deps: Dependencias, actor: Actor): Promise<
   return filas.map(usuarioDeFila)
 }
 
-export async function guardarUsuario(deps: Dependencias, actor: Actor, entrada: unknown): Promise<Resultado<UsuarioInterno>> {
+export async function guardarUsuario(
+  deps: Dependencias,
+  actor: Actor,
+  entrada: unknown,
+): Promise<Resultado<UsuarioInterno>> {
   const p = usuarioSchema.safeParse(entrada)
   if (!p.success) return datosInvalidos(p.error)
   // El equipo entra con su teléfono y un código: tiene que ser válido y de una sola persona.
@@ -161,12 +209,16 @@ export async function guardarUsuario(deps: Dependencias, actor: Actor, entrada: 
   const valor: UsuarioInterno = { ...p.data, telefono: tel.telefono }
   return deps.conexion.db.transaction(async (tx) => {
     const [f] = await tx.select().from(usuarios).where(eq(usuarios.id, valor.id)).for('update')
-    const [otro] = await tx.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.telefono, valor.telefono))
+    const [otro] = await tx
+      .select({ id: usuarios.id })
+      .from(usuarios)
+      .where(eq(usuarios.telefono, valor.telefono))
     if (otro && otro.id !== valor.id) {
       const mensaje = 'Ese teléfono ya es de otra persona del equipo.'
       return falla('DATOS_INVALIDOS', mensaje, { telefono: mensaje })
     }
-    if (!(await cambio(tx, deps, actor, 'usuario', f ? usuarioDeFila(f) : null, valor))) return ok(valor)
+    if (!(await cambio(tx, deps, actor, 'usuario', f ? usuarioDeFila(f) : null, valor)))
+      return ok(valor)
     if (f) await tx.update(usuarios).set(valor).where(eq(usuarios.id, valor.id))
     else await tx.insert(usuarios).values(valor)
     return ok(valor)
@@ -176,7 +228,11 @@ export async function guardarUsuario(deps: Dependencias, actor: Actor, entrada: 
 // ---------- bitácora ----------
 
 /** Del más nuevo al más viejo. Solo el equipo. */
-export async function listarBitacora(deps: Dependencias, actor: Actor, filtro: { entidadId?: string }): Promise<EventoBitacora[]> {
+export async function listarBitacora(
+  deps: Dependencias,
+  actor: Actor,
+  filtro: { entidadId?: string },
+): Promise<EventoBitacora[]> {
   if (!esEquipo(actor)) return []
   const filas = await deps.conexion.db
     .select()

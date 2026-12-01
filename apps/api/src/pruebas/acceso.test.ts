@@ -25,7 +25,10 @@ const json = (cuerpo: unknown) => ({
 async function entrarComoRosa(a: ApiDePrueba) {
   const n = a.navegador()
   await n.fetch(`${URL_API}/v1/acceso/codigo`, json({ tipo: 'proveedor', telefono: '55550101' }))
-  const res = await n.fetch(`${URL_API}/v1/acceso/verificar`, json({ tipo: 'proveedor', telefono: '55550101', codigo: CODIGO }))
+  const res = await n.fetch(
+    `${URL_API}/v1/acceso/verificar`,
+    json({ tipo: 'proveedor', telefono: '55550101', codigo: CODIGO }),
+  )
   return { n, res }
 }
 
@@ -37,9 +40,13 @@ describe('acceso en el servidor', () => {
     expect(r.ok).toBe(true)
     const filas = await api!.deps.conexion.db.select().from(codigosAcceso)
     expect(filas).toHaveLength(1)
-    const esperado = createHmac('sha256', api!.deps.config.pepper).update(`cliente:55551234:${CODIGO}`).digest('hex')
+    const esperado = createHmac('sha256', api!.deps.config.pepper)
+      .update(`cliente:55551234:${CODIGO}`)
+      .digest('hex')
     expect(filas[0]!.codigoHash).toBe(esperado)
-    const todo = JSON.stringify(await api!.deps.conexion.db.execute(sql`select * from codigos_acceso`))
+    const todo = JSON.stringify(
+      await api!.deps.conexion.db.execute(sql`select * from codigos_acceso`),
+    )
     expect(todo).not.toContain(CODIGO)
     // Salió por el enviador, no en la respuesta.
     expect(api!.enviados).toEqual([{ telefono: '55551234', codigo: CODIGO }])
@@ -86,7 +93,9 @@ describe('acceso en el servidor', () => {
     await n.repo.cerrarSesion()
     expect(n.cookies.has('fixer_sesion')).toBe(false)
     expect(await api!.deps.conexion.db.select().from(sesiones)).toHaveLength(0)
-    const robada = await api!.app.request(`${URL_API}/v1/acceso/sesion`, { headers: { Cookie: `fixer_sesion=${token}` } })
+    const robada = await api!.app.request(`${URL_API}/v1/acceso/sesion`, {
+      headers: { Cookie: `fixer_sesion=${token}` },
+    })
     expect(robada.status).toBe(401)
   })
 
@@ -101,7 +110,9 @@ describe('acceso en el servidor', () => {
   it('una persona del personal desactivada pierde la sesión en el momento', async () => {
     api = await apiDePrueba({ reloj: () => AHORA, codigo: CODIGO })
     const { n } = await entrarComoRosa(api!)
-    await api!.deps.conexion.db.execute(sql`update proveedores set activo = false where id = 'p-rosa'`)
+    await api!.deps.conexion.db.execute(
+      sql`update proveedores set activo = false where id = 'p-rosa'`,
+    )
     expect(await n.repo.sesionActual()).toBeNull()
   })
 
@@ -109,12 +120,20 @@ describe('acceso en el servidor', () => {
     api = await apiDePrueba({ reloj: () => AHORA, codigo: CODIGO })
     const n = api!.navegador()
     await n.repo.solicitarCodigo({ tipo: 'cliente', telefono: '55551234' })
-    const v = await n.repo.verificarCodigo({ tipo: 'cliente', telefono: '55551234', codigo: CODIGO })
+    const v = await n.repo.verificarCodigo({
+      tipo: 'cliente',
+      telefono: '55551234',
+      codigo: CODIGO,
+    })
     if (!v.ok || v.valor.resultado !== 'alta') throw new Error('se esperaba alta')
     const [p] = await api!.deps.conexion.db.select().from(permisosAlta)
     expect(p!.tokenHash).not.toBe(v.valor.permisoAlta)
     expect(JSON.stringify(p)).not.toContain(v.valor.permisoAlta)
-    const alta = await n.repo.crearCuentaCliente({ permisoAlta: v.valor.permisoAlta, nombre: 'Ana Morales', primerHogar: hogarDePrueba() })
+    const alta = await n.repo.crearCuentaCliente({
+      permisoAlta: v.valor.permisoAlta,
+      nombre: 'Ana Morales',
+      primerHogar: hogarDePrueba(),
+    })
     expect(alta.ok && alta.valor.sesion.token).toBeFalsy()
     expect(n.cookies.has('fixer_sesion')).toBe(true)
   })
@@ -122,10 +141,17 @@ describe('acceso en el servidor', () => {
   it('el límite de 3 códigos por hora aguanta peticiones en paralelo', async () => {
     api = await apiDePrueba({ reloj: () => AHORA, codigo: CODIGO })
     const n = api!.navegador()
-    const rs = await Promise.all(Array.from({ length: 6 }, () => n.repo.solicitarCodigo({ tipo: 'cliente', telefono: '55551234' })))
+    const rs = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        n.repo.solicitarCodigo({ tipo: 'cliente', telefono: '55551234' }),
+      ),
+    )
     expect(rs.filter((r) => r.ok)).toHaveLength(3)
     expect(rs.filter((r) => !r.ok && r.error.codigo === 'DEMASIADOS_CODIGOS')).toHaveLength(3)
-    const res = await n.fetch(`${URL_API}/v1/acceso/codigo`, json({ tipo: 'cliente', telefono: '55551234' }))
+    const res = await n.fetch(
+      `${URL_API}/v1/acceso/codigo`,
+      json({ tipo: 'cliente', telefono: '55551234' }),
+    )
     expect(res.status).toBe(429)
   })
 
@@ -155,16 +181,35 @@ describe('acceso en el servidor', () => {
 
   it('fuera de desarrollo no arranca sin FIXER_PEPPER ni FIXER_ORIGENES', () => {
     expect(() => leerConfig({ FIXER_ENTORNO: 'piloto' })).toThrow(/FIXER_PEPPER/)
-    expect(() => leerConfig({ FIXER_ENTORNO: 'piloto', FIXER_PEPPER: 'corto' })).toThrow(/FIXER_PEPPER/)
-    expect(() => leerConfig({ FIXER_ENTORNO: 'piloto', FIXER_PEPPER: 'x'.repeat(40) })).toThrow(/FIXER_ORIGENES/)
+    expect(() => leerConfig({ FIXER_ENTORNO: 'piloto', FIXER_PEPPER: 'corto' })).toThrow(
+      /FIXER_PEPPER/,
+    )
+    expect(() => leerConfig({ FIXER_ENTORNO: 'piloto', FIXER_PEPPER: 'x'.repeat(40) })).toThrow(
+      /FIXER_ORIGENES/,
+    )
     expect(leerConfig({}).entorno).toBe('desarrollo')
   })
 
   it('la consola de desarrollo imprime el código solo en desarrollo', async () => {
     const lineas: string[] = []
-    await enviadorConsola('desarrollo', (l) => lineas.push(l)).enviar({ tipo: 'cliente', telefono: '55551234', codigo: CODIGO, expiraEn: AHORA })
-    await enviadorConsola('piloto', (l) => lineas.push(l)).enviar({ tipo: 'cliente', telefono: '55551234', codigo: CODIGO, expiraEn: AHORA })
-    await enviadorConsola('produccion', (l) => lineas.push(l)).enviar({ tipo: 'cliente', telefono: '55551234', codigo: CODIGO, expiraEn: AHORA })
+    await enviadorConsola('desarrollo', (l) => lineas.push(l)).enviar({
+      tipo: 'cliente',
+      telefono: '55551234',
+      codigo: CODIGO,
+      expiraEn: AHORA,
+    })
+    await enviadorConsola('piloto', (l) => lineas.push(l)).enviar({
+      tipo: 'cliente',
+      telefono: '55551234',
+      codigo: CODIGO,
+      expiraEn: AHORA,
+    })
+    await enviadorConsola('produccion', (l) => lineas.push(l)).enviar({
+      tipo: 'cliente',
+      telefono: '55551234',
+      codigo: CODIGO,
+      expiraEn: AHORA,
+    })
     expect(lineas[0]).toContain(CODIGO)
     expect(lineas[0]).not.toContain('55551234')
     expect(lineas.slice(1).join('\n')).not.toContain(CODIGO)
@@ -175,11 +220,17 @@ describe('acceso en el servidor', () => {
     api = await apiDePrueba({ reloj: () => AHORA, codigo: CODIGO })
     const pre = await api!.app.request(`${URL_API}/v1/acceso/codigo`, {
       method: 'OPTIONS',
-      headers: { Origin: ORIGEN_WEB, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' },
+      headers: {
+        Origin: ORIGEN_WEB,
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'content-type',
+      },
     })
     expect(pre.headers.get('Access-Control-Allow-Origin')).toBe(ORIGEN_WEB)
     expect(pre.headers.get('Access-Control-Allow-Credentials')).toBe('true')
-    const ajeno = await api!.app.request(`${URL_API}/v1/servicios`, { headers: { Origin: 'https://otro.example' } })
+    const ajeno = await api!.app.request(`${URL_API}/v1/servicios`, {
+      headers: { Origin: 'https://otro.example' },
+    })
     expect(ajeno.headers.get('Access-Control-Allow-Origin')).toBeNull()
     const post = await api!.app.request(`${URL_API}/v1/acceso/codigo`, {
       ...json({ tipo: 'cliente', telefono: '55551234' }),

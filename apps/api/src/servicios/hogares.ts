@@ -18,7 +18,15 @@ import {
 import { and, asc, eq, ilike, or } from 'drizzle-orm'
 import type { Ejecutor } from '../db/conexion'
 import { clientes, hogares, hogaresPrivado, solicitudes } from '../db/esquema'
-import { datosInvalidos, esEquipo, falla, ok, registrarEvento, type Dependencias, type Resultado } from './base'
+import {
+  datosInvalidos,
+  esEquipo,
+  falla,
+  ok,
+  registrarEvento,
+  type Dependencias,
+  type Resultado,
+} from './base'
 import { clienteDeFila, filasDeHogar, hogarDeFilas } from './mapeo'
 
 /**
@@ -35,7 +43,11 @@ export function patron(texto: string): string {
   return `%${texto.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 }
 
-export async function hogarCompleto(db: Ejecutor, id: string, bloquear = false): Promise<Hogar | null> {
+export async function hogarCompleto(
+  db: Ejecutor,
+  id: string,
+  bloquear = false,
+): Promise<Hogar | null> {
   const consulta = db
     .select()
     .from(hogares)
@@ -58,14 +70,26 @@ async function guardarFilasHogar(db: Ejecutor, h: Hogar, nuevo: boolean) {
 
 // ---------- clientes ----------
 
-export async function buscarClientes(deps: Dependencias, actor: Actor, texto?: string): Promise<Cliente[]> {
+export async function buscarClientes(
+  deps: Dependencias,
+  actor: Actor,
+  texto?: string,
+): Promise<Cliente[]> {
   if (!esEquipo(actor)) return []
   const t = texto?.trim()
   const db = deps.conexion.db
   const filas = await db
     .select()
     .from(clientes)
-    .where(t ? or(ilike(clientes.nombre, patron(t)), ilike(clientes.telefono, patron(t)), ilike(clientes.correo, patron(t))) : undefined)
+    .where(
+      t
+        ? or(
+            ilike(clientes.nombre, patron(t)),
+            ilike(clientes.telefono, patron(t)),
+            ilike(clientes.correo, patron(t)),
+          )
+        : undefined,
+    )
     .orderBy(asc(clientes.creadoEn))
   return filas.map(clienteDeFila)
 }
@@ -75,7 +99,11 @@ export function puedeVerCliente(actor: Actor, clienteId: string): boolean {
   return esEquipo(actor) || (actor.tipo === 'cliente' && actor.id === clienteId)
 }
 
-export async function obtenerCliente(deps: Dependencias, actor: Actor, id: string): Promise<Cliente | null> {
+export async function obtenerCliente(
+  deps: Dependencias,
+  actor: Actor,
+  id: string,
+): Promise<Cliente | null> {
   if (!puedeVerCliente(actor, id)) return null
   const [f] = await deps.conexion.db.select().from(clientes).where(eq(clientes.id, id))
   return f ? clienteDeFila(f) : null
@@ -85,7 +113,11 @@ export async function obtenerCliente(deps: Dependencias, actor: Actor, id: strin
  * Casas activas del cliente. El cliente ve las suyas completas. Si las abre el equipo, cada casa
  * con dirección queda en la bitácora (`vio_direccion`), igual que al abrir una sola.
  */
-export async function listarHogares(deps: Dependencias, actor: Actor, clienteId: string): Promise<Hogar[]> {
+export async function listarHogares(
+  deps: Dependencias,
+  actor: Actor,
+  clienteId: string,
+): Promise<Hogar[]> {
   if (!puedeVerCliente(actor, clienteId)) return []
   const db = deps.conexion.db
   const filas = await db
@@ -101,7 +133,13 @@ export async function listarHogares(deps: Dependencias, actor: Actor, clienteId:
   return lista
 }
 
-async function registrarVioDireccion(deps: Dependencias, db: Ejecutor, actor: Actor, hogarId: string, solicitudId: string | null) {
+async function registrarVioDireccion(
+  deps: Dependencias,
+  db: Ejecutor,
+  actor: Actor,
+  hogarId: string,
+  solicitudId: string | null,
+) {
   await registrarEvento(db, deps.generarId(), {
     en: deps.reloj(),
     actor,
@@ -113,7 +151,11 @@ async function registrarVioDireccion(deps: Dependencias, db: Ejecutor, actor: Ac
   })
 }
 
-export async function guardarHogar(deps: Dependencias, actor: Actor, h: unknown): Promise<Resultado<Hogar>> {
+export async function guardarHogar(
+  deps: Dependencias,
+  actor: Actor,
+  h: unknown,
+): Promise<Resultado<Hogar>> {
   const val = hogarSchema.safeParse(h)
   if (!val.success) return datosInvalidos(val.error, 'Revisa los datos de la casa')
   const ahora = deps.reloj()
@@ -121,7 +163,10 @@ export async function guardarHogar(deps: Dependencias, actor: Actor, h: unknown)
     const previo = await hogarCompleto(tx, val.data.id, true)
     const permiso = puedeGuardarHogar(actor, val.data, previo)
     if (!permiso.ok) return falla('SIN_PERMISO', permiso.mensaje)
-    const [cliente] = await tx.select({ id: clientes.id }).from(clientes).where(eq(clientes.id, val.data.clienteId))
+    const [cliente] = await tx
+      .select({ id: clientes.id })
+      .from(clientes)
+      .where(eq(clientes.id, val.data.clienteId))
     if (!cliente) return falla('NO_ENCONTRADA', 'No encontramos al cliente.')
     const nueva: Hogar = conVerificacionAlGuardar(previo, {
       ...val.data,
@@ -146,7 +191,11 @@ export async function guardarHogar(deps: Dependencias, actor: Actor, h: unknown)
   })
 }
 
-export async function archivarHogar(deps: Dependencias, actor: Actor, id: string): Promise<Resultado<Hogar>> {
+export async function archivarHogar(
+  deps: Dependencias,
+  actor: Actor,
+  id: string,
+): Promise<Resultado<Hogar>> {
   const ahora = deps.reloj()
   return deps.conexion.db.transaction(async (tx) => {
     const hogar = await hogarCompleto(tx, id, true)
@@ -154,7 +203,10 @@ export async function archivarHogar(deps: Dependencias, actor: Actor, id: string
     const dueno = actor.tipo === 'cliente' && hogar.clienteId === actor.id
     if (!dueno && !esEquipo(actor)) return falla('SIN_PERMISO', 'No puedes archivar esta casa.')
     const nueva = { ...hogar, archivada: true, actualizadaEn: ahora }
-    await tx.update(hogares).set({ archivada: true, actualizadaEn: ahora }).where(eq(hogares.id, id))
+    await tx
+      .update(hogares)
+      .set({ archivada: true, actualizadaEn: ahora })
+      .where(eq(hogares.id, id))
     await registrarEvento(tx, deps.generarId(), {
       en: ahora,
       actor,
@@ -182,7 +234,10 @@ export async function obtenerHogarPara(
   if (!hogar) return null
   let solicitud = null
   if (solicitudId) {
-    const [f] = await db.select({ datos: solicitudes.datos }).from(solicitudes).where(eq(solicitudes.id, solicitudId))
+    const [f] = await db
+      .select({ datos: solicitudes.datos })
+      .from(solicitudes)
+      .where(eq(solicitudes.id, solicitudId))
     solicitud = f?.datos ?? null
   }
   // Una persona del personal solo ve casas de servicios que tiene asignados (`vistaHogar` lo revisa).
@@ -203,7 +258,9 @@ export async function verificarHogar(
 ): Promise<Resultado<VerificacionHogar>> {
   const p = verificarHogarSchema.safeParse(input)
   if (!p.success) {
-    return falla('DATOS_INVALIDOS', 'Elige cómo verificaste la casa.', { metodo: 'Elige cómo la verificaste' })
+    return falla('DATOS_INVALIDOS', 'Elige cómo verificaste la casa.', {
+      metodo: 'Elige cómo la verificaste',
+    })
   }
   const ahora = deps.reloj()
   return deps.conexion.db.transaction(async (tx) => {
@@ -220,7 +277,11 @@ export async function verificarHogar(
   })
 }
 
-export async function verificacionHogar(deps: Dependencias, actor: Actor, hogarId: string): Promise<VerificacionHogar | null> {
+export async function verificacionHogar(
+  deps: Dependencias,
+  actor: Actor,
+  hogarId: string,
+): Promise<VerificacionHogar | null> {
   const [f] = await deps.conexion.db
     .select({ clienteId: hogares.clienteId, verificacion: hogares.verificacion })
     .from(hogares)

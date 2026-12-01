@@ -14,14 +14,21 @@ export interface EnviadorCodigos {
  * Consola de desarrollo: imprime el código solo con `FIXER_ENTORNO=desarrollo` y en la máquina de
  * quien programa. En piloto y producción no imprime el código ni el teléfono completo.
  */
-export function enviadorConsola(entorno: Entorno, salida: (linea: string) => void = console.info): EnviadorCodigos {
+export function enviadorConsola(
+  entorno: Entorno,
+  salida: (linea: string) => void = console.info,
+): EnviadorCodigos {
   return {
     async enviar({ tipo, telefono, codigo }) {
       if (entorno === 'desarrollo') {
-        salida(`[acceso] código de ${tipo} para ${telefonoOculto(telefono)}: ${codigo} (solo desarrollo)`)
+        salida(
+          `[acceso] código de ${tipo} para ${telefonoOculto(telefono)}: ${codigo} (solo desarrollo)`,
+        )
         return
       }
-      salida(`[acceso] sin envío real configurado: el código de ${tipo} no salió por WhatsApp ni SMS`)
+      salida(
+        `[acceso] sin envío real configurado: el código de ${tipo} no salió por WhatsApp ni SMS`,
+      )
     },
   }
 }

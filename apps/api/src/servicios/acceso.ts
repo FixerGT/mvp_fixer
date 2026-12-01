@@ -22,8 +22,24 @@ import { and, eq, gt, lt, sql } from 'drizzle-orm'
 import { esTelefonoDePrueba } from '../config'
 import { hashCodigo, hashToken, tokenAleatorio } from '../acceso/secretos'
 import type { Ejecutor } from '../db/conexion'
-import { clientes, codigosAcceso, hogares, hogaresPrivado, permisosAlta, proveedores, sesiones, usuarios } from '../db/esquema'
-import { camposDeError, falla, ok, registrarEvento, type Dependencias, type Resultado } from './base'
+import {
+  clientes,
+  codigosAcceso,
+  hogares,
+  hogaresPrivado,
+  permisosAlta,
+  proveedores,
+  sesiones,
+  usuarios,
+} from '../db/esquema'
+import {
+  camposDeError,
+  falla,
+  ok,
+  registrarEvento,
+  type Dependencias,
+  type Resultado,
+} from './base'
 import { clienteDeFila, filasDeHogar } from './mapeo'
 
 /**
@@ -47,7 +63,11 @@ async function bloquearTelefono(tx: Ejecutor, telefono: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`acceso:${telefono}`}))`)
 }
 
-async function codigosDeLaUltimaHora(tx: Ejecutor, telefono: string, ahora: string): Promise<CodigoConId[]> {
+async function codigosDeLaUltimaHora(
+  tx: Ejecutor,
+  telefono: string,
+  ahora: string,
+): Promise<CodigoConId[]> {
   const desde = new Date(new Date(ahora).getTime() - HORA_MS).toISOString()
   const filas = await tx
     .select()
@@ -73,12 +93,18 @@ async function guardarCambios(tx: Ejecutor, antes: CodigoConId[], despues: Codig
     const previo = id ? antes.find((a) => a.id === id) : undefined
     if (!id || !previo) continue
     if (previo.intentos !== d.intentos || previo.usado !== d.usado) {
-      await tx.update(codigosAcceso).set({ intentos: d.intentos, usado: d.usado }).where(eq(codigosAcceso.id, id))
+      await tx
+        .update(codigosAcceso)
+        .set({ intentos: d.intentos, usado: d.usado })
+        .where(eq(codigosAcceso.id, id))
     }
   }
 }
 
-export async function solicitarCodigo(deps: Dependencias, input: unknown): Promise<Resultado<CodigoEnviado>> {
+export async function solicitarCodigo(
+  deps: Dependencias,
+  input: unknown,
+): Promise<Resultado<CodigoEnviado>> {
   const p = solicitarCodigoSchema.safeParse(input)
   if (!p.success) return falla('DATOS_INVALIDOS', 'Revisa el teléfono.', camposDeError(p.error))
   const { tipo, telefono } = p.data
@@ -89,7 +115,12 @@ export async function solicitarCodigo(deps: Dependencias, input: unknown): Promi
     await bloquearTelefono(tx, telefono)
     const lista = await codigosDeLaUltimaHora(tx, telefono, ahora)
     // No se mira si existe la cuenta: la respuesta es la misma para cualquier teléfono válido.
-    const e = emitirCodigo(lista, { tipo, telefono, codigo: hashCodigo(deps.config.pepper, { tipo, telefono, codigo }), ahora })
+    const e = emitirCodigo(lista, {
+      tipo,
+      telefono,
+      codigo: hashCodigo(deps.config.pepper, { tipo, telefono, codigo }),
+      ahora,
+    })
     if (!e.ok) return e
     await guardarCambios(tx, lista, e.valor.codigos)
     const { emitido } = e.valor
@@ -111,11 +142,16 @@ export async function solicitarCodigo(deps: Dependencias, input: unknown): Promi
   if (!r.ok) return r
 
   await deps.enviador.enviar({ tipo, telefono, codigo, expiraEn: r.valor })
-  const enPantalla = deps.config.codigoEnPantalla && esTelefonoDePrueba(telefono, deps.config.telefonosPrueba)
+  const enPantalla =
+    deps.config.codigoEnPantalla && esTelefonoDePrueba(telefono, deps.config.telefonosPrueba)
   return ok({ expiraEn: r.valor, ...(enPantalla ? { codigoDemo: codigo } : {}) })
 }
 
-async function cuentaActiva(tx: Ejecutor, tipo: TipoCuenta, telefono: string): Promise<CuentaAcceso | null> {
+async function cuentaActiva(
+  tx: Ejecutor,
+  tipo: TipoCuenta,
+  telefono: string,
+): Promise<CuentaAcceso | null> {
   if (tipo === 'cliente') {
     const [c] = await tx.select().from(clientes).where(eq(clientes.telefono, telefono))
     return c ? { id: c.id, nombre: c.nombre } : null
@@ -128,11 +164,19 @@ async function cuentaActiva(tx: Ejecutor, tipo: TipoCuenta, telefono: string): P
       .where(and(eq(proveedores.telefono, telefono), eq(proveedores.activo, true)))
     return p ? { id: p.id, nombre: p.nombre } : null
   }
-  const [u] = await tx.select().from(usuarios).where(and(eq(usuarios.telefono, telefono), eq(usuarios.activo, true)))
+  const [u] = await tx
+    .select()
+    .from(usuarios)
+    .where(and(eq(usuarios.telefono, telefono), eq(usuarios.activo, true)))
   return u ? { id: u.id, nombre: u.nombre, rol: u.rol } : null
 }
 
-async function abrirSesion(tx: Ejecutor, tipo: TipoCuenta, cuentaId: string, ahora: string): Promise<SesionNueva> {
+async function abrirSesion(
+  tx: Ejecutor,
+  tipo: TipoCuenta,
+  cuentaId: string,
+  ahora: string,
+): Promise<SesionNueva> {
   const token = tokenAleatorio()
   const sesion = crearSesion({ tipo, cuentaId, ahora })
   await tx.insert(sesiones).values({
@@ -143,7 +187,9 @@ async function abrirSesion(tx: Ejecutor, tipo: TipoCuenta, cuentaId: string, aho
     expiraEn: sesion.expiraEn,
   })
   // Limpieza de sesiones vencidas de esa cuenta.
-  await tx.delete(sesiones).where(and(eq(sesiones.cuentaId, cuentaId), lt(sesiones.expiraEn, ahora)))
+  await tx
+    .delete(sesiones)
+    .where(and(eq(sesiones.cuentaId, cuentaId), lt(sesiones.expiraEn, ahora)))
   return { token, sesion }
 }
 
@@ -159,7 +205,12 @@ export async function verificarCodigo(
   return deps.conexion.db.transaction(async (tx) => {
     await bloquearTelefono(tx, telefono)
     const lista = await codigosDeLaUltimaHora(tx, telefono, ahora)
-    const c = comprobarCodigo(lista, { tipo, telefono, codigo: hashCodigo(deps.config.pepper, { tipo, telefono, codigo }), ahora })
+    const c = comprobarCodigo(lista, {
+      tipo,
+      telefono,
+      codigo: hashCodigo(deps.config.pepper, { tipo, telefono, codigo }),
+      ahora,
+    })
     // Un intento fallido cuenta aunque el resultado sea error.
     await guardarCambios(tx, lista, c.codigos)
     if (!c.resultado.ok) return c.resultado
@@ -181,7 +232,12 @@ export async function verificarCodigo(
         usado: false,
       })
       return ok({
-        acceso: { resultado: 'alta' as const, permisoAlta: token, telefono, expiraEn: permiso.expiraEn },
+        acceso: {
+          resultado: 'alta' as const,
+          permisoAlta: token,
+          telefono,
+          expiraEn: permiso.expiraEn,
+        },
         nueva: null,
       })
     }
@@ -217,11 +273,20 @@ export async function crearCuentaCliente(
       .for('update')
     const permiso = fila ? { ...fila, token: '' } : null
     if (!permiso || !permisoAltaVigente(permiso, ahora)) {
-      return falla('ALTA_VENCIDA', 'Pasó mucho tiempo. Vuelve a escribir tu teléfono para recibir otro código.')
+      return falla(
+        'ALTA_VENCIDA',
+        'Pasó mucho tiempo. Vuelve a escribir tu teléfono para recibir otro código.',
+      )
     }
-    await tx.update(permisosAlta).set({ usado: true }).where(eq(permisosAlta.tokenHash, fila!.tokenHash))
+    await tx
+      .update(permisosAlta)
+      .set({ usado: true })
+      .where(eq(permisosAlta.tokenHash, fila!.tokenHash))
 
-    const [existente] = await tx.select().from(clientes).where(eq(clientes.telefono, permiso.telefono))
+    const [existente] = await tx
+      .select()
+      .from(clientes)
+      .where(eq(clientes.telefono, permiso.telefono))
     if (existente) {
       // Alguien creó la cuenta con ese teléfono mientras tanto: se entra a la que ya existe.
       const nueva = await abrirSesion(tx, 'cliente', existente.id, ahora)
@@ -229,7 +294,12 @@ export async function crearCuentaCliente(
     }
 
     const clienteId = deps.generarId()
-    const cliente: Cliente = { id: clienteId, nombre: p.data.nombre, telefono: permiso.telefono, correo: null }
+    const cliente: Cliente = {
+      id: clienteId,
+      nombre: p.data.nombre,
+      telefono: permiso.telefono,
+      correo: null,
+    }
     const hogar: Hogar = {
       ...hogarP.data,
       id: deps.generarId(),
@@ -268,7 +338,10 @@ export interface Quien {
   cuenta: CuentaAcceso
 }
 
-export async function quienEs(deps: Dependencias, token: string | undefined): Promise<Quien | null> {
+export async function quienEs(
+  deps: Dependencias,
+  token: string | undefined,
+): Promise<Quien | null> {
   if (!token || token.length > 200) return null
   const ahora = deps.reloj()
   const db = deps.conexion.db
@@ -277,17 +350,30 @@ export async function quienEs(deps: Dependencias, token: string | undefined): Pr
     .from(sesiones)
     .where(and(eq(sesiones.tokenHash, hashToken(token)), gt(sesiones.expiraEn, ahora)))
   if (!s) return null
-  const sesion: SesionAcceso = { tipo: s.tipo, cuentaId: s.cuentaId, creadaEn: s.creadaEn, expiraEn: s.expiraEn }
+  const sesion: SesionAcceso = {
+    tipo: s.tipo,
+    cuentaId: s.cuentaId,
+    creadaEn: s.creadaEn,
+    expiraEn: s.expiraEn,
+  }
   if (s.tipo === 'cliente') {
     const [c] = await db.select().from(clientes).where(eq(clientes.id, s.cuentaId))
     if (!c) return null
-    return { sesion, cuenta: { id: c.id, nombre: c.nombre }, actor: { tipo: 'cliente', id: c.id, nombre: c.nombre } }
+    return {
+      sesion,
+      cuenta: { id: c.id, nombre: c.nombre },
+      actor: { tipo: 'cliente', id: c.id, nombre: c.nombre },
+    }
   }
   if (s.tipo === 'proveedor') {
     const [p] = await db.select().from(proveedores).where(eq(proveedores.id, s.cuentaId))
     // Si se desactiva a la persona, su sesión deja de servir en ese momento.
     if (!p?.activo) return null
-    return { sesion, cuenta: { id: p.id, nombre: p.nombre }, actor: { tipo: 'proveedor', id: p.id, nombre: p.nombre } }
+    return {
+      sesion,
+      cuenta: { id: p.id, nombre: p.nombre },
+      actor: { tipo: 'proveedor', id: p.id, nombre: p.nombre },
+    }
   }
   const [u] = await db.select().from(usuarios).where(eq(usuarios.id, s.cuentaId))
   if (!u?.activo) return null

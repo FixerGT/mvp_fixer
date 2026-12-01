@@ -33,7 +33,11 @@ async function cliente(telefono: string, nombre: string) {
   await n.repo.solicitarCodigo({ tipo: 'cliente', telefono })
   const v = await n.repo.verificarCodigo({ tipo: 'cliente', telefono, codigo: CODIGO })
   if (!v.ok || v.valor.resultado !== 'alta') throw new Error('se esperaba alta')
-  const alta = await n.repo.crearCuentaCliente({ permisoAlta: v.valor.permisoAlta, nombre, primerHogar: hogarDePrueba() })
+  const alta = await n.repo.crearCuentaCliente({
+    permisoAlta: v.valor.permisoAlta,
+    nombre,
+    primerHogar: hogarDePrueba(),
+  })
   if (!alta.ok) throw new Error(alta.error.codigo)
   const [hogar] = await n.repo.listarHogares(alta.valor.cliente.id)
   const actor: Actor = { tipo: 'cliente', id: alta.valor.cliente.id, nombre }
@@ -62,7 +66,10 @@ describe('permisos por actor', () => {
   it('sin sesión: 401 SIN_SESION en lo que necesita cuenta; el catálogo es público', async () => {
     const res = await api.app.request(`${URL_API}/v1/solicitudes`)
     expect(res.status).toBe(401)
-    expect(await res.json()).toEqual({ ok: false, error: { codigo: 'SIN_SESION', mensaje: expect.any(String) } })
+    expect(await res.json()).toEqual({
+      ok: false,
+      error: { codigo: 'SIN_SESION', mensaje: expect.any(String) },
+    })
     const anonimo = api.navegador().repo
     expect(await anonimo.listarSolicitudes()).toEqual([])
     const r = await anonimo.ejecutar('x', { tipo: 'cancelar', motivo: 'No puedo' }, FALSO_ADMIN)
@@ -72,9 +79,16 @@ describe('permisos por actor', () => {
 
   it('el actor del cuerpo no cuenta: un cliente no actúa como admin', async () => {
     const { ana, solicitud } = await conSolicitud()
-    const r = await ana.repo.ejecutar(solicitud.id, { tipo: 'cotizar', montoCentavos: 1, detalle: 'Regalado' }, FALSO_ADMIN)
+    const r = await ana.repo.ejecutar(
+      solicitud.id,
+      { tipo: 'cotizar', montoCentavos: 1, detalle: 'Regalado' },
+      FALSO_ADMIN,
+    )
     expect(!r.ok && r.error.codigo).toBe('SIN_PERMISO')
-    const g = await ana.repo.guardarUsuario({ id: 'u-yo', nombre: 'Yo Mismo', telefono: '55559999', rol: 'admin', activo: true }, FALSO_ADMIN)
+    const g = await ana.repo.guardarUsuario(
+      { id: 'u-yo', nombre: 'Yo Mismo', telefono: '55559999', rol: 'admin', activo: true },
+      FALSO_ADMIN,
+    )
     expect(!g.ok && g.error.codigo).toBe('SIN_PERMISO')
     expect(await ana.repo.listarSolicitudes()).toEqual([])
     expect(await ana.repo.bitacora()).toEqual([])
@@ -89,9 +103,15 @@ describe('permisos por actor', () => {
     expect(await beto.repo.listarSolicitudesDeCliente(ana.actor.id)).toEqual([])
     expect(await beto.repo.obtenerCliente(ana.actor.id)).toBeNull()
     expect(await beto.repo.listarHogares(ana.actor.id)).toEqual([])
-    expect(await beto.repo.obtenerHogarPara(ana.hogar.id, null, { tipo: 'cliente', id: beto.actor.id })).toBeNull()
+    expect(
+      await beto.repo.obtenerHogarPara(ana.hogar.id, null, { tipo: 'cliente', id: beto.actor.id }),
+    ).toBeNull()
     expect(await beto.repo.verificacionHogar(ana.hogar.id)).toBeNull()
-    const cancelar = await beto.repo.ejecutar(solicitud.id, { tipo: 'cancelar', motivo: 'No la quiero' }, ana.actor)
+    const cancelar = await beto.repo.ejecutar(
+      solicitud.id,
+      { tipo: 'cancelar', motivo: 'No la quiero' },
+      ana.actor,
+    )
     expect(!cancelar.ok && cancelar.error.codigo).toBe('NO_ENCONTRADA')
     const archivar = await beto.repo.archivarHogar(ana.hogar.id, ana.actor)
     expect(!archivar.ok && archivar.error.codigo).toBe('SIN_PERMISO')
@@ -115,8 +135,18 @@ describe('permisos por actor', () => {
     const { solicitud } = await conSolicitud()
     const rosa = await entrar('proveedor', '55550101')
     expect(await rosa.repo.obtenerSolicitud(solicitud.id)).toBeNull()
-    expect(await rosa.repo.listarServiciosDeProveedor('p-marta', { desde: '2026-01-01', hasta: '2026-12-31' })).toEqual([])
-    expect(await rosa.repo.obtenerHogarPara(solicitud.hogarId, solicitud.id, { tipo: 'proveedor', id: 'p-rosa' })).toBeNull()
+    expect(
+      await rosa.repo.listarServiciosDeProveedor('p-marta', {
+        desde: '2026-01-01',
+        hasta: '2026-12-31',
+      }),
+    ).toEqual([])
+    expect(
+      await rosa.repo.obtenerHogarPara(solicitud.hogarId, solicitud.id, {
+        tipo: 'proveedor',
+        id: 'p-rosa',
+      }),
+    ).toBeNull()
     expect(await rosa.repo.listarSolicitudes()).toEqual([])
   })
 
@@ -126,7 +156,9 @@ describe('permisos por actor', () => {
     const publico = await anonimo.listarProveedores()
     expect(publico.every((p) => p.telefono === '')).toBe(true)
     const lucia = await entrar('equipo', '55550202')
-    expect((await lucia.repo.listarProveedores()).find((p) => p.id === 'p-rosa')?.telefono).toBe('55550101')
+    expect((await lucia.repo.listarProveedores()).find((p) => p.id === 'p-rosa')?.telefono).toBe(
+      '55550101',
+    )
   })
 
   it('el enlace de seguimiento no lleva ubicaciones ni fotos', async () => {
@@ -167,7 +199,11 @@ describe('bitácora inmutable', () => {
     await conSolicitud()
     const db = api.deps.conexion.db
     const antes = await db.execute(sql`select count(*)::int as n from bitacora`)
-    for (const orden of [sql`update bitacora set accion = 'otra'`, sql`delete from bitacora`, sql`truncate bitacora`]) {
+    for (const orden of [
+      sql`update bitacora set accion = 'otra'`,
+      sql`delete from bitacora`,
+      sql`truncate bitacora`,
+    ]) {
       const error = await db.execute(orden).then(
         () => null,
         (e: Error & { cause?: Error }) => e.cause?.message ?? e.message,
@@ -185,11 +221,20 @@ describe('nada sensible donde no corresponde', () => {
     await api.navegador().repo.obtenerPorToken(solicitud.token)
     await api.app.request(`${URL_API}/v1/no-existe/${solicitud.token}`)
     const todo = api.registro.join('\n')
-    for (const sensible of ['55551234', 'Ana', CODIGO, solicitud.id, solicitud.token, ana.cookies.get('fixer_sesion')!, 'avenida']) {
+    for (const sensible of [
+      '55551234',
+      'Ana',
+      CODIGO,
+      solicitud.id,
+      solicitud.token,
+      ana.cookies.get('fixer_sesion')!,
+      'avenida',
+    ]) {
       expect(todo).not.toContain(sensible)
     }
     const lineas = api.registro.map((l) => JSON.parse(l) as Record<string, unknown>)
-    for (const l of lineas) expect(Object.keys(l).sort()).toEqual(['estado', 'metodo', 'ms', 'ruta'])
+    for (const l of lineas)
+      expect(Object.keys(l).sort()).toEqual(['estado', 'metodo', 'ms', 'ruta'])
     expect(lineas.map((l) => l.ruta)).toContain('/v1/solicitudes/:id')
     expect(lineas.map((l) => l.ruta)).toContain('/v1/seguimiento/:token')
   })
@@ -208,14 +253,18 @@ describe('nada sensible donde no corresponde', () => {
 
 describe('HttpRepository: lo que falta responde NO_IMPLEMENTADO', () => {
   it('cada método pendiente lo dice claro', async () => {
-    const repo = api.navegador().repo as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>
+    const repo = api.navegador().repo as unknown as Record<
+      string,
+      (...a: unknown[]) => Promise<unknown>
+    >
     for (const m of METODOS_NO_IMPLEMENTADOS) {
       const r = await repo[m]!('x', 'y', FALSO_ADMIN).then(
         (v) => v,
         (e: { error?: { codigo: string } }) => ({ ok: false, error: e.error }),
       )
-      expect((r as { ok: boolean; error: { codigo: string } }).error.codigo, m).toBe('NO_IMPLEMENTADO')
+      expect((r as { ok: boolean; error: { codigo: string } }).error.codigo, m).toBe(
+        'NO_IMPLEMENTADO',
+      )
     }
   })
-
 })

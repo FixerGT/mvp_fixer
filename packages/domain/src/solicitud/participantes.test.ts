@@ -16,7 +16,9 @@ describe('participaEnSolicitud', () => {
   it('otro cliente u otra persona no participan', () => {
     expect(participaEnSolicitud(base, { tipo: 'cliente', id: 'c-2' })).toBe(false)
     expect(participaEnSolicitud(base, { tipo: 'proveedor', id: 'p-2' })).toBe(false)
-    expect(participaEnSolicitud({ ...base, proveedorId: null }, { tipo: 'proveedor', id: 'p-1' })).toBe(false)
+    expect(
+      participaEnSolicitud({ ...base, proveedorId: null }, { tipo: 'proveedor', id: 'p-1' }),
+    ).toBe(false)
     expect(participaEnSolicitud(base, { tipo: 'sistema', id: 'sistema' })).toBe(false)
   })
 })
@@ -44,7 +46,12 @@ describe('vistaSeguimientoPorEnlace', () => {
           confianza: 'alta' as const,
         },
         fotos: [foto],
-        salida: { en: '2026-11-30T18:00:00.000Z', recibidaEn: '2026-11-30T18:00:00.000Z', ubicacion, cobroEfectivoCentavos: null },
+        salida: {
+          en: '2026-11-30T18:00:00.000Z',
+          recibidaEn: '2026-11-30T18:00:00.000Z',
+          ubicacion,
+          cobroEfectivoCentavos: null,
+        },
       },
     } as unknown as Solicitud
     const v = vistaSeguimientoPorEnlace(s)

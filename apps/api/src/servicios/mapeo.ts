@@ -1,5 +1,12 @@
 import type { Cliente, EventoBitacora, Hogar, Proveedor, UsuarioInterno } from '@fixer/domain'
-import type { bitacora, clientes, hogares, hogaresPrivado, proveedores, usuarios } from '../db/esquema'
+import type {
+  bitacora,
+  clientes,
+  hogares,
+  hogaresPrivado,
+  proveedores,
+  usuarios,
+} from '../db/esquema'
 
 /** Filas de la base ↔ objetos del dominio. Sin reglas: solo forma. */
 

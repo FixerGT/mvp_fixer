@@ -11,7 +11,10 @@ export default tseslint.config(
   },
   {
     rules: {
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       // Nada de console.log suelto: cada petición deja una sola línea en `deps.registro` (sin datos personales).
       'no-console': ['error', { allow: ['info', 'warn', 'error'] }],
     },

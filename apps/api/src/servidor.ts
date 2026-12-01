@@ -10,12 +10,15 @@ async function main() {
   cargarArchivoEnv()
   const config = leerConfig()
   const { app, deps } = await prepararApi(config)
-  const servidor = serve({ fetch: app.fetch, port: config.puerto, hostname: config.host }, (info) => {
-    console.info(
-      `[api] Fixer escuchando en http://${info.address}:${info.port} · base ${deps.conexion.tipo} · entorno ${config.entorno}` +
-        (config.codigoEnPantalla ? ' · código en pantalla para teléfonos de prueba' : ''),
-    )
-  })
+  const servidor = serve(
+    { fetch: app.fetch, port: config.puerto, hostname: config.host },
+    (info) => {
+      console.info(
+        `[api] Fixer escuchando en http://${info.address}:${info.port} · base ${deps.conexion.tipo} · entorno ${config.entorno}` +
+          (config.codigoEnPantalla ? ' · código en pantalla para teléfonos de prueba' : ''),
+      )
+    },
+  )
   const cerrar = () => {
     servidor.close()
     void deps.conexion.cerrar().finally(() => process.exit(0))

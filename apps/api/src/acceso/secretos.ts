@@ -14,7 +14,10 @@ export function codigoAleatorio(digitos: number = REGLAS_ACCESO.digitosCodigo): 
 }
 
 /** El hash depende de la entrada y del teléfono: el mismo código en otra cuenta da otro hash. */
-export function hashCodigo(pepper: string, d: { tipo: TipoCuenta; telefono: string; codigo: string }): string {
+export function hashCodigo(
+  pepper: string,
+  d: { tipo: TipoCuenta; telefono: string; codigo: string },
+): string {
   return createHmac('sha256', pepper).update(`${d.tipo}:${d.telefono}:${d.codigo}`).digest('hex')
 }
 

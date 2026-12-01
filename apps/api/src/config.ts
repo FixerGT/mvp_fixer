@@ -75,7 +75,9 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
 
   const pepper = e.FIXER_PEPPER?.trim() || (desarrollo ? PEPPER_DESARROLLO : '')
   if (pepper.length < 32) {
-    throw new Error('FIXER_PEPPER es obligatorio fuera de desarrollo y debe tener al menos 32 caracteres.')
+    throw new Error(
+      'FIXER_PEPPER es obligatorio fuera de desarrollo y debe tener al menos 32 caracteres.',
+    )
   }
 
   const origenes = lista(e.FIXER_ORIGENES)

@@ -19,8 +19,25 @@ import {
 import { and, asc, desc, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm'
 import { tokenAleatorio } from '../acceso/secretos'
 import type { Ejecutor } from '../db/conexion'
-import { clientes, hogares, hogaresPrivado, idempotencia, proveedores, servicios, solicitudes } from '../db/esquema'
-import { datosInvalidos, esEquipo, falla, ok, registrarEvento, SIN_PERMISO, type Dependencias, type Resultado } from './base'
+import {
+  clientes,
+  hogares,
+  hogaresPrivado,
+  idempotencia,
+  proveedores,
+  servicios,
+  solicitudes,
+} from '../db/esquema'
+import {
+  datosInvalidos,
+  esEquipo,
+  falla,
+  ok,
+  registrarEvento,
+  SIN_PERMISO,
+  type Dependencias,
+  type Resultado,
+} from './base'
 import { hogarCompleto, patron } from './hogares'
 import { proveedorDeFila } from './mapeo'
 
@@ -56,7 +73,10 @@ async function guardarSolicitud(db: Ejecutor, s: Solicitud) {
 }
 
 async function catalogo(db: Ejecutor) {
-  const filas = await db.select({ datos: servicios.datos }).from(servicios).orderBy(asc(servicios.orden))
+  const filas = await db
+    .select({ datos: servicios.datos })
+    .from(servicios)
+    .orderBy(asc(servicios.orden))
   return filas.map((f) => f.datos)
 }
 
@@ -67,19 +87,33 @@ async function catalogo(db: Ejecutor) {
 export async function alDia(deps: Dependencias): Promise<void> {
   const ahora = deps.reloj()
   const db = deps.conexion.db
-  const candidatas = await db.select({ datos: solicitudes.datos }).from(solicitudes).where(eq(solicitudes.estado, 'finalizada'))
+  const candidatas = await db
+    .select({ datos: solicitudes.datos })
+    .from(solicitudes)
+    .where(eq(solicitudes.estado, 'finalizada'))
   const ids = pendientesDeVencer(
     candidatas.map((c) => c.datos),
     ahora,
   ).map((s) => s.id)
   for (const id of ids) {
     await db.transaction(async (tx) => {
-      const [f] = await tx.select({ datos: solicitudes.datos }).from(solicitudes).where(eq(solicitudes.id, id)).for('update')
+      const [f] = await tx
+        .select({ datos: solicitudes.datos })
+        .from(solicitudes)
+        .where(eq(solicitudes.id, id))
+        .for('update')
       if (!f) return
       const r = aplicar(
         f.datos,
         { tipo: 'vencer_ventana' },
-        { actor: SISTEMA, ahora, config: deps.fixo, solicitudes: [], proveedores: [], servicios: await catalogo(tx) },
+        {
+          actor: SISTEMA,
+          ahora,
+          config: deps.fixo,
+          solicitudes: [],
+          proveedores: [],
+          servicios: await catalogo(tx),
+        },
       )
       if (!r.ok) return
       await guardarSolicitud(tx, r.valor.solicitud)
@@ -88,23 +122,32 @@ export async function alDia(deps: Dependencias): Promise<void> {
   }
 }
 
-export async function crearSolicitud(deps: Dependencias, actor: Actor, input: unknown): Promise<Resultado<Solicitud>> {
+export async function crearSolicitud(
+  deps: Dependencias,
+  actor: Actor,
+  input: unknown,
+): Promise<Resultado<Solicitud>> {
   const db = deps.conexion.db
   const p = nuevaSolicitudConCatalogo(input, await catalogo(db))
   if (!p.ok) return falla('DATOS_INVALIDOS', p.mensaje)
-  if (actor.tipo !== 'cliente') return falla('SIN_PERMISO', 'Solo el cliente puede crear solicitudes.')
+  if (actor.tipo !== 'cliente')
+    return falla('SIN_PERMISO', 'Solo el cliente puede crear solicitudes.')
   const ahora = deps.reloj()
 
   return db.transaction(async (tx) => {
     const hogar = await hogarCompleto(tx, p.data.hogarId)
-    if (!hogar || hogar.clienteId !== actor.id) return falla('NO_ENCONTRADA', 'No encontramos esa casa.')
+    if (!hogar || hogar.clienteId !== actor.id)
+      return falla('NO_ENCONTRADA', 'No encontramos esa casa.')
 
     // La clave de idempotencia es por cliente: otro cliente no puede «adivinar» la solicitud ajena.
     const clave = `solicitud:${actor.id}:${p.data.idempotencyKey}`
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${clave}))`)
     const [previa] = await tx.select().from(idempotencia).where(eq(idempotencia.clave, clave))
     if (previa) {
-      const [s] = await tx.select({ datos: solicitudes.datos }).from(solicitudes).where(eq(solicitudes.id, previa.entidadId))
+      const [s] = await tx
+        .select({ datos: solicitudes.datos })
+        .from(solicitudes)
+        .where(eq(solicitudes.id, previa.entidadId))
       if (s) return ok(sinSecretos(s.datos))
     }
 
@@ -120,11 +163,17 @@ export async function crearSolicitud(deps: Dependencias, actor: Actor, input: un
     }
     const { solicitud, evento } = crearSolicitudDominio(
       p.data,
-      { id: deps.generarId(), codigo: `FX-${String(n).padStart(4, '0')}`, token: tokenAleatorio(18) },
+      {
+        id: deps.generarId(),
+        codigo: `FX-${String(n).padStart(4, '0')}`,
+        token: tokenAleatorio(18),
+      },
       { actor, ahora, clienteId: actor.id, hogarSnapshot },
     )
     await tx.insert(solicitudes).values(filaDeSolicitud(solicitud))
-    await tx.insert(idempotencia).values({ clave, entidad: 'solicitud', entidadId: solicitud.id, creadaEn: ahora })
+    await tx
+      .insert(idempotencia)
+      .values({ clave, entidad: 'solicitud', entidadId: solicitud.id, creadaEn: ahora })
     await registrarEvento(tx, deps.generarId(), evento)
     return ok(sinSecretos(solicitud))
   })
@@ -133,35 +182,56 @@ export async function crearSolicitud(deps: Dependencias, actor: Actor, input: un
 /** Siguiente número del código visible (FX-0001), con la secuencia de la base. */
 async function siguienteNumero(db: Ejecutor): Promise<number> {
   // PGlite y node-postgres devuelven `{ rows }`; el tipo genérico de Drizzle no lo sabe.
-  const r = (await db.execute(sql`select nextval('solicitud_codigo_seq')::int as n`)) as unknown as { rows: { n: number }[] }
+  const r = (await db.execute(
+    sql`select nextval('solicitud_codigo_seq')::int as n`,
+  )) as unknown as { rows: { n: number }[] }
   return Number(r.rows[0]?.n)
 }
 
 async function leerSolicitud(db: Ejecutor, id: string): Promise<Solicitud | null> {
-  const [f] = await db.select({ datos: solicitudes.datos }).from(solicitudes).where(eq(solicitudes.id, id))
+  const [f] = await db
+    .select({ datos: solicitudes.datos })
+    .from(solicitudes)
+    .where(eq(solicitudes.id, id))
   return f?.datos ?? null
 }
 
 /** La solicitud, sin secretos, si quien pregunta participa en ella. */
-export async function obtenerSolicitud(deps: Dependencias, actor: Actor, id: string): Promise<Solicitud | null> {
+export async function obtenerSolicitud(
+  deps: Dependencias,
+  actor: Actor,
+  id: string,
+): Promise<Solicitud | null> {
   await alDia(deps)
   const s = await leerSolicitud(deps.conexion.db, id)
   return s && participaEnSolicitud(s, actor) ? sinSecretos(s) : null
 }
 
 /** Enlace de seguimiento: cualquiera con el token, sin ubicaciones ni fotos. */
-export async function obtenerPorToken(deps: Dependencias, token: string): Promise<Solicitud | null> {
+export async function obtenerPorToken(
+  deps: Dependencias,
+  token: string,
+): Promise<Solicitud | null> {
   if (!token || token.length > 128) return null
   await alDia(deps)
-  const [f] = await deps.conexion.db.select({ datos: solicitudes.datos }).from(solicitudes).where(eq(solicitudes.token, token))
+  const [f] = await deps.conexion.db
+    .select({ datos: solicitudes.datos })
+    .from(solicitudes)
+    .where(eq(solicitudes.token, token))
   return f ? vistaSeguimientoPorEnlace(sinSecretos(f.datos)) : null
 }
 
 /** Bandeja del equipo. Busca por código, nombre o teléfono del cliente, dirección o municipio. */
-export async function listarSolicitudes(deps: Dependencias, actor: Actor, filtro: FiltroSolicitudes): Promise<Solicitud[]> {
+export async function listarSolicitudes(
+  deps: Dependencias,
+  actor: Actor,
+  filtro: FiltroSolicitudes,
+): Promise<Solicitud[]> {
   if (!esEquipo(actor)) return []
   await alDia(deps)
-  const estados = (filtro.estados ?? []).filter((e): e is Estado => (ESTADOS as readonly string[]).includes(e))
+  const estados = (filtro.estados ?? []).filter((e): e is Estado =>
+    (ESTADOS as readonly string[]).includes(e),
+  )
   const texto = filtro.texto?.trim()
   const filas = await deps.conexion.db
     .select({ datos: solicitudes.datos })
@@ -181,7 +251,11 @@ export async function listarSolicitudes(deps: Dependencias, actor: Actor, filtro
   return filas.map((f) => sinSecretos(f.datos))
 }
 
-export async function listarSolicitudesDeCliente(deps: Dependencias, actor: Actor, clienteId: string): Promise<Solicitud[]> {
+export async function listarSolicitudesDeCliente(
+  deps: Dependencias,
+  actor: Actor,
+  clienteId: string,
+): Promise<Solicitud[]> {
   if (!esEquipo(actor) && !(actor.tipo === 'cliente' && actor.id === clienteId)) return []
   await alDia(deps)
   const filas = await deps.conexion.db
@@ -227,7 +301,12 @@ export async function obtenerServicioParaProveedor(
 }
 
 /** Ejecuta una acción de la máquina de estados con `aplicar()` y guarda solicitud + evento juntos. */
-export async function ejecutar(deps: Dependencias, actor: Actor, id: string, accionInput: unknown): Promise<Resultado<Solicitud>> {
+export async function ejecutar(
+  deps: Dependencias,
+  actor: Actor,
+  id: string,
+  accionInput: unknown,
+): Promise<Resultado<Solicitud>> {
   const p = accionSchema.safeParse(accionInput)
   if (!p.success) return datosInvalidos(p.error, 'Revisa los datos')
   // `vencer_ventana` es del sistema: nadie la pide desde afuera.
@@ -235,14 +314,22 @@ export async function ejecutar(deps: Dependencias, actor: Actor, id: string, acc
   const ahora = deps.reloj()
 
   return deps.conexion.db.transaction(async (tx) => {
-    const [f] = await tx.select({ datos: solicitudes.datos }).from(solicitudes).where(eq(solicitudes.id, id)).for('update')
+    const [f] = await tx
+      .select({ datos: solicitudes.datos })
+      .from(solicitudes)
+      .where(eq(solicitudes.id, id))
+      .for('update')
     if (!f) return falla('NO_ENCONTRADA', 'No encontramos la solicitud.')
     const s = f.datos
     // `puede()` revisa el rol; esto revisa que sea su solicitud (cliente dueño, persona asignada o equipo).
-    if (!participaEnSolicitud(s, actor)) return falla('NO_ENCONTRADA', 'No encontramos la solicitud.')
+    if (!participaEnSolicitud(s, actor))
+      return falla('NO_ENCONTRADA', 'No encontramos la solicitud.')
 
     const hogar = await hogarCompleto(tx, s.hogarId)
-    const delDia = await tx.select({ datos: solicitudes.datos }).from(solicitudes).where(eq(solicitudes.fecha, s.fecha))
+    const delDia = await tx
+      .select({ datos: solicitudes.datos })
+      .from(solicitudes)
+      .where(eq(solicitudes.fecha, s.fecha))
     const listaProveedores = (await tx.select().from(proveedores)).map(proveedorDeFila)
     const r = aplicar(s, p.data, {
       actor,
@@ -270,7 +357,11 @@ export async function ejecutar(deps: Dependencias, actor: Actor, id: string, acc
 }
 
 /** Código de 4 dígitos y QR: solo al cliente dueño, el día del servicio (regla del dominio). */
-export async function codigosDeLlegada(deps: Dependencias, actor: Actor, solicitudId: string): Promise<CodigosLlegada | null> {
+export async function codigosDeLlegada(
+  deps: Dependencias,
+  actor: Actor,
+  solicitudId: string,
+): Promise<CodigosLlegada | null> {
   const s = await leerSolicitud(deps.conexion.db, solicitudId)
   return s ? codigosLlegadaPara(s, actor, deps.reloj()) : null
 }

@@ -28,7 +28,8 @@ export function falla<C extends ErrorRepo['codigo']>(
   mensaje: string,
   campos?: Record<string, string>,
 ): { ok: false; error: ErrorRepo } {
-  if (codigo === 'DATOS_INVALIDOS') return { ok: false, error: { codigo, mensaje, campos: campos ?? {} } }
+  if (codigo === 'DATOS_INVALIDOS')
+    return { ok: false, error: { codigo, mensaje, campos: campos ?? {} } }
   return { ok: false, error: { codigo, mensaje } as ErrorRepo }
 }
 
@@ -48,7 +49,8 @@ export function datosInvalidos(e: ZodError, mensaje = 'Revisa los datos.') {
   return falla('DATOS_INVALIDOS', mensaje, camposDeError(e))
 }
 
-export const esEquipo = (a: Pick<Actor, 'tipo'> | null): boolean => a?.tipo === 'agente' || a?.tipo === 'admin'
+export const esEquipo = (a: Pick<Actor, 'tipo'> | null): boolean =>
+  a?.tipo === 'agente' || a?.tipo === 'admin'
 
 /** Agrega un evento a la bitácora (la base no deja editarlo ni borrarlo después). */
 export async function registrarEvento(db: Ejecutor, id: string, e: EventoNuevo): Promise<void> {

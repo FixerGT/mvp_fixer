@@ -1,5 +1,7 @@
 # Base local de desarrollo (PGlite). Puede tener datos de prueba: no se sube.
 .pglite/
+# Archivos subidos en desarrollo (fotos, comprobantes, documentos): datos personales, no se suben.
+.archivos/
 dist/
 .env
 .env.*

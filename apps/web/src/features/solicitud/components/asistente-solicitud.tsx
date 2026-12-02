@@ -1,16 +1,17 @@
 'use client'
 
-import { hoyEnGuatemala } from '@fixer/domain'
+import { favoritasParaCasa, hoyEnGuatemala, preferenciaVigente } from '@fixer/domain'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useSesion } from '@/features/acceso/hooks/use-sesion'
 import { repositorio, useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { Alerta } from '@/shared/ui/alerta'
 import { Boton } from '@/shared/ui/boton'
-import { AYUDA_PASO, TITULOS_PASO } from '../content/textos'
+import { AYUDA_PASO, DETALLES_TEXTO, TITULOS_PASO } from '../content/textos'
 import { useBorrador } from '../hooks/use-borrador'
 import {
   aEntrada,
+  conPreferencia,
   erroresDelPaso,
   idCampo,
   mensajesDeError,
@@ -22,6 +23,8 @@ import {
   type Paso,
 } from '../model/borrador'
 import { BarraProgreso } from './barra-progreso'
+import { DetallesVisita } from './detalles-visita'
+import { ElegirModo } from './elegir-modo'
 import { PasoCasa } from './paso-casa'
 import { PasoCuando, PasoRevisa } from './paso-cuando'
 import { PasoServicio } from './paso-servicio'
@@ -59,6 +62,15 @@ function Asistente() {
   const servicios = useConsulta('servicios:activos', async (r) =>
     (await r.listarServicios()).filter((s) => s.activo),
   )
+  const preferencias = useConsulta(
+    clienteId ? `preferencias:${clienteId}` : 'preferencias:off',
+    (r) => (clienteId ? r.listarPreferenciasHogar(clienteId) : Promise.resolve([])),
+  )
+  const favoritas = useConsulta(
+    clienteId ? `favoritas:${clienteId}` : 'favoritas:off',
+    (r) => (clienteId ? r.listarFavoritas(clienteId) : Promise.resolve([])),
+  )
+  const proveedores = useConsulta('proveedores', (r) => r.listarProveedores())
   const [hoy] = useState(() => hoyEnGuatemala())
   const [errores, setErrores] = useState<Errores>({})
   const [enviando, setEnviando] = useState(false)
@@ -68,6 +80,19 @@ function Asistente() {
   const enfocar = useRef<string | null>(null)
 
   const hogarSel = hogares?.find((h) => h.id === f.borrador.hogarId) ?? null
+  // Favoritas que pueden ir a esta casa (activas y en su municipio), con su calificación.
+  const idsFavoritas =
+    hogarSel && favoritas && proveedores
+      ? favoritasParaCasa(favoritas, proveedores, hogarSel.ubicacion.municipioId).map((p) => p.id)
+      : []
+  const perfilesFavoritas = useConsulta(`perfiles:${idsFavoritas.join(',')}`, (r) =>
+    idsFavoritas.length ? r.perfilesPersonal(idsFavoritas) : Promise.resolve([]),
+  )
+
+  function preferenciaDe(hogarId: string) {
+    const p = preferencias?.find((x) => x.hogarId === hogarId)
+    return p && servicios ? preferenciaVigente(p, servicios) : null
+  }
 
   useEffect(() => {
     if (pasoMostrado.current === f.paso) return
@@ -103,7 +128,9 @@ function Asistente() {
     const delPaso = erroresDelPaso(validar(f.borrador, f.idempotencyKey, hoy, servicios), f.paso)
     if (Object.keys(delPaso).length > 0) return mostrarErrores(delPaso)
     setErrores({})
-    if (f.paso < 4) f.irAPaso((f.paso + 1) as Paso)
+    // Con la limpieza de siempre ya llena, de la casa se pasa directo a la fecha.
+    if (f.paso === 1 && f.borrador.desdePreferencia && f.borrador.items.length > 0) f.irAPaso(3)
+    else if (f.paso < 4) f.irAPaso((f.paso + 1) as Paso)
   }
 
   function atras() {
@@ -126,8 +153,35 @@ function Asistente() {
     const r = await repositorio().crearSolicitud(aEntrada(f.borrador, f.idempotencyKey), actor)
     setEnviando(false)
     if (r.ok) {
+      const b = f.borrador
+      const s = r.valor
+      // La serie y la limpieza de siempre van después: si fallan, la solicitud ya quedó.
+      if (b.frecuencia) {
+        await repositorio().crearRecurrencia(
+          {
+            hogarId: s.hogarId,
+            items: s.items,
+            turno: s.turno,
+            metodoPago: s.metodoPago,
+            frecuencia: b.frecuencia,
+            primeraFecha: s.fecha,
+            primeraSolicitudId: s.id,
+            modo: s.modo,
+            personaPreferidaId: s.personaPreferidaId ?? null,
+            notas: s.notas ?? '',
+          },
+          actor,
+        )
+      }
+      if (b.guardarComoSiempre) {
+        await repositorio().guardarPreferenciaHogar(
+          s.hogarId,
+          { items: s.items, turno: s.turno, metodoPago: s.metodoPago, notas: s.notas ?? '' },
+          actor,
+        )
+      }
       f.marcarEnviada()
-      router.push(`/mi-hogar/servicios/${r.valor.id}`)
+      router.push(`/mi-hogar/servicios/${s.id}`)
       return
     }
     setErrorEnvio(r.error.mensaje)
@@ -178,7 +232,9 @@ function Asistente() {
                 hogares={hogares}
                 clienteId={clienteId}
                 clienteNombre={cliente.nombre}
-                onElegir={(id) => actualizar((b) => ({ ...b, hogarId: id }))}
+                onElegir={(id) =>
+                  actualizar((b) => conPreferencia({ ...b, hogarId: id }, preferenciaDe(id)))
+                }
                 onNueva={(h) => actualizar((b) => ({ ...b, hogarId: h.id }))}
               />
             )}
@@ -190,16 +246,35 @@ function Asistente() {
                 onCambiar={(items) => actualizar((b) => ({ ...b, items }))}
               />
             )}
-            {f.paso === 3 && (
-              <PasoCuando
-                borrador={f.borrador}
-                errores={errores}
-                hoy={hoy}
-                hogar={hogarSel}
-                actualizar={actualizar}
-              />
+            {f.paso === 1 && f.borrador.desdePreferencia && f.borrador.items.length > 0 && (
+              <p role="status" className="rounded-card bg-cielo px-4 py-3 text-[15px] font-medium text-anil-d">
+                {DETALLES_TEXTO.deSiempre}
+              </p>
             )}
-            {f.paso === 4 && <PasoRevisa borrador={f.borrador} errores={errores} actualizar={actualizar} />}
+            {f.paso === 3 && (
+              <>
+                <PasoCuando
+                  borrador={f.borrador}
+                  errores={errores}
+                  hoy={hoy}
+                  hogar={hogarSel}
+                  actualizar={actualizar}
+                />
+                <DetallesVisita borrador={f.borrador} errores={errores} actualizar={actualizar} />
+              </>
+            )}
+            {f.paso === 4 && (
+              <>
+                <ElegirModo
+                  borrador={f.borrador}
+                  errores={errores}
+                  favoritas={perfilesFavoritas ?? []}
+                  aliasCasa={hogarSel?.alias ?? null}
+                  actualizar={actualizar}
+                />
+                <PasoRevisa borrador={f.borrador} errores={errores} actualizar={actualizar} />
+              </>
+            )}
           </form>
           <Alerta mensaje={errorEnvio} className="mt-4" />
           <div className="mt-8 flex gap-3 md:hidden">

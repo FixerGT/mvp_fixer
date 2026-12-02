@@ -1,5 +1,6 @@
 import {
   comprobanteActual,
+  modoDe,
   puede,
   type FixoConfig,
   type Solicitud,
@@ -17,6 +18,10 @@ export type Paso =
   | 'llegada_manual'
   | 'resolver_disputa'
   | 'registrar_llamada'
+  /** «Con ofertas» y nadie ofertó: el equipo la pasa a «Fixer elige». */
+  | 'pasar_a_rapido'
+  /** «Con ofertas»: el cliente está recibiendo ofertas o eligiendo. */
+  | 'esperar_ofertas'
   /** Lo siguiente depende del cliente: escribirle por WhatsApp. */
   | 'whatsapp'
 
@@ -35,6 +40,10 @@ export function siguientePaso(
   const esEquipo = actor === 'agente' || actor === 'admin'
   if (s.estado === 'en_disputa' && ok('resolver_disputa')) return 'resolver_disputa'
   if (ok('verificar_comprobante')) return 'verificar_comprobante'
+  if (s.estado === 'solicitada' && modoDe(s) === 'ofertas') {
+    if (s.publicacion?.resultado === 'sin_ofertas' && ok('pasar_a_rapido')) return 'pasar_a_rapido'
+    return 'esperar_ofertas'
+  }
   if (s.estado === 'solicitada' && ok('cotizar')) return 'cotizar'
   // Mientras el cliente acepta y paga, conviene verificar la casa: sin eso no se asigna.
   if (
@@ -56,6 +65,8 @@ export const SECCION_DEL_PASO: Partial<Record<Paso, string>> = {
   verificar_comprobante: 'pago',
   asignar: 'asignacion',
   verificar_hogar: 'casa',
+  pasar_a_rapido: 'ofertas',
+  esperar_ofertas: 'ofertas',
   llegada_manual: 'llegada',
   resolver_disputa: 'reclamo',
   registrar_llamada: 'cierre',
@@ -70,10 +81,18 @@ export function describirPaso(paso: Paso | null, s: Solicitud): string {
         : 'Solicitud cancelada.'
     case 'cotizar':
       return 'Envía la cotización al cliente.'
+    case 'pasar_a_rapido':
+      return 'Nadie ofertó a tiempo. Pásala a «Fixer elige» para cotizar y asignar.'
+    case 'esperar_ofertas':
+      return 'El cliente está recibiendo ofertas del personal. Cuando elija una, sigue el pago.'
     case 'verificar_comprobante':
       return 'Revisa el comprobante de pago: verifícalo o recházalo con motivo.'
     case 'asignar':
-      return 'Asigna a una persona disponible para la fecha y turno.'
+      if (modoDe(s) === 'ofertas')
+        return 'El cliente ya eligió a la persona. Se asigna sola al verificar pago y casa.'
+      return s.ofrecimiento
+        ? 'Esperando que la persona acepte el servicio. Si no responde, pasa a la siguiente.'
+        : 'Ofrécele el servicio a la mejor persona disponible o asígnalo directo.'
     case 'verificar_hogar':
       return 'Verifica la casa del cliente (llamada, foto por WhatsApp o servicio anterior). Sin eso no se asigna.'
     case 'llegada_manual':

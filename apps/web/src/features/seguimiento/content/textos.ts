@@ -25,6 +25,11 @@ export const SIGUIENTE_PASO: Record<Estado, string> = {
   cancelada: 'Esta solicitud ya no está activa.',
 }
 
+/** «Con ofertas»: mientras llegan las ofertas no hay cotización del equipo. */
+export const CON_OFERTAS = {
+  solicitada: 'Personas verificadas cerca te mandan su precio. Elige la que prefieras.',
+} as const
+
 export const NO_ENCONTRADA = {
   titulo: 'No encontramos esta solicitud',
   texto: 'Revisa que el enlace esté completo. Si lo copiaste de WhatsApp, ábrelo desde ahí.',

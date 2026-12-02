@@ -11,6 +11,7 @@ import { VerificacionCasa } from '@/features/direccion/components/verificacion-c
 import { UbicacionPanel } from '@/features/en-camino/components/ubicacion-panel'
 import { useVerificacionHogar } from '@/features/direccion/hooks/use-verificacion-hogar'
 import { LlegadaSolicitud } from '@/features/llegada/components/llegada-solicitud'
+import { OfertasPanel } from '@/features/ofertas/components/ofertas-panel'
 import { Pago } from '@/features/pagos/components/pago'
 import { Cargando, Seccion } from '@/features/panel-shell/components/ui'
 import { usePanel } from '@/features/panel-shell/hooks/use-panel'
@@ -69,6 +70,9 @@ function VistaDetalle({ s }: { s: Solicitud }) {
           </div>
           <div className="order-4 lg:order-none">
             <VerificacionSolicitud s={s} />
+          </div>
+          <div className="order-5 empty:hidden lg:order-none">
+            <OfertasPanel s={s} principal={paso === 'pasar_a_rapido'} />
           </div>
           <div className="order-5 lg:order-none">
             <Cotizacion s={s} principal={paso === 'cotizar'} />

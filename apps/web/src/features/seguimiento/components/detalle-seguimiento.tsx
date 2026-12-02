@@ -16,6 +16,7 @@ import { ChatServicio } from '@/features/chat/components/chat-servicio'
 import { TarjetaEnCamino } from '@/features/en-camino/components/tarjeta-en-camino'
 import { TarjetaEvaluacion } from '@/features/evaluacion/components/tarjeta-evaluacion'
 import { ConfirmacionServicio } from '@/features/hogar/components/confirmacion-servicio'
+import { OfertasCliente } from '@/features/ofertas/components/ofertas-cliente'
 import { useAccionCliente } from '../hooks/use-seguimiento'
 import { rutaDetallePanel, vieneDelPanel } from '../model/enlaces-demo'
 import { accionPrincipal, actorCliente, mensajeWhatsApp, nombreDePila } from '../model/seguimiento'
@@ -86,7 +87,10 @@ export function DetalleSeguimiento({
           {(puedeConfirmar || puedeReclamar) && (
             <ConfirmacionServicio solicitud={s} proveedor={proveedor} />
           )}
-          {muestraProveedor && proveedor && <TarjetaProveedor proveedor={proveedor} />}
+          <OfertasCliente solicitud={s} clienteId={chatClienteId} principal={principal === 'elegir_oferta'} />
+          {muestraProveedor && proveedor && (
+            <TarjetaProveedor proveedor={proveedor} solicitud={s} clienteId={chatClienteId} />
+          )}
           {conCodigosLlegada && proveedor && (
             <TarjetaEnCamino solicitud={s} nombre={nombreDePila(proveedor.nombre)} />
           )}

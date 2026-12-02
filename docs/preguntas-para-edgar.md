@@ -151,6 +151,20 @@ Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo 
 3. **¿Dominio?** ¿fixer.gt para todo?
 4. **¿Presupuesto mensual** para servicios externos? Por ejemplo: base de datos, mensajes de WhatsApp o SMS, mapas, almacenamiento de fotos.
 
+## 11. «Fixer elige», «Con ofertas» y pedir en 1 toque
+
+1. **¿Qué modos lanzamos?** Propuesta: los dos; «Fixer elige» como predeterminado.
+2. **«Fixer elige»: ¿cuánto tiempo tiene la persona para aceptar?** Propuesta: 60 minutos; si no responde o no puede, se ofrece a la siguiente (hasta 3) y luego vuelve al equipo.
+3. **¿Ofrecemos solos o el equipo da el clic?** Propuesta: el equipo da el clic al inicio; después, automático.
+4. **«Con ofertas»: ¿cuánto tiempo recibe ofertas y cuánto vale cada una?** Propuesta: 24 horas la publicación y 12 horas cada oferta.
+5. **¿Límites de ofertas?** Propuesta: 2 por persona (contando las retiradas) y 8 por trabajo.
+6. **¿Precio mínimo y máximo de una oferta?** Propuesta: entre Q150 y Q5,000.
+7. **¿Comisión de Fixer en «Con ofertas»?** Propuesta: 15 % de la oferta; la persona ve cuánto recibe antes de mandarla.
+8. **Si nadie oferta a tiempo:** ¿avisamos al equipo o pasa sola a «Fixer elige»? Propuesta: avisar al equipo.
+9. **¿El cliente puede pedir otra persona?** Propuesta: sí, con motivo, antes de que salga hacia su casa.
+10. **Limpiezas fijas:** ¿descuento por repetir cada semana o cada 15 días? Hoy: sin descuento.
+11. **¿Cuántas favoritas puede guardar un cliente?** Propuesta: 5.
+
 ---
 
 **Lo que no necesita a Edgar** porque es de plataforma ya está aplicado o propuesto en el plan técnico:

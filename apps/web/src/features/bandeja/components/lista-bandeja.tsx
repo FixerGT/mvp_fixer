@@ -1,6 +1,6 @@
 'use client'
 
-import { ETIQUETA_ESTADO, hoyEnGuatemala, nombreMunicipio, turno, type Solicitud } from '@fixer/domain'
+import { ETIQUETA_ESTADO, ETIQUETA_MODO, hoyEnGuatemala, modoDe, nombreMunicipio, turno, type Solicitud } from '@fixer/domain'
 import Link from 'next/link'
 import { useId, useState } from 'react'
 import { IconoBuscar, IconoReloj } from '@/features/panel-shell/components/iconos'
@@ -244,6 +244,12 @@ function FilaSolicitud({
         <span className="mt-1 flex flex-wrap items-center gap-1.5">
           <TipoRegistro tipo="solicitud" codigo={s.codigo} tamano="compacto" />
           <ChipPorTelefono s={s} />
+          <span className={`rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${modoDe(s) === 'ofertas' ? 'bg-sol-l text-sol-d' : 'bg-soft text-mut'}`}>
+            {ETIQUETA_MODO[modoDe(s)]}
+          </span>
+          {s.publicacion?.resultado === 'sin_ofertas' && s.estado === 'solicitada' && (
+            <span className="rounded-full bg-coral-l px-2 py-0.5 text-[11.5px] font-semibold text-coral-d">Nadie ofertó</span>
+          )}
         </span>
         <span className="mt-0.5 flex items-center justify-between gap-2">
           <span className="truncate text-mut">{servicio}</span>

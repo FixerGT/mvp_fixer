@@ -1,5 +1,5 @@
-import { ETIQUETA_ESTADO, comprobanteActual, formatoFechaHora, type Solicitud } from '@fixer/domain'
-import { PAGO, SIGUIENTE_PASO } from '../content/textos'
+import { ETIQUETA_ESTADO, comprobanteActual, formatoFechaHora, modoDe, type Solicitud } from '@fixer/domain'
+import { CON_OFERTAS, PAGO, SIGUIENTE_PASO } from '../content/textos'
 
 function queSigue(s: Solicitud): string {
   const c = comprobanteActual(s)
@@ -7,6 +7,8 @@ function queSigue(s: Solicitud): string {
   if (s.estado === 'confirmada' && c?.estado === 'rechazado')
     return `${PAGO.rechazado} ${PAGO.otro}`
   if (s.estado === 'confirmada' && c?.estado === 'verificado') return PAGO.asignando
+  if (s.estado === 'solicitada' && modoDe(s) === 'ofertas' && s.publicacion?.resultado == null)
+    return CON_OFERTAS.solicitada
   return SIGUIENTE_PASO[s.estado]
 }
 

@@ -163,6 +163,23 @@ Saltadas, todas por proyecto y con razón escrita en la prueba:
 
 ---
 
+## Autoservicio del cliente (2 dic, rama `feat/autoservicio-cliente`)
+
+Reglas en `packages/domain` (con pruebas) y valores en `config/politicas.ts` (`FIXO_CONFIG.politicas`), pendientes de Edgar (ver `preguntas-para-edgar.md`, §2.6, §3 y §8):
+
+- **Cancelar** (`solicitud/cancelacion.ts`): `vistaCancelacion` dice antes de confirmar «Sin cargo hasta …» o el cargo (% o monto), cuánto va al personal y cuánto se devuelve. `aplicar('cancelar')` guarda `sinCargoHasta` y `cargo` en la cancelación.
+- **Cambiar fecha** (`solicitud/reprogramacion.ts`, acción nueva `reprogramar`): máximo de cambios, horas de anticipación y rango de días. Si la persona asignada choca en la nueva fecha queda libre (`se_libera`, vuelve a `confirmada`); si no, se mantiene. Queda en `solicitud.reprogramaciones` y en la bitácora.
+- **Calificar** con etiquetas (`calificacion/calificacion.ts`): `calificacionDe(proveedorId, solicitudes)` es la única fuente del promedio. Calificación baja (umbral configurable) → aviso en el panel hasta registrar la llamada de cierre.
+- **Propina** (`pagos/propina.ts`, acción nueva `dar_propina`): sugeridas u otro monto, métodos de la config, una por servicio, se registra para pagarla al personal (`pagadaAlPersonalEn`).
+- **Recibo** (`pagos/recibo.ts`): `reciboDe` arma el desglose; `esFactura: false` (FEL pendiente).
+- **Avisos** (`avisos/avisos.ts`): `avisosDelCliente` y `avisosDelPersonal` salen de la bitácora; `AVISOS_PARA_ENVIAR` marca los que luego saldrán por WhatsApp o push (el outbox es del backend).
+
+**Contrato nuevo de `FixerRepository`:** `listarAvisos(actor)`, `marcarAvisosLeidos(ids | 'todos', actor)` y `calificacionProveedor(proveedorId)`. Hechos en el mock (`mock/autoservicio.ts`, leídos en `EstadoDemo.avisosLeidos`). En `HttpRepository` los tres son `NO_IMPLEMENTADO`: hace falta una tabla de leídos por actor y un endpoint que use `avisosDelCliente`/`avisosDelPersonal` y `calificacionDe`.
+
+**Pendiente en el servidor:** `reprogramar` y `dar_propina` ya pasan por `aplicar()`, pero la revisión de choques del servidor carga las solicitudes de la persona por la fecha vieja (`s.fecha`); para cambiar de fecha debe cargar también las de la fecha nueva.
+
+---
+
 ## Mapa de rutas
 
 ### Cliente
@@ -176,7 +193,10 @@ Saltadas, todas por proyecto y con razón escrita en la prueba:
 | `/mi-hogar` | Casa, próximo servicio, confirmación |
 | `/mi-hogar/casas/nueva` · `/mi-hogar/casas/[id]` | Alta / edición de casa |
 | `/mi-hogar/propiedad/*` | Redirect a `/mi-hogar/casas/*` |
-| `/mi-hogar/servicios/[id]` | Seguimiento con sesión |
+| `/mi-hogar/servicios/[id]` | Seguimiento con sesión; cambiar fecha, cancelar, calificar y propina |
+| `/mi-hogar/servicios/[id]/recibo` | Recibo imprimible (no es factura) |
+| `/mi-hogar/historial` | Historial por casa con filtros y recibos |
+| `/mi-hogar/avisos` | Centro de avisos del cliente |
 | `/mi-hogar/datos` | Mis datos: qué guardamos, para qué, quién lo ve y cuánto tiempo |
 | `/s/[token]` | Seguimiento por enlace (sin dirección) |
 | `/terminos` · `/privacidad` | Legal |

@@ -1,9 +1,10 @@
 'use client'
 
-import { cotizacionVigente, formatoFechaServicio, turno, type Solicitud } from '@fixer/domain'
+import { FIXO_CONFIG, cotizacionVigente, formatoFechaServicio, puede, turno, type Solicitud } from '@fixer/domain'
 import Link from 'next/link'
 import { useState } from 'react'
 import { EstadoChip } from '@/features/panel-shell/components/ui'
+import { RUTAS } from '@/shared/lib/rutas'
 import { claseBoton } from '@/shared/ui/boton'
 import { Vacio } from '@/shared/ui/vacio'
 
@@ -65,6 +66,11 @@ export function ListaSolicitudesCliente({
           ))}
         </ul>
       )}
+      {pestaña === 'historial' && (
+        <Link href={RUTAS.historial} className="inline-flex min-h-11 items-center font-semibold text-anil underline underline-offset-4">
+          Ver historial por casa y recibos
+        </Link>
+      )}
     </section>
   )
 }
@@ -76,7 +82,7 @@ function rutaSeguimiento(s: Solicitud): string {
 function FilaSolicitud({ s }: { s: Solicitud }) {
   const cot = cotizacionVigente(s)
   const puedeAceptar = s.estado === 'cotizada' && cot
-  const puedeCalificar = (s.estado === 'cerrada' || s.estado === 'finalizada') && !s.evaluacion
+  const puedeCalificar = puede(s, 'evaluar', 'cliente', FIXO_CONFIG).ok
   return (
     <li className="space-y-2 px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

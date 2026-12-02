@@ -37,6 +37,21 @@ function postulacion(parcial: Partial<Postulacion> & Pick<Postulacion, 'id' | 'e
 }
 
 describe('listarAvisosNotificacion', () => {
+  it('avisa de una calificación baja hasta que haya llamada de cierre', () => {
+    const ev = (estrellas: 1 | 2 | 3 | 4 | 5) => ({ estrellas, comentario: '', creadaEn: '2026-01-20T20:00:00Z' })
+    const baja = solicitud({ id: 'b', estado: 'cerrada', evaluacion: ev(2), llamadaCierre: null })
+    const buena = solicitud({ id: 'c', estado: 'cerrada', evaluacion: ev(5), llamadaCierre: null })
+    const llamada = solicitud({
+      id: 'd',
+      estado: 'cerrada',
+      evaluacion: ev(1),
+      llamadaCierre: { resultado: 'conforme', nota: '', registradaPor: { tipo: 'agente', id: 'a', nombre: 'Lucía' }, registradaEn: 'x' },
+    })
+    const avisos = listarAvisosNotificacion([baja, buena, llamada], [], '2026-01-21')
+    expect(avisos.map((a) => a.id)).toEqual(['sol-calif-b'])
+    expect(avisos[0]?.descripcion).toBe('Calificó con 2 de 5: llámale')
+  })
+
   it('incluye postulaciones nuevas y solicitudes sin cotizar', () => {
     const avisos = listarAvisosNotificacion(
       [solicitud({ id: 's1', estado: 'solicitada' })],

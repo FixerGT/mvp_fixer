@@ -43,7 +43,10 @@ Teléfonos de prueba (semilla): equipo Andrea Ramírez (admin) `55550201` y Luc�
 | `/crear-cuenta` | Cuenta nueva: teléfono → código → nombre + primera casa con pin. Si el número ya tenía cuenta, entra a Mi hogar y lo avisa. `/ingresar?modo=crear` redirige aquí | — |
 | `/mi-hogar` | Casas y próximo servicio | Cliente |
 | `/solicitar` | Pedir limpieza: casa, servicio, extras, día y turno, con «Tu solicitud» | Cliente |
-| `/mi-hogar/servicios/[id]` | Seguimiento: precio, pago, quién llega, «llega en ~N min», chat, código/QR de llegada, confirmar o reclamar | Cliente |
+| `/mi-hogar/servicios/[id]` | Seguimiento: precio, pago, quién llega, «llega en ~N min», chat, código/QR de llegada, confirmar o reclamar, cambiar la fecha o cancelar según la política, calificar con propina | Cliente |
+| `/mi-hogar/servicios/[id]/recibo` | Recibo imprimible: desglose, propina, total y método de pago (no es factura) | Cliente |
+| `/mi-hogar/historial` | Historial por casa con filtros (terminados, cancelados) y enlace a cada recibo | Cliente |
+| `/mi-hogar/avisos` | Avisos de cada paso de sus servicios, con los no leídos (campana en la barra) | Cliente |
 | `/mi-hogar/casas/nueva` · `/mi-hogar/casas/[id]` | Agregar o editar una casa y su pin (`/mi-hogar/propiedad/*` redirige aquí) | Cliente |
 | `/mi-hogar/datos` | Mis datos: qué guardamos, para qué, quién lo ve y cuánto tiempo | Cliente |
 
@@ -52,7 +55,7 @@ Teléfonos de prueba (semilla): equipo Andrea Ramírez (admin) `55550201` y Luc�
 | Ruta | Qué hace | Sesión |
 | --- | --- | --- |
 | `/proveedor/entrar` | Teléfono → código | — |
-| `/proveedor` | Servicios de hoy y próximos | Personal |
+| `/proveedor` | Servicios de hoy y próximos, cambios en sus servicios y su calificación promedio | Personal |
 | `/proveedor/servicio/[id]` | «Voy en camino», llegada (QR, código o sin nadie), fotos antes/después, chat y salida | Personal |
 
 ### Equipo — entra en `/equipo/entrar` (sin enlace en el inicio; el rol sale de la cuenta)

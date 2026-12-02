@@ -1,4 +1,10 @@
-import { FIXO_CONFIG as C } from '@fixer/domain'
+import { FIXO_CONFIG as C, formatoQ } from '@fixer/domain'
+
+const P = C.politicas
+const cargoTardio =
+  P.cancelacion.cargoTardio.tipo === 'porcentaje'
+    ? `el ${P.cancelacion.cargoTardio.valor} %`
+    : formatoQ(P.cancelacion.cargoTardio.centavos)
 
 /**
  * Resumen de `docs/preguntas-para-edgar.md` para el panel del recorrido.
@@ -65,18 +71,35 @@ export const PREGUNTAS_EDGAR: readonly SeccionPreguntas[] = [
         pregunta: '¿Cuándo se le paga al personal?',
         hoy: `Cuando el cliente confirma o pasan ${C.horasConfirmacion} horas sin reclamo.`,
       },
+      {
+        pregunta: '¿Propina?',
+        hoy: `Opcional al calificar: ${P.propina.sugeridasCentavos.map(formatoQ).join(', ')} u otro monto; ${P.propina.porcentajeParaPersonal} % para el personal.`,
+      },
     ],
   },
   {
     titulo: 'Cancelaciones y ausencias',
     preguntas: [
-      { pregunta: '¿Hasta cuándo se cancela sin cargo?' },
-      { pregunta: 'Si el cliente cancela tarde, ¿se cobra algo?' },
+      {
+        pregunta: '¿Hasta cuándo se cancela sin cargo?',
+        hoy: `Hasta ${P.cancelacion.horasSinCargo} horas antes del turno; el cliente lo ve antes de confirmar.`,
+      },
+      {
+        pregunta: 'Si el cliente cancela tarde, ¿se cobra algo?',
+        hoy: `Con precio aceptado, ${cargoTardio}; ${P.cancelacion.porcentajeParaPersonal} % del cargo para el personal.`,
+      },
       {
         pregunta: 'Si el cliente no está en casa: ¿cuánto espera el personal y se cobra la visita?',
       },
       { pregunta: 'Si el personal no llega o cancela: ¿se reasigna, se compensa al cliente?' },
-      { pregunta: '¿Se puede reprogramar?' },
+      {
+        pregunta: '¿Se puede reprogramar?',
+        hoy: `Hasta ${P.reprogramacion.maximas} veces, hasta ${P.reprogramacion.horasAntes} horas antes y a ${P.reprogramacion.diasMaximos} días como máximo.`,
+      },
+      {
+        pregunta: '¿La persona asignada tiene que aceptar la nueva fecha?',
+        hoy: 'Si sigue libre se queda; si no, queda libre y el equipo asigna a otra.',
+      },
     ],
   },
   {
@@ -168,8 +191,15 @@ export const PREGUNTAS_EDGAR: readonly SeccionPreguntas[] = [
         pregunta: '¿El equipo crea solicitudes a nombre del cliente cuando llama por teléfono?',
         hoy: 'Sí, desde el panel.',
       },
-      { pregunta: 'Llamada de cierre: ¿siempre o solo con evaluación baja?' },
+      {
+        pregunta: 'Llamada de cierre: ¿siempre o solo con evaluación baja?',
+        hoy: `El panel avisa con ${P.calificacion.umbralAviso} estrellas o menos.`,
+      },
       { pregunta: '¿Qué reportes necesita ver Edgar?' },
+      {
+        pregunta: '¿Qué etiquetas ofrecemos al calificar?',
+        hoy: `${P.calificacion.etiquetas.join(', ')}. El personal solo ve su promedio.`,
+      },
     ],
   },
   {

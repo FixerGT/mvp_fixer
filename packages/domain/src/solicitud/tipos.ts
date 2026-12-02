@@ -77,6 +77,8 @@ export interface Comprobante {
   nombreArchivo: string
   tipoMime: string
   tamanoBytes: number
+  /** Referencia al archivo en el almacén (con la API). Sin ella, solo hay metadatos. */
+  archivoId?: string | null
   subidoEn: string
   estado: EstadoComprobante
   motivoRechazo: string | null

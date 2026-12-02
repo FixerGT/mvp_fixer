@@ -379,6 +379,7 @@ export function aplicar(
         nombreArchivo: accion.archivo.nombre,
         tipoMime: accion.archivo.tipoMime,
         tamanoBytes: accion.archivo.tamanoBytes,
+        ...(accion.archivo.archivoId ? { archivoId: accion.archivo.archivoId } : {}),
         subidoEn: ahora,
         estado: 'en_revision',
         motivoRechazo: null,

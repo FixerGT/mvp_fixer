@@ -16,11 +16,13 @@ export const ETIQUETA_ETAPA: Record<EtapaPostulacion, string> = {
   rechazada: 'Rechazada',
 }
 
-/** Metadatos del CV. El archivo vive en almacenamiento privado (fase 2). */
+/** Metadatos del CV. El archivo vive en el almacén privado; aquí solo su referencia. */
 export interface ArchivoAdjunto {
   nombreArchivo: string
   tipoMime: string
   tamanoBytes: number
+  /** Referencia al archivo subido (`subirArchivo`). En el mock no se guarda el contenido. */
+  archivoId?: string | null
 }
 
 export interface NotaPostulacion {

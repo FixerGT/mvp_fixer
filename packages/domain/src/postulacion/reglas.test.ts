@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  POSTULANTE_WEB,
+  agregarNotaPostulacion,
+  crearPostulacion,
   TRANSICIONES_POSTULACION,
   aleatorioReferencia,
   moverPostulacion,
@@ -264,5 +267,47 @@ describe('proveedorDesdePostulacion', () => {
     expect(prov.municipios).toEqual(['mixco'])
     expect(prov.activo).toBe(true)
     expect(prov.identidadVerificadaEn).toBe('2026-01-01T00:00:00.000Z')
+  })
+})
+
+describe('crearPostulacion y notas', () => {
+  it('arma la postulación nueva con su evento, sin el teléfono en la bitácora', () => {
+    const data = nuevaPostulacionSchema.parse({
+      idempotencyKey: 'k',
+      nombre: 'María García',
+      telefono: '55010001',
+      municipioId: 'mixco',
+      experiencia: 'Más de 5 años',
+      disponibilidad: ['Mañana 8:00–12:00'],
+      sobreTi: 'Limpieza.',
+      cv: { nombreArchivo: 'cv.pdf', tipoMime: 'application/pdf', tamanoBytes: 10, archivoId: 'a1' },
+      aceptaPrivacidad: true,
+    })
+    const { postulacion, evento } = crearPostulacion(data, {
+      id: 'p1',
+      ahora,
+      referencia: 'PO-261129-ABCD',
+    })
+    expect(postulacion.etapa).toBe('nueva')
+    expect(postulacion.cv?.archivoId).toBe('a1')
+    expect(postulacion.historial).toEqual([{ etapa: 'nueva', en: ahora, por: POSTULANTE_WEB }])
+    expect(evento.despues).toEqual({
+      referencia: 'PO-261129-ABCD',
+      etapa: 'nueva',
+      nombre: 'María García',
+    })
+    expect(JSON.stringify(evento)).not.toContain('55010001')
+  })
+
+  it('solo el equipo anota, y la nota no puede ir vacía', () => {
+    const p = postulacionBase()
+    const cliente: Actor = { tipo: 'cliente', id: 'c', nombre: 'C' }
+    expect(agregarNotaPostulacion(p, 'Hola', { actor: cliente, ahora }).ok).toBe(false)
+    const vacia = agregarNotaPostulacion(p, '   ', { actor: admin, ahora })
+    expect(!vacia.ok && vacia.error.codigo).toBe('DATOS_INVALIDOS')
+    const r = agregarNotaPostulacion(p, ' Llamar el lunes ', { actor: admin, ahora })
+    expect(r.ok && r.valor.postulacion.notas).toEqual([
+      { texto: 'Llamar el lunes', por: admin, en: ahora },
+    ])
   })
 })

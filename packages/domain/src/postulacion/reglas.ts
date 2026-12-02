@@ -45,6 +45,7 @@ const archivoCvSchema = z.object({
     .int()
     .positive()
     .max(5 * 1024 * 1024, 'El archivo no puede pesar más de 5 MB.'),
+  archivoId: z.string().min(1).max(64).nullish(),
 })
 
 export const nuevaPostulacionSchema = z.object({
@@ -208,6 +209,120 @@ export function proveedorDesdePostulacion(p: Postulacion, id: string, ahora: str
     foto: null,
     identidadVerificadaEn: ahora,
     reclamosPerdidos: 0,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Crear y anotar (las usan el mock y el servidor)
+// ---------------------------------------------------------------------------
+
+/** Quien se postula desde la web, sin cuenta. Queda así en el historial y en la bitácora. */
+export const POSTULANTE_WEB: Actor = { tipo: 'cliente', id: 'cliente-web', nombre: 'Cliente' }
+
+/** Las postulaciones las revisa y mueve nuestro equipo (agente o admin). */
+export function puedeGestionarPostulaciones(actor: Pick<Actor, 'tipo'>): boolean {
+  return actor.tipo === 'agente' || actor.tipo === 'admin'
+}
+
+/** Arma la postulación nueva (etapa «nueva») y su evento. No guarda nada. */
+export function crearPostulacion(
+  data: NuevaPostulacionValidada,
+  ctx: { id: string; ahora: string; referencia: string },
+): ResultadoMover {
+  const { id, ahora, referencia } = ctx
+  const postulacion: Postulacion = {
+    id,
+    referencia,
+    creadaEn: ahora,
+    actualizadaEn: ahora,
+    etapa: 'nueva',
+    nombre: data.nombre,
+    telefono: data.telefono,
+    correo: data.correo ?? null,
+    municipioId: data.municipioId,
+    experiencia: data.experiencia,
+    disponibilidad: data.disponibilidad,
+    sobreTi: data.sobreTi,
+    cv: data.cv
+      ? {
+          nombreArchivo: data.cv.nombreArchivo,
+          tipoMime: data.cv.tipoMime,
+          tamanoBytes: data.cv.tamanoBytes,
+          ...(data.cv.archivoId ? { archivoId: data.cv.archivoId } : {}),
+        }
+      : null,
+    privacidadAceptadaEn: ahora,
+    notas: [],
+    historial: [{ etapa: 'nueva', en: ahora, por: POSTULANTE_WEB }],
+    motivoRechazo: null,
+    proveedorId: null,
+  }
+  return {
+    postulacion,
+    evento: {
+      en: ahora,
+      actor: POSTULANTE_WEB,
+      accion: 'crear',
+      entidad: 'postulacion',
+      entidadId: id,
+      antes: null,
+      despues: { referencia, etapa: 'nueva', nombre: postulacion.nombre },
+    },
+  }
+}
+
+export type ResultadoNota =
+  | { ok: true; valor: ResultadoMover }
+  | { ok: false; error: { codigo: 'SIN_PERMISO' | 'DATOS_INVALIDOS'; mensaje: string } }
+
+/** Nota interna del equipo sobre una postulación. */
+export function agregarNotaPostulacion(
+  p: Postulacion,
+  texto: string,
+  ctx: { actor: Actor; ahora: string },
+): ResultadoNota {
+  if (!puedeGestionarPostulaciones(ctx.actor)) {
+    return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo el equipo puede agregar notas.' } }
+  }
+  const limpio = texto.trim().slice(0, 1000)
+  if (!limpio) {
+    return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje: 'La nota no puede estar vacía.' } }
+  }
+  return {
+    ok: true,
+    valor: {
+      postulacion: {
+        ...p,
+        actualizadaEn: ctx.ahora,
+        notas: [...p.notas, { texto: limpio, por: ctx.actor, en: ctx.ahora }],
+      },
+      evento: {
+        en: ctx.ahora,
+        actor: ctx.actor,
+        accion: 'nota',
+        entidad: 'postulacion',
+        entidadId: p.id,
+        antes: null,
+        despues: { nota: limpio },
+      },
+    },
+  }
+}
+
+/** Evento de bitácora del proveedor que nace al aprobar una postulación. */
+export function eventoProveedorAprobado(
+  proveedor: Proveedor,
+  actor: Actor,
+  ahora: string,
+): Omit<EventoPostulacion, 'entidad'> & { entidad: 'proveedor' } {
+  return {
+    en: ahora,
+    actor,
+    accion: 'crear',
+    entidad: 'proveedor',
+    entidadId: proveedor.id,
+    antes: null,
+    despues: { nombre: proveedor.nombre, municipios: proveedor.municipios },
   }
 }
 

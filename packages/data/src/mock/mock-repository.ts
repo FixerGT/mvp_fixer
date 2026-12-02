@@ -17,6 +17,17 @@ import {
   proveedorDesdePostulacion,
   referenciaPostulacion,
   aleatorioReferencia,
+  agregarNotaPostulacion as agregarNotaDominio,
+  avisoCodigoAcceso,
+  avisosDeAccion,
+  crearPostulacion as crearPostulacionDominio,
+  eventoProveedorAprobado,
+  puedeGestionarPostulaciones,
+  revisarArchivo,
+  telefonoOcultoAviso,
+  vistaSeguimientoPorEnlace,
+  type AvisoEnBandeja,
+  type AvisoNuevo,
   requiereBitacoraDireccion,
   vistaHogar,
   sinSecretos,
@@ -59,7 +70,9 @@ import {
 import type { ZodError } from 'zod'
 import type {
   AccesoVerificado,
+  ArchivoSubido,
   CodigoEnviado,
+  SubirArchivoInput,
   FiltroPostulaciones,
   FiltroSolicitudes,
   FixerRepository,
@@ -114,7 +127,12 @@ export interface EstadoDemo {
   chats?: Record<string, RegistroChat>
   /** "Voy en camino": última ubicación por solicitud. Sin historial; se borra al llegar. */
   posicionesEnCamino?: Record<string, PosicionEnCamino>
+  /** Avisos que se mandarían por WhatsApp (bandeja de salida). Solo los últimos. */
+  avisos?: AvisoEnBandeja[]
 }
+
+/** Cuántos avisos guarda la demo en el navegador. */
+const MAX_AVISOS_DEMO = 200
 
 export interface OpcionesMock {
   almacen: Almacen
@@ -126,8 +144,6 @@ export interface OpcionesMock {
   /** Código de acceso de 6 dígitos; en pruebas se fija para no depender del azar. */
   generarCodigoAcceso?: () => string
 }
-
-const CLIENTE_WEB: Actor = { tipo: 'cliente', id: 'cliente-web', nombre: 'Cliente' }
 
 export function tokenSeguro(bytes = 18): string {
   const b = new Uint8Array(bytes)
@@ -322,7 +338,8 @@ export class MockRepository implements FixerRepository {
   async obtenerPorToken(token: string) {
     const e = this.estadoLectura()
     const s = e.solicitudes.find((x) => x.token === token)
-    return s ? sinSecretos(s) : null
+    // El enlace se puede reenviar: sin ubicaciones ni fotos (igual que la API).
+    return s ? vistaSeguimientoPorEnlace(sinSecretos(s)) : null
   }
 
   async listarSolicitudes(filtro: FiltroSolicitudes = {}) {
@@ -380,14 +397,17 @@ export class MockRepository implements FixerRepository {
       }
       return { ok: false, error }
     }
-    this.guardar(
-      sinPosicionesTerminadas({
-        ...e,
-        solicitudes: e.solicitudes.map((x) => (x.id === id ? r.valor.solicitud : x)),
-        bitacora: [...e.bitacora, this.evento(r.valor.evento)],
-      }),
-    )
-    return { ok: true, valor: sinSecretos(r.valor.solicitud) }
+    const nueva = r.valor.solicitud
+    const personal = nueva.proveedorId
+      ? (e.proveedores.find((x) => x.id === nueva.proveedorId)?.nombre ?? null)
+      : null
+    const conCambio = sinPosicionesTerminadas({
+      ...e,
+      solicitudes: e.solicitudes.map((x) => (x.id === id ? nueva : x)),
+      bitacora: [...e.bitacora, this.evento(r.valor.evento)],
+    })
+    this.guardar(this.conAvisos(conCambio, avisosDeAccion(p.data.tipo, s, nueva, personal)))
+    return { ok: true, valor: sinSecretos(nueva) }
   }
 
   // ---------- llegada y verificación de la casa ----------
@@ -542,52 +562,15 @@ export class MockRepository implements FixerRepository {
     }
 
     const ahora = this.ahora()
-    const hoy = hoyEnGuatemala(new Date(this.reloj()))
-    const idNuevo = this.generarId()
-
-    const referencia = referenciaPostulacion(hoy, aleatorioReferencia())
-
-    const nueva: Postulacion = {
-      id: idNuevo,
-      referencia,
-      creadaEn: ahora,
-      actualizadaEn: ahora,
-      etapa: 'nueva',
-      nombre: p.data.nombre,
-      telefono: p.data.telefono,
-      correo: p.data.correo ?? null,
-      municipioId: p.data.municipioId,
-      experiencia: p.data.experiencia,
-      disponibilidad: p.data.disponibilidad,
-      sobreTi: p.data.sobreTi,
-      cv: p.data.cv ?? null,
-      privacidadAceptadaEn: ahora,
-      notas: [],
-      historial: [
-        { etapa: 'nueva', en: ahora, por: CLIENTE_WEB },
-      ],
-      motivoRechazo: null,
-      proveedorId: null,
-    }
-
+    const referencia = referenciaPostulacion(hoyEnGuatemala(new Date(ahora)), aleatorioReferencia())
+    const { postulacion, evento } = crearPostulacionDominio(p.data, { id: this.generarId(), ahora, referencia })
     this.guardar({
       ...e,
-      postulaciones: [...(e.postulaciones ?? []), nueva],
-      idempotencia: { ...e.idempotencia, [p.data.idempotencyKey]: idNuevo },
-      bitacora: [
-        ...e.bitacora,
-        this.evento({
-          en: ahora,
-          actor: CLIENTE_WEB,
-          accion: 'crear',
-          entidad: 'postulacion',
-          entidadId: idNuevo,
-          antes: null,
-          despues: { referencia, etapa: 'nueva', nombre: nueva.nombre },
-        }),
-      ],
+      postulaciones: [...(e.postulaciones ?? []), postulacion],
+      idempotencia: { ...e.idempotencia, [p.data.idempotencyKey]: postulacion.id },
+      bitacora: [...e.bitacora, this.evento(evento)],
     })
-    return { ok: true, valor: nueva }
+    return { ok: true, valor: postulacion }
   }
 
   async listarPostulaciones(filtro: FiltroPostulaciones = {}): Promise<Postulacion[]> {
@@ -616,107 +599,120 @@ export class MockRepository implements FixerRepository {
     actor: Actor,
     opciones?: { nota?: string; motivoRechazo?: string },
   ): Promise<ResultadoRepo<Postulacion>> {
-    if (actor.tipo !== 'admin' && actor.tipo !== 'agente')
+    if (!puedeGestionarPostulaciones(actor))
       return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo el equipo puede mover postulaciones.' } }
 
     const e = this.leer()
     const p = (e.postulaciones ?? []).find((x) => x.id === id)
     if (!p) return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos la postulación.' } }
 
+    const ahora = this.ahora()
     const r = moverPostulacionDominio(p, etapa, {
       actor,
-      ahora: this.ahora(),
+      ahora,
       motivoRechazo: opciones?.motivoRechazo,
       nota: opciones?.nota,
     })
     if (!r.ok) return { ok: false, error: { codigo: 'ESTADO_INVALIDO', mensaje: r.error } }
 
-    const { postulacion: nueva, evento } = r.valor
-
-    // Si se aprueba, crear el Proveedor y llenar proveedorId — todo en una escritura
-    let proveedorCreado: Proveedor | null = null
-    let postulacionFinal = nueva
-
+    // Si se aprueba, nace la persona del personal y se llena proveedorId, en una sola escritura.
+    let proveedor: Proveedor | null = null
+    let final = r.valor.postulacion
     if (etapa === 'aprobada') {
-      const proveedorId = this.generarId()
-      proveedorCreado = proveedorDesdePostulacion(nueva, proveedorId, this.ahora())
-      postulacionFinal = { ...nueva, proveedorId }
+      if (e.proveedores.some((x) => x.telefono === p.telefono)) {
+        const mensaje = 'Ya hay una persona del personal con ese teléfono.'
+        return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje, campos: { telefono: mensaje } } }
+      }
+      proveedor = proveedorDesdePostulacion(final, this.generarId(), ahora)
+      final = { ...final, proveedorId: proveedor.id }
     }
 
     this.guardar({
       ...e,
-      postulaciones: (e.postulaciones ?? []).map((x) =>
-        x.id === id ? postulacionFinal : x,
-      ),
-      proveedores: proveedorCreado
-        ? [...e.proveedores, proveedorCreado]
-        : e.proveedores,
+      postulaciones: (e.postulaciones ?? []).map((x) => (x.id === id ? final : x)),
+      proveedores: proveedor ? [...e.proveedores, proveedor] : e.proveedores,
       bitacora: [
         ...e.bitacora,
-        this.evento(evento),
-        ...(proveedorCreado
-          ? [
-              this.evento({
-                en: this.ahora(),
-                actor,
-                accion: 'crear',
-                entidad: 'proveedor',
-                entidadId: proveedorCreado.id,
-                antes: null,
-                despues: { nombre: proveedorCreado.nombre, municipios: proveedorCreado.municipios },
-              }),
-            ]
-          : []),
+        this.evento(r.valor.evento),
+        ...(proveedor ? [this.evento(eventoProveedorAprobado(proveedor, actor, ahora))] : []),
       ],
     })
-
-    return { ok: true, valor: postulacionFinal }
+    return { ok: true, valor: final }
   }
 
   async agregarNotaPostulacion(id: string, texto: string, actor: Actor): Promise<ResultadoRepo<Postulacion>> {
-    if (actor.tipo !== 'admin' && actor.tipo !== 'agente')
+    if (!puedeGestionarPostulaciones(actor))
       return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo el equipo puede agregar notas.' } }
-
     const e = this.leer()
     const p = (e.postulaciones ?? []).find((x) => x.id === id)
     if (!p) return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos la postulación.' } }
-    if (!texto.trim()) return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje: 'La nota no puede estar vacía.', campos: {} } }
-
-    const ahora = this.ahora()
-    const nueva: Postulacion = {
-      ...p,
-      actualizadaEn: ahora,
-      notas: [...p.notas, { texto: texto.trim(), por: actor, en: ahora }],
+    const r = agregarNotaDominio(p, texto, { actor, ahora: this.ahora() })
+    if (!r.ok) {
+      const { codigo, mensaje } = r.error
+      return {
+        ok: false,
+        error: codigo === 'DATOS_INVALIDOS' ? { codigo, mensaje, campos: {} } : { codigo, mensaje },
+      }
     }
-
     this.guardar({
       ...e,
-      postulaciones: (e.postulaciones ?? []).map((x) => (x.id === id ? nueva : x)),
-      bitacora: [
-        ...e.bitacora,
-        this.evento({
-          en: ahora,
-          actor,
-          accion: 'nota',
-          entidad: 'postulacion',
-          entidadId: id,
-          antes: null,
-          despues: { nota: texto.trim() },
-        }),
-      ],
+      postulaciones: (e.postulaciones ?? []).map((x) => (x.id === id ? r.valor.postulacion : x)),
+      bitacora: [...e.bitacora, this.evento(r.valor.evento)],
     })
-
-    return { ok: true, valor: nueva }
+    return { ok: true, valor: r.valor.postulacion }
   }
 
+  // ---------- archivos: el mock revisa tipo y tamaño y guarda solo los metadatos ----------
 
+  async subirArchivo(input: SubirArchivoInput): Promise<ResultadoRepo<ArchivoSubido>> {
+    const tipoMime = input.archivo.type
+    const tamanoBytes = input.archivo.size
+    const r = revisarArchivo(input.proposito, { tipoMime, tamanoBytes })
+    if (!r.ok) {
+      return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje: r.mensaje, campos: { archivo: r.mensaje } } }
+    }
+    const nombre = input.nombre.slice(-120)
+    return { ok: true, valor: { archivoId: this.generarId(), nombre, tipoMime, tamanoBytes } }
+  }
 
+  /** En el mock no se guarda el contenido: no hay nada que abrir. */
+  async enlaceArchivo(_archivoId: string): Promise<string | null> {
+    return null
+  }
 
+  // ---------- avisos: bandeja de salida (WhatsApp simulado) ----------
 
+  async listarAvisos(): Promise<AvisoEnBandeja[]> {
+    return (this.leer().avisos ?? []).slice().reverse()
+  }
 
-
-
-
+  /** Agrega avisos a la bandeja, con el teléfono oculto. No guarda. */
+  private conAvisos<E extends EstadoDemo>(e: E, nuevos: AvisoNuevo[]): E {
+    if (!nuevos.length) return e
+    const ahora = this.ahora()
+    const telefonoDe = (a: AvisoNuevo): string => {
+      const d = a.destino
+      if (d.tipo === 'telefono') return d.telefono
+      if (d.tipo === 'cliente') return (e.clientes ?? []).find((c) => c.id === d.id)?.telefono ?? ''
+      return e.proveedores.find((x) => x.id === d.id)?.telefono ?? ''
+    }
+    const guardados: AvisoEnBandeja[] = nuevos.map((a) => ({
+      id: this.generarId(),
+      creadoEn: ahora,
+      tipo: a.tipo,
+      canal: 'whatsapp',
+      estado: 'bandeja',
+      destino: {
+        tipo: a.destino.tipo,
+        id: a.destino.tipo === 'telefono' ? null : a.destino.id,
+        telefono: telefonoOcultoAviso(telefonoDe(a)),
+      },
+      solicitudId: a.solicitudId,
+      texto: a.texto,
+      enlace: a.enlace,
+    }))
+    return { ...e, avisos: [...(e.avisos ?? []), ...guardados].slice(-MAX_AVISOS_DEMO) }
+  }
 
   // ---------- clientes y "Mi hogar" (frente "hogar": reemplaza estos cuerpos) ----------
 
@@ -860,7 +856,12 @@ export class MockRepository implements FixerRepository {
   }
 
   async solicitarCodigo(input: SolicitarCodigoInput): Promise<ResultadoRepo<CodigoEnviado>> {
-    return this.pasoAcceso(acceso.solicitarCodigo(this.leer(), input, this.depsAcceso))
+    const paso = acceso.solicitarCodigo(this.leer(), input, this.depsAcceso)
+    // El código «sale» por WhatsApp: queda en la bandeja de salida, oculto.
+    if (paso.estado && paso.resultado.ok) {
+      paso.estado = this.conAvisos(paso.estado, [avisoCodigoAcceso(input.telefono)])
+    }
+    return this.pasoAcceso(paso)
   }
 
   async verificarCodigo(input: VerificarCodigoInput): Promise<ResultadoRepo<AccesoVerificado>> {

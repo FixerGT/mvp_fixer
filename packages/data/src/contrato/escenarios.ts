@@ -1,5 +1,7 @@
 import {
   MASCARA_SECRETO,
+  OPCIONES_DISPONIBILIDAD,
+  OPCIONES_EXPERIENCIA,
   SERVICIOS_INICIALES,
   type Actor,
   type NuevoHogarInput,
@@ -62,6 +64,19 @@ const MANANA_DEL_SERVICIO = '2026-11-30T14:00:00.000Z'
 const ANDREA = { telefono: '55550201', id: 'u-andrea' } // admin
 const LUCIA = { telefono: '55550202', id: 'u-lucia' } // agente
 const ROSA = { telefono: '55550101', id: 'p-rosa' } // atiende Mixco
+
+/** JPEG real de 1×1 (la API revisa el tipo por el contenido). */
+const JPEG_B64 =
+  '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////2wBDAf//////////////////////////////////////////////////////////////////////////////////////wAARCAABAAEDAREAAhEBAxEB/8QAFwABAQEBAAAAAAAAAAAAAAAAAAUGB//EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAGfAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAQUCf//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQMBAT8Bf//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQIBAT8Bf//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEABj8Cf//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAT8hf//Z'
+const FOTO_JPEG = `data:image/jpeg;base64,${JPEG_B64}`
+const blobJpeg = () =>
+  new Blob([Uint8Array.from(atob(JPEG_B64), (c) => c.charCodeAt(0))], { type: 'image/jpeg' })
+
+/** Ubicaciones de quien va en camino: a unos 200 m y a unos 2 km de la casa de prueba. */
+const CERCA = { lat: 14.6331, lng: -90.6082, precisionM: 10 }
+const LEJOS = { lat: 14.65, lng: -90.6062, precisionM: 15 }
+
+const HOGAR_POR_TELEFONO = '3f2b8c1a-0d4e-4b6f-9a7c-1e2d3c4b5a69'
 
 export const hogarDePrueba = (): NuevoHogarInput => ({
   alias: 'Casa',
@@ -473,11 +488,10 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       expect(asignada.valor.verificacion.codigoLlegada).toBe(MASCARA_SECRETO)
       expect((await cli.r.obtenerSolicitud(id))?.verificacion.codigoLlegada).toBe(MASCARA_SECRETO)
 
-      // Los eventos del chat (`chat_*`) son de la fase 3B: el mock los registra, el servidor todavía no.
-      const eventos = (await lucia.r.bitacora({ entidadId: id })).filter(
-        (e) => !e.accion.startsWith('chat_'),
-      )
+      // Al asignar se abre el chat: queda en la bitácora (los mensajes, nunca).
+      const eventos = await lucia.r.bitacora({ entidadId: id })
       expect(eventos.map((e) => e.accion)).toEqual([
+        'chat_abierto',
         'asignar',
         'verificar_comprobante',
         'subir_comprobante',
@@ -570,6 +584,266 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
     it('cerrar sesión', async () => {
       const { r } = await entrar('proveedor', ROSA.telefono)
       await r.cerrarSesion()
+    })
+    // ---------- chat del servicio ----------
+
+    it('chat: el cliente escribe, el contacto se oculta y la persona asignada lo lee', async () => {
+      const { cli, id } = await solicitudAsignada()
+      const enviado = await cli.r.enviarMensaje(id, 'Hola, mi número es 5555 1234', cli.actor)
+      expect(enviado.ok).toBe(true)
+      if (!enviado.ok) return
+      expect(enviado.valor.ocultado).toBe(true)
+      expect(enviado.valor.mensaje.texto).not.toContain('5555')
+
+      ahora = '2026-11-28T15:05:00.000Z'
+      const rosa = await entrar('proveedor', ROSA.telefono)
+      expect((await rosa.r.noLeidos(rosa.actor)).total).toBe(1)
+      const conv = await rosa.r.listarMensajes(id, rosa.actor)
+      expect(conv.ok).toBe(true)
+      if (!conv.ok) return
+      expect(conv.valor.rol).toBe('personal')
+      expect(conv.valor.puedeEscribir).toBe(true)
+      expect(conv.valor.participantes).toEqual({ cliente: 'Ana', personal: 'Rosa' })
+      expect(conv.valor.mensajes.map((m) => m.autor.nombre)).toEqual(['Ana'])
+      await rosa.r.marcarLeidos(id, rosa.actor)
+      expect((await rosa.r.noLeidos(rosa.actor)).total).toBe(0)
+
+      const respuesta = await rosa.r.enviarMensaje(id, 'Voy a las 8', rosa.actor)
+      expect(respuesta.ok && respuesta.valor.mensaje.autor.rol).toBe('personal')
+      expect((await cli.r.noLeidos(cli.actor)).porSolicitud).toEqual({ [id]: 1 })
+      const vacio = await cli.r.enviarMensaje(id, '   ', cli.actor)
+      expect(!vacio.ok && vacio.error.codigo).toBe('MENSAJE_VACIO')
+    })
+
+    // ---------- «Voy en camino» y llegada con foto ----------
+
+    it('en camino: solo la última ubicación; al llegar con foto se borra', async () => {
+      const { cli, id } = await solicitudAsignada()
+      ahora = MANANA_DEL_SERVICIO
+      const rosa = await entrar('proveedor', ROSA.telefono)
+      const sinSalir = await rosa.r.actualizarPosicion(id, CERCA, rosa.actor)
+      expect(!sinSalir.ok && sinSalir.error.codigo).toBe('ESTADO_INVALIDO')
+
+      expect((await rosa.r.ejecutar(id, { tipo: 'marcar_en_camino' }, rosa.actor)).ok).toBe(true)
+      const lectorCliente = { tipo: 'cliente' as const, id: cli.actor.id }
+      expect((await cli.r.posicionEnCamino(id, lectorCliente))?.posicion).toBeNull()
+      expect((await rosa.r.actualizarPosicion(id, LEJOS, rosa.actor)).ok).toBe(true)
+      const p = await rosa.r.actualizarPosicion(id, CERCA, rosa.actor)
+      expect(p.ok && p.valor).toEqual({ ...CERCA, en: MANANA_DEL_SERVICIO })
+      const visto = await cli.r.posicionEnCamino(id, lectorCliente)
+      expect(visto?.posicion).toEqual({ ...CERCA, en: MANANA_DEL_SERVICIO })
+      expect(visto?.vigente).toBe(true)
+      expect((visto?.distanciaM ?? 0) > 100 && (visto?.distanciaM ?? 0) < 300).toBe(true)
+
+      const codigos = await cli.r.codigosDeLlegada(id, cli.actor)
+      if (!codigos) throw new Error('sin códigos')
+      const llegada = await rosa.r.ejecutar(
+        id,
+        {
+          tipo: 'registrar_llegada',
+          en: MANANA_DEL_SERVICIO,
+          ubicacion: { lat: 14.6331, lng: -90.6062, precisionM: 10 },
+          foto: {
+            id: 'f-fachada',
+            momento: 'fachada',
+            tomadaEn: MANANA_DEL_SERVICIO,
+            tipoMime: 'image/jpeg',
+            miniatura: FOTO_JPEG,
+          },
+          presencial: { metodo: 'codigo', valor: codigos.codigo },
+        },
+        rosa.actor,
+      )
+      expect(llegada.ok && llegada.valor.estado).toBe('en_curso')
+      expect(await cli.r.posicionEnCamino(id, lectorCliente)).toBeNull()
+      // La foto se ve (miniatura en el mock; enlace que vence con la API).
+      const s = await cli.r.obtenerSolicitud(id)
+      expect(Boolean(s?.verificacion.llegada?.fotoFachada?.miniatura)).toBe(true)
+      // La ubicación nunca va a la bitácora.
+      const eventos = await (await entrar('equipo', LUCIA.telefono)).r.bitacora({ entidadId: id })
+      expect(JSON.stringify(eventos.filter((e) => e.accion === 'salio_hacia_casa'))).not.toMatch(
+        /lat|lng/,
+      )
+    })
+
+    // ---------- el equipo pide por un cliente que llamó ----------
+
+    it('por teléfono: el equipo abre la cuenta y pide; el cliente acepta la privacidad al entrar', async () => {
+      const lucia = await entrar('equipo', LUCIA.telefono, 'agente')
+      const c = await lucia.r.crearClientePorEquipo(
+        { nombre: 'Carmen', telefono: '5555 9876' },
+        lucia.actor,
+      )
+      if (!c.ok) throw new Error(c.error.codigo)
+      expect(c.valor.telefono).toBe('55559876')
+      expect(c.valor.privacidadAceptadaEn).toBeNull()
+      const otra = await lucia.r.crearClientePorEquipo(
+        { nombre: 'Carmen Otra', telefono: '55559876' },
+        lucia.actor,
+      )
+      expect(!otra.ok && otra.error.codigo).toBe('DATOS_INVALIDOS')
+
+      const h = await lucia.r.guardarHogar(
+        {
+          ...hogarDePrueba(),
+          // La ubicación (pin) la pone el cliente desde su teléfono, no el equipo.
+          privado: {
+            direccion: '5a avenida 10-20, Las Charcas',
+            referencias: 'Portón negro',
+            acceso: { tipo: 'directo', instrucciones: '' },
+            coordenadas: null,
+            personasDeConfianza: [],
+          },
+          id: HOGAR_POR_TELEFONO,
+          clienteId: c.valor.id,
+          archivada: false,
+          creadaEn: ahora,
+          actualizadaEn: ahora,
+        },
+        lucia.actor,
+      )
+      if (!h.ok) throw new Error(h.error.codigo)
+      const datos = {
+        idempotencyKey: '7f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
+        clienteId: c.valor.id,
+        hogarId: HOGAR_POR_TELEFONO,
+        items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+        fecha: DIA_SERVICIO,
+        turno: 'manana' as const,
+        metodoPago: 'efectivo' as const,
+      }
+      const s = await lucia.r.crearSolicitudPorEquipo(datos, lucia.actor)
+      const otraVez = await lucia.r.crearSolicitudPorEquipo(datos, lucia.actor)
+      if (!s.ok || !otraVez.ok) throw new Error('no pidió')
+      expect(otraVez.valor.id).toBe(s.valor.id)
+      expect(s.valor.origen).toBe('telefono')
+      expect(s.valor.privacidadAceptadaEn).toBeNull()
+
+      ahora = '2026-11-28T15:30:00.000Z'
+      const carmen = await entrar('cliente', '55559876')
+      expect(carmen.actor.id).toBe(c.valor.id)
+      expect((await carmen.r.obtenerCliente(c.valor.id))?.privacidadAceptadaEn).toBeNull()
+      const listo = await carmen.r.completarCuentaCliente(
+        c.valor.id,
+        { nombre: 'Carmen López', aceptaPrivacidad: true },
+        carmen.actor,
+      )
+      expect(listo.ok && listo.valor.privacidadAceptadaEn).toBe(ahora)
+      expect((await carmen.r.obtenerCliente(c.valor.id))?.nombre).toBe('Carmen López')
+      expect(await carmen.r.listarSolicitudesDeCliente(c.valor.id)).toHaveLength(1)
+      const acciones = (await lucia.r.bitacora({ entidadId: c.valor.id })).map((e) => e.accion)
+      expect(acciones).toEqual(['aceptar_privacidad', 'crear_por_llamada'])
+    })
+
+    // ---------- postulaciones ----------
+
+    it('postulaciones: se postula sin cuenta; el equipo anota, mueve y al aprobar nace el personal', async () => {
+      const datos = {
+        idempotencyKey: 'postulacion-1',
+        nombre: 'Marta Sánchez',
+        telefono: '55556666',
+        correo: null,
+        municipioId: 'mixco' as const,
+        experiencia: OPCIONES_EXPERIENCIA[1],
+        disponibilidad: [OPCIONES_DISPONIBILIDAD[0]],
+        sobreTi: 'Trabajé tres años en limpieza de casas.',
+        cv: null,
+        aceptaPrivacidad: true as const,
+      }
+      const anonimo = mundo.navegador()
+      const p = await anonimo.crearPostulacion(datos)
+      if (!p.ok) throw new Error(p.error.codigo)
+      expect(p.valor.referencia).toMatch(/^PO-261128-[A-HJ-NP-Z]{4}$/)
+      expect(p.valor.etapa).toBe('nueva')
+      const repetida = await anonimo.crearPostulacion(datos)
+      expect(repetida.ok && repetida.valor.id).toBe(p.valor.id)
+      const mala = await anonimo.crearPostulacion({ ...datos, idempotencyKey: 'p-2', telefono: '1' })
+      expect(!mala.ok && mala.error.codigo).toBe('DATOS_INVALIDOS')
+
+      const lucia = await entrar('equipo', LUCIA.telefono, 'agente')
+      expect(await lucia.r.listarPostulaciones()).toHaveLength(1)
+      expect(await lucia.r.listarPostulaciones({ texto: 'marta' })).toHaveLength(1)
+      expect(await lucia.r.listarPostulaciones({ etapas: ['aprobada'] })).toHaveLength(0)
+      const nota = await lucia.r.agregarNotaPostulacion(p.valor.id, 'Buenas referencias', lucia.actor)
+      expect(nota.ok && nota.valor.notas.map((n) => n.texto)).toEqual(['Buenas referencias'])
+      const salto = await lucia.r.moverPostulacion(p.valor.id, 'aprobada', lucia.actor)
+      expect(!salto.ok && salto.error.codigo).toBe('ESTADO_INVALIDO')
+      for (const etapa of ['en_revision', 'entrevista'] as const) {
+        const m = await lucia.r.moverPostulacion(p.valor.id, etapa, lucia.actor)
+        expect(m.ok && m.valor.etapa).toBe(etapa)
+      }
+      const aprobada = await lucia.r.moverPostulacion(p.valor.id, 'aprobada', lucia.actor)
+      if (!aprobada.ok) throw new Error(aprobada.error.codigo)
+      expect(Boolean(aprobada.valor.proveedorId)).toBe(true)
+      expect((await lucia.r.obtenerPostulacion(p.valor.id))?.etapa).toBe('aprobada')
+      const personal = await lucia.r.listarProveedores()
+      expect(personal.find((x) => x.id === aprobada.valor.proveedorId)?.telefono).toBe('55556666')
+    })
+
+    // ---------- archivos y avisos ----------
+
+    it('archivos: el comprobante se revisa por tipo y queda como referencia en la solicitud', async () => {
+      const cli = await nuevoCliente()
+      const creada = await cli.r.crearSolicitud(pedido(cli.hogar.id), cli.actor)
+      if (!creada.ok) throw new Error('no creó')
+      const id = creada.valor.id
+      const lucia = await entrar('equipo', LUCIA.telefono, 'agente')
+      await lucia.r.ejecutar(
+        id,
+        { tipo: 'cotizar', montoCentavos: 35000, detalle: 'Limpieza básica' },
+        lucia.actor,
+      )
+      await cli.r.ejecutar(id, { tipo: 'aceptar_cotizacion', version: 1 }, cli.actor)
+
+      const texto = await cli.r.subirArchivo({
+        proposito: 'comprobante',
+        archivo: new Blob(['hola'], { type: 'text/plain' }),
+        nombre: 'nota.txt',
+        solicitudId: id,
+      })
+      expect(!texto.ok && texto.error.codigo).toBe('DATOS_INVALIDOS')
+      const subido = await cli.r.subirArchivo({
+        proposito: 'comprobante',
+        archivo: blobJpeg(),
+        nombre: 'pago.jpg',
+        solicitudId: id,
+      })
+      if (!subido.ok) throw new Error(subido.error.codigo)
+      expect(subido.valor.tipoMime).toBe('image/jpeg')
+      const pago = await cli.r.ejecutar(
+        id,
+        {
+          tipo: 'subir_comprobante',
+          archivo: {
+            nombre: 'pago.jpg',
+            tipoMime: 'image/jpeg',
+            tamanoBytes: subido.valor.tamanoBytes,
+            archivoId: subido.valor.archivoId,
+          },
+        },
+        cli.actor,
+      )
+      expect(pago.ok && pago.valor.comprobantes[0]?.archivoId).toBe(subido.valor.archivoId)
+    })
+
+    it('avisos: el código y la cotización quedan en la bandeja, sin el código ni el teléfono', async () => {
+      const cli = await nuevoCliente()
+      const creada = await cli.r.crearSolicitud(pedido(cli.hogar.id), cli.actor)
+      if (!creada.ok) throw new Error('no creó')
+      const lucia = await entrar('equipo', LUCIA.telefono, 'agente')
+      await lucia.r.ejecutar(
+        creada.valor.id,
+        { tipo: 'cotizar', montoCentavos: 35000, detalle: 'Limpieza básica' },
+        lucia.actor,
+      )
+      const avisos = await lucia.r.listarAvisos()
+      const cotizacion = avisos.find((a) => a.tipo === 'cotizacion_lista')
+      expect(cotizacion?.destino).toEqual({ tipo: 'cliente', id: cli.actor.id, telefono: '••••••34' })
+      expect(cotizacion?.solicitudId).toBe(creada.valor.id)
+      const codigos = avisos.filter((a) => a.tipo === 'codigo_acceso')
+      expect(codigos.map((a) => a.destino.telefono)).toContain('••••••34')
+      expect(JSON.stringify(avisos)).not.toContain(CODIGO)
+      expect(JSON.stringify(avisos)).not.toContain('55551234')
     })
   })
 }

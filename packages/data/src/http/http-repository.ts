@@ -1,6 +1,7 @@
 import type {
   AccionInput,
   Actor,
+  AvisoEnBandeja,
   Cliente,
   ClientePorEquipoInput,
   CodigosLlegada,
@@ -9,6 +10,7 @@ import type {
   EnCaminoVisible,
   EtapaPostulacion,
   EventoBitacora,
+  FotoServicio,
   Hogar,
   HogarVisible,
   Lector,
@@ -32,6 +34,7 @@ import type {
 } from '@fixer/domain'
 import type {
   AccesoVerificado,
+  ArchivoSubido,
   CodigoEnviado,
   Conversacion,
   CuentaAcceso,
@@ -42,7 +45,10 @@ import type {
   MensajeEnviado,
   RangoFechas,
   ResultadoRepo,
+  SubirArchivoInput,
 } from '../repositorio'
+import { blobDeDataUrl } from './data-url'
+import { EventosServidor, type CrearFuenteEventos } from './eventos'
 
 /**
  * `FixerRepository` contra la API (`apps/api`). Las pantallas no cambian: la web elige este o el
@@ -53,8 +59,12 @@ import type {
  *  - El `actor` de los argumentos se ignora: la API lo saca de la sesión.
  *  - Lecturas sin `ResultadoRepo` (p. ej. `obtenerSolicitud`): `null` o `[]` si no hay permiso o
  *    no existe; error (`ErrorHttp`) si falla la red o el servidor.
- *  - `suscribir`: por ahora consultas periódicas (`intervaloMs`) y aviso inmediato después de cada
- *    cambio hecho desde aquí. Fase 3B: eventos del servidor (SSE) en `escucharCambios`.
+ *  - Archivos: las fotos que llegan como data URL (la miniatura del teléfono) se suben antes de
+ *    mandar la acción, y la acción lleva solo la referencia (`archivoId`). Al leer, la API pone en
+ *    `miniatura` un enlace que vence.
+ *  - `suscribir`: eventos del servidor (SSE en `/v1/eventos`) con reconexión; si no hay SSE o se
+ *    corta, consultas periódicas (`intervaloMs`). Más un aviso inmediato después de cada cambio
+ *    hecho desde aquí.
  */
 
 export interface OpcionesHttp {
@@ -62,8 +72,21 @@ export interface OpcionesHttp {
   baseUrl: string
   /** Para pruebas (cookies en memoria) o entornos sin `fetch` global. */
   fetch?: typeof fetch
-  /** Cada cuánto se vuelve a consultar mientras alguien escucha. 0 = nunca. Por defecto 15 s. */
+  /**
+   * Cada cuánto se vuelve a consultar mientras alguien escucha y no hay eventos del servidor.
+   * 0 = nunca. Por defecto 15 s. Con los eventos conectados, cada cuatro veces eso.
+   */
   intervaloMs?: number
+  /**
+   * Eventos del servidor (SSE). Por defecto se usan si el navegador tiene `EventSource`.
+   * `false` los apaga; una función crea la conexión (pruebas).
+   */
+  eventos?: boolean | CrearFuenteEventos
+  /**
+   * Solo pruebas de navegador: la hora que debe usar la API en lugar de la real. La API la ignora
+   * salvo que corra en modo de pruebas (`FIXER_MODO_PRUEBAS=1`, solo en desarrollo).
+   */
+  reloj?: () => string | null | undefined
 }
 
 /** Error de una lectura que no devuelve `ResultadoRepo`. */
@@ -76,11 +99,6 @@ export class ErrorHttp extends Error {
 
 type Metodo = 'GET' | 'POST' | 'PUT'
 
-const NO_IMPLEMENTADO = (que: string): ErrorRepo => ({
-  codigo: 'NO_IMPLEMENTADO',
-  mensaje: `Todavía no está listo en el servidor: ${que}. Llega en la siguiente entrega.`,
-})
-
 const SIN_RED: ErrorRepo = {
   codigo: 'ERROR_SERVIDOR',
   mensaje: 'No pudimos conectar con Fixer. Revisa tu conexión e intenta de nuevo.',
@@ -89,38 +107,61 @@ const SIN_RED: ErrorRepo = {
 /** Códigos con los que una lectura simple responde `null`/`[]` en lugar de fallar. */
 const NO_VISIBLE = new Set<ErrorRepo['codigo']>(['SIN_SESION', 'SIN_PERMISO', 'NO_ENCONTRADA'])
 
+const SIN_NO_LEIDOS: NoLeidosChat = { total: 0, porSolicitud: {} }
+
 const q = (v: string) => encodeURIComponent(v)
+
+/** Rutas de acceso: al cambiar la sesión hay que reconectar los eventos con la cookie nueva. */
+const RUTAS_DE_SESION = ['/v1/acceso/verificar', '/v1/acceso/alta', '/v1/acceso/salir']
 
 export class HttpRepository implements FixerRepository {
   private readonly base: string
   private readonly hacerFetch: typeof fetch
   private readonly intervaloMs: number
+  private readonly reloj: OpcionesHttp['reloj']
+  private readonly eventos: EventosServidor | null
   private escuchas = new Set<() => void>()
   private temporizador: ReturnType<typeof setInterval> | null = null
+  private intervaloActual = 0
 
   constructor(op: OpcionesHttp) {
     this.base = op.baseUrl.replace(/\/+$/, '')
     this.hacerFetch = op.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
     this.intervaloMs = op.intervaloMs ?? 15_000
+    this.reloj = op.reloj
+    this.eventos = EventosServidor.crear(`${this.base}/v1/eventos`, op.eventos ?? true, {
+      alCambio: () => this.avisar(),
+      alConectar: () => this.ajustarSondeo(),
+      alCortar: () => this.ajustarSondeo(),
+    })
   }
 
   // ---------- transporte ----------
+
+  private cabeceras(extra: Record<string, string>): Record<string, string> {
+    const hora = this.reloj?.()
+    return { Accept: 'application/json', ...extra, ...(hora ? { 'X-Fixer-Reloj': hora } : {}) }
+  }
 
   private async pedir<T>(
     metodo: Metodo,
     ruta: string,
     cuerpo?: unknown,
+    binario?: { datos: Blob; tipo: string },
   ): Promise<ResultadoRepo<T>> {
     let res: Response
     try {
       res = await this.hacerFetch(`${this.base}${ruta}`, {
         method: metodo,
         credentials: 'include',
-        headers:
+        headers: this.cabeceras(
           metodo === 'GET'
-            ? { Accept: 'application/json' }
-            : { Accept: 'application/json', 'Content-Type': 'application/json' },
-        ...(metodo === 'GET' ? {} : { body: JSON.stringify(cuerpo ?? {}) }),
+            ? {}
+            : { 'Content-Type': binario ? binario.tipo : 'application/json' },
+        ),
+        ...(metodo === 'GET'
+          ? {}
+          : { body: binario ? binario.datos : JSON.stringify(cuerpo ?? {}) }),
       })
     } catch {
       return { ok: false, error: SIN_RED }
@@ -142,7 +183,10 @@ export class HttpRepository implements FixerRepository {
     cuerpo?: unknown,
   ): Promise<ResultadoRepo<T>> {
     const r = await this.pedir<T>(metodo, ruta, cuerpo)
-    if (r.ok) this.avisar()
+    if (r.ok) {
+      if (RUTAS_DE_SESION.includes(ruta)) this.eventos?.reconectar()
+      this.avisar()
+    }
     return r
   }
 
@@ -154,23 +198,34 @@ export class HttpRepository implements FixerRepository {
     throw new ErrorHttp(r.error)
   }
 
-  // ---------- suscripción (consultas periódicas; SSE en la fase 3B) ----------
+  // ---------- suscripción: eventos del servidor y, de respaldo, consultas periódicas ----------
 
   private avisar() {
     for (const cb of this.escuchas) cb()
   }
 
+  /** Sin eventos: cada `intervaloMs`. Con eventos: cada cuatro veces eso, por si se pierde uno. */
+  private ajustarSondeo() {
+    const deseado =
+      this.escuchas.size && this.intervaloMs > 0
+        ? this.eventos?.conectado
+          ? this.intervaloMs * 4
+          : this.intervaloMs
+        : 0
+    if (deseado === this.intervaloActual) return
+    if (this.temporizador) clearInterval(this.temporizador)
+    this.temporizador = deseado ? setInterval(() => this.avisar(), deseado) : null
+    this.intervaloActual = deseado
+  }
+
   suscribir(cb: () => void): () => void {
     this.escuchas.add(cb)
-    if (!this.temporizador && this.intervaloMs > 0) {
-      this.temporizador = setInterval(() => this.avisar(), this.intervaloMs)
-    }
+    this.eventos?.abrir()
+    this.ajustarSondeo()
     return () => {
       this.escuchas.delete(cb)
-      if (!this.escuchas.size && this.temporizador) {
-        clearInterval(this.temporizador)
-        this.temporizador = null
-      }
+      if (!this.escuchas.size) this.eventos?.cerrar()
+      this.ajustarSondeo()
     }
   }
 
@@ -228,8 +283,46 @@ export class HttpRepository implements FixerRepository {
     return this.leer<Solicitud[]>(`/v1/solicitudes${qs ? `?${qs}` : ''}`, [])
   }
 
-  ejecutar(solicitudId: string, accion: AccionInput, _actor: Actor) {
-    return this.cambiar<Solicitud>('POST', `/v1/solicitudes/${q(solicitudId)}/acciones`, accion)
+  async ejecutar(solicitudId: string, accion: AccionInput, _actor: Actor) {
+    const lista = await this.conFotosSubidas(solicitudId, accion)
+    if (!lista.ok) return lista
+    return this.cambiar<Solicitud>(
+      'POST',
+      `/v1/solicitudes/${q(solicitudId)}/acciones`,
+      lista.valor,
+    )
+  }
+
+  /**
+   * La foto de la llegada o del servicio llega como miniatura en data URL (la arma el teléfono).
+   * Se sube primero al almacén de archivos y la acción viaja solo con la referencia.
+   */
+  private async conFotosSubidas(
+    solicitudId: string,
+    accion: AccionInput,
+  ): Promise<ResultadoRepo<AccionInput>> {
+    if (accion.tipo !== 'registrar_llegada' && accion.tipo !== 'subir_foto') {
+      return { ok: true, valor: accion }
+    }
+    const foto = accion.foto as FotoServicio
+    if (foto.archivoId || !foto.miniatura.startsWith('data:')) return { ok: true, valor: accion }
+    const blob = blobDeDataUrl(foto.miniatura)
+    if (!blob) {
+      const mensaje = 'No pudimos leer la foto. Tómala otra vez.'
+      return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje, campos: { foto: mensaje } } }
+    }
+    const extension = blob.type === 'image/webp' ? 'webp' : 'jpg'
+    const subido = await this.subirArchivo({
+      proposito: 'foto_servicio',
+      archivo: blob,
+      nombre: `${foto.momento}-${foto.id}.${extension}`,
+      solicitudId,
+    })
+    if (!subido.ok) return subido
+    return {
+      ok: true,
+      valor: { ...accion, foto: { ...foto, miniatura: '', archivoId: subido.valor.archivoId } },
+    }
   }
 
   listarSolicitudesDeCliente(clienteId: string) {
@@ -309,98 +402,106 @@ export class HttpRepository implements FixerRepository {
     return this.leer<VerificacionHogar | null>(`/v1/hogares/${q(hogarId)}/verificacion`, null)
   }
 
-  // ---------- fase 3B: todavía no están en el servidor ----------
-  // Los que devuelven `ResultadoRepo` responden NO_IMPLEMENTADO; los demás lanzan `ErrorHttp`
-  // con ese código. Lista y plan en docs/estado-actual.md.
+  // ---------- el equipo pide a nombre de un cliente que llamó ----------
 
-  async crearPostulacion(_input: NuevaPostulacionInput): Promise<ResultadoRepo<Postulacion>> {
-    return { ok: false, error: NO_IMPLEMENTADO('postulaciones') }
+  crearClientePorEquipo(input: ClientePorEquipoInput, _actor: Actor) {
+    return this.cambiar<Cliente>('POST', '/v1/clientes', input)
   }
-  async listarPostulaciones(_filtro?: FiltroPostulaciones): Promise<Postulacion[]> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('postulaciones'))
+  crearSolicitudPorEquipo(input: NuevaSolicitudPorEquipoInput, _actor: Actor) {
+    return this.cambiar<Solicitud>('POST', '/v1/solicitudes/por-equipo', input)
   }
-  async obtenerPostulacion(_id: string): Promise<Postulacion | null> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('postulaciones'))
-  }
-  async moverPostulacion(
-    _id: string,
-    _etapa: EtapaPostulacion,
-    _actor: Actor,
-    _opciones?: { nota?: string; motivoRechazo?: string },
-  ): Promise<ResultadoRepo<Postulacion>> {
-    return { ok: false, error: NO_IMPLEMENTADO('postulaciones') }
-  }
-  async agregarNotaPostulacion(
-    _id: string,
-    _texto: string,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<Postulacion>> {
-    return { ok: false, error: NO_IMPLEMENTADO('postulaciones') }
+  completarCuentaCliente(clienteId: string, input: CompletarCuentaInput, _actor: Actor) {
+    return this.cambiar<Cliente>('POST', `/v1/clientes/${q(clienteId)}/completar`, input)
   }
 
-  async listarMensajes(_solicitudId: string, _actor: Actor): Promise<ResultadoRepo<Conversacion>> {
-    return { ok: false, error: NO_IMPLEMENTADO('chat') }
+  // ---------- postulaciones ----------
+
+  crearPostulacion(input: NuevaPostulacionInput) {
+    return this.cambiar<Postulacion>('POST', '/v1/postulaciones', input)
   }
-  async enviarMensaje(
-    _solicitudId: string,
-    _texto: string,
+  listarPostulaciones(filtro: FiltroPostulaciones = {}) {
+    const p = new URLSearchParams()
+    if (filtro.etapas?.length) p.set('etapas', filtro.etapas.join(','))
+    if (filtro.texto?.trim()) p.set('texto', filtro.texto.trim())
+    const qs = p.toString()
+    return this.leer<Postulacion[]>(`/v1/postulaciones${qs ? `?${qs}` : ''}`, [])
+  }
+  obtenerPostulacion(id: string) {
+    return this.leer<Postulacion | null>(`/v1/postulaciones/${q(id)}`, null)
+  }
+  moverPostulacion(
+    id: string,
+    etapa: EtapaPostulacion,
     _actor: Actor,
-  ): Promise<ResultadoRepo<MensajeEnviado>> {
-    return { ok: false, error: NO_IMPLEMENTADO('chat') }
+    opciones: { nota?: string; motivoRechazo?: string } = {},
+  ) {
+    return this.cambiar<Postulacion>('POST', `/v1/postulaciones/${q(id)}/etapa`, {
+      etapa,
+      ...opciones,
+    })
   }
-  async marcarLeidos(_solicitudId: string, _actor: Actor): Promise<void> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('chat'))
-  }
-  async noLeidos(_actor: Actor): Promise<NoLeidosChat> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('chat'))
+  agregarNotaPostulacion(id: string, texto: string, _actor: Actor) {
+    return this.cambiar<Postulacion>('POST', `/v1/postulaciones/${q(id)}/notas`, { texto })
   }
 
-  async crearClientePorEquipo(
-    _input: ClientePorEquipoInput,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<Cliente>> {
-    return { ok: false, error: NO_IMPLEMENTADO('clientes que llaman por teléfono') }
+  // ---------- chat del servicio ----------
+
+  listarMensajes(solicitudId: string, _actor: Actor) {
+    return this.pedir<Conversacion>('GET', `/v1/solicitudes/${q(solicitudId)}/mensajes`)
   }
-  async crearSolicitudPorEquipo(
-    _input: NuevaSolicitudPorEquipoInput,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<Solicitud>> {
-    return { ok: false, error: NO_IMPLEMENTADO('solicitudes por teléfono') }
+  enviarMensaje(solicitudId: string, texto: string, _actor: Actor) {
+    return this.cambiar<MensajeEnviado>('POST', `/v1/solicitudes/${q(solicitudId)}/mensajes`, {
+      texto,
+    })
   }
-  async completarCuentaCliente(
-    _clienteId: string,
-    _input: CompletarCuentaInput,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<Cliente>> {
-    return { ok: false, error: NO_IMPLEMENTADO('completar la cuenta') }
+  async marcarLeidos(solicitudId: string, _actor: Actor): Promise<void> {
+    const r = await this.pedir<{ cambiaron: number }>(
+      'POST',
+      `/v1/solicitudes/${q(solicitudId)}/mensajes/leidos`,
+      {},
+    )
+    // Solo si cambió algo: así el aviso de «sin leer» se actualiza sin volver a leer todo.
+    if (r.ok && r.valor.cambiaron > 0) this.avisar()
+  }
+  noLeidos(_actor: Actor) {
+    return this.leer<NoLeidosChat>('/v1/mensajes/no-leidos', SIN_NO_LEIDOS)
   }
 
-  async actualizarPosicion(
-    _solicitudId: string,
-    _posicion: PosicionEnCaminoInput,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<PosicionEnCamino>> {
-    return { ok: false, error: NO_IMPLEMENTADO('ubicación en camino') }
+  // ---------- "Voy en camino" ----------
+
+  actualizarPosicion(solicitudId: string, posicion: PosicionEnCaminoInput, _actor: Actor) {
+    return this.pedir<PosicionEnCamino>(
+      'POST',
+      `/v1/solicitudes/${q(solicitudId)}/posicion`,
+      posicion,
+    )
   }
-  async posicionEnCamino(_solicitudId: string, _lector: Lector): Promise<EnCaminoVisible | null> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('ubicación en camino'))
+  posicionEnCamino(solicitudId: string, _lector: Lector) {
+    return this.leer<EnCaminoVisible | null>(`/v1/solicitudes/${q(solicitudId)}/en-camino`, null)
+  }
+
+  // ---------- archivos ----------
+
+  async subirArchivo(input: SubirArchivoInput): Promise<ResultadoRepo<ArchivoSubido>> {
+    const p = new URLSearchParams({ proposito: input.proposito, nombre: input.nombre.slice(-120) })
+    if (input.solicitudId) p.set('solicitudId', input.solicitudId)
+    return this.pedir<ArchivoSubido>('POST', `/v1/archivos?${p}`, undefined, {
+      datos: input.archivo,
+      tipo: input.archivo.type || 'application/octet-stream',
+    })
+  }
+
+  async enlaceArchivo(archivoId: string): Promise<string | null> {
+    const r = await this.leer<{ url: string } | null>(
+      `/v1/archivos/${q(archivoId)}/enlace`,
+      null,
+    )
+    return r?.url ?? null
+  }
+
+  // ---------- avisos ----------
+
+  listarAvisos() {
+    return this.leer<AvisoEnBandeja[]>('/v1/avisos', [])
   }
 }
-
-/** Métodos del contrato que el servidor todavía no tiene (fase 3B). Se documentan y se prueban. */
-export const METODOS_NO_IMPLEMENTADOS = [
-  'crearPostulacion',
-  'listarPostulaciones',
-  'obtenerPostulacion',
-  'moverPostulacion',
-  'agregarNotaPostulacion',
-  'listarMensajes',
-  'enviarMensaje',
-  'marcarLeidos',
-  'noLeidos',
-  'crearClientePorEquipo',
-  'crearSolicitudPorEquipo',
-  'completarCuentaCliente',
-  'actualizarPosicion',
-  'posicionEnCamino',
-] as const satisfies readonly (keyof FixerRepository)[]

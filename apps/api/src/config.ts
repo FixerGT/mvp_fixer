@@ -53,6 +53,11 @@ export interface ConfigApi {
    * `X-Fixer-Reloj` y las rutas `/v1/pruebas/*` (reiniciar la base y leer el estado crudo).
    */
   modoPruebas: boolean
+  /**
+   * Retención en días (pendiente de confirmar con Edgar). Sin valor, la de `FIXO_CONFIG`:
+   * fotos 30 días después de cerrar, DPI 30 días, chat 90 días después de cerrarse.
+   */
+  retencion: { fotosDias: number | null; dpiDias: number | null; chatDias: number | null }
 }
 
 export type ConfigArchivos =
@@ -95,7 +100,12 @@ const esquemaEntorno = z.object({
   FIXER_API_URL_PUBLICA: z.string().url().optional().or(z.literal('')),
   FIXER_ARCHIVOS: z.enum(['disco', 's3', 'memoria']).optional().or(z.literal('')),
   FIXER_ARCHIVOS_DIR: z.string().optional(),
-  FIXER_ARCHIVOS_ENLACE_MIN: z.coerce.number().int().min(1).max(7 * 24 * 60).optional(),
+  FIXER_ARCHIVOS_ENLACE_MIN: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(7 * 24 * 60)
+    .optional(),
   FIXER_ARCHIVOS_SECRETO: z.string().optional(),
   FIXER_S3_BUCKET: z.string().optional(),
   FIXER_S3_REGION: z.string().optional(),
@@ -109,6 +119,9 @@ const esquemaEntorno = z.object({
   FIXER_AVISOS: z.enum(['bandeja', 'whatsapp']).optional().or(z.literal('')),
   FIXER_SSE_DURACION_MAX_SEG: z.coerce.number().int().min(0).optional(),
   FIXER_MODO_PRUEBAS: z.string().optional(),
+  FIXER_RETENCION_FOTOS_DIAS: z.coerce.number().int().min(1).max(3650).optional(),
+  FIXER_RETENCION_DPI_DIAS: z.coerce.number().int().min(1).max(3650).optional(),
+  FIXER_RETENCION_CHAT_DIAS: z.coerce.number().int().min(1).max(3650).optional(),
 })
 
 /** Carga `apps/api/.env` si existe (sin pisar lo que ya viene del entorno). */
@@ -173,6 +186,11 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
     avisos: 'bandeja',
     sseDuracionMaxSeg: e.FIXER_SSE_DURACION_MAX_SEG ?? 0,
     modoPruebas,
+    retencion: {
+      fotosDias: e.FIXER_RETENCION_FOTOS_DIAS ?? null,
+      dpiDias: e.FIXER_RETENCION_DPI_DIAS ?? null,
+      chatDias: e.FIXER_RETENCION_CHAT_DIAS ?? null,
+    },
   }
 }
 
@@ -183,7 +201,8 @@ function leerArchivos(
 ): ConfigArchivos {
   // El secreto firma los enlaces que vencen. Si no viene aparte, se deriva del pepper.
   const secreto = e.FIXER_ARCHIVOS_SECRETO?.trim() || `archivos:${pepper}`
-  if (secreto.length < 32) throw new Error('FIXER_ARCHIVOS_SECRETO debe tener al menos 32 caracteres.')
+  if (secreto.length < 32)
+    throw new Error('FIXER_ARCHIVOS_SECRETO debe tener al menos 32 caracteres.')
   const enlaceMinutos = e.FIXER_ARCHIVOS_ENLACE_MIN ?? 30
   const tipo = e.FIXER_ARCHIVOS || (e.FIXER_S3_BUCKET ? 's3' : 'disco')
   if (tipo === 'memoria') {
@@ -236,12 +255,17 @@ export function configDePrueba(cambios: Partial<ConfigApi> = {}): ConfigApi {
     migrarAlArrancar: true,
     semillaAlArrancar: true,
     urlPublica: null,
-    archivos: { tipo: 'memoria', enlaceMinutos: 30, secreto: 'secreto-de-archivos-de-prueba-0123456789' },
+    archivos: {
+      tipo: 'memoria',
+      enlaceMinutos: 30,
+      secreto: 'secreto-de-archivos-de-prueba-0123456789',
+    },
     limiteIp: { accesoPorHora: 100_000, publicoPorHora: 100_000 },
     confiarProxy: false,
     avisos: 'bandeja',
     sseDuracionMaxSeg: 0,
     modoPruebas: false,
+    retencion: { fotosDias: null, dpiDias: null, chatDias: null },
     ...cambios,
   }
 }

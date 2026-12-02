@@ -11,6 +11,7 @@ import {
   nuevoHogarSchema,
   nuevaPostulacionSchema,
   nuevaSolicitudConCatalogo,
+  normalizarPedido,
   puedeGuardarHogar,
   moverPostulacion as moverPostulacionDominio,
   pendientesDeVencer,
@@ -55,6 +56,16 @@ import {
   type Mensaje,
   type NoLeidosChat,
   type RegistroChat,
+  type CambioRecurrencia,
+  type Favorita,
+  type NuevaRecurrenciaInput,
+  type OfertaVisible,
+  type PerfilPersonal,
+  type PreferenciaHogar,
+  type PreferenciaHogarInput,
+  type Recurrencia,
+  type ReputacionBase,
+  type TrabajoVisible,
 } from '@fixer/domain'
 import type { ZodError } from 'zod'
 import type {
@@ -66,7 +77,12 @@ import type {
   ResultadoRepo,
   Conversacion,
   MensajeEnviado,
+  CandidataVisible,
+  NuevaOfertaInput,
+  RespuestaOfrecimientoInput,
 } from '../repositorio'
+import * as modos from './modos'
+import * as rapido from './pedido-rapido'
 import * as acceso from './acceso'
 import {
   actualizarPosicionEn,
@@ -114,6 +130,14 @@ export interface EstadoDemo {
   chats?: Record<string, RegistroChat>
   /** "Voy en camino": última ubicación por solicitud. Sin historial; se borra al llegar. */
   posicionesEnCamino?: Record<string, PosicionEnCamino>
+  /** Calificaciones previas del personal (semilla). Si falta, `REPUTACION_SEMILLA`. */
+  reputaciones?: Record<string, ReputacionBase>
+  /** «Limpieza de siempre» de cada casa. */
+  preferenciasHogar?: PreferenciaHogar[]
+  /** Favoritas por cliente. */
+  favoritas?: Record<string, Favorita[]>
+  /** Limpiezas fijas (cada semana o cada 15 días). */
+  recurrencias?: Recurrencia[]
 }
 
 export interface OpcionesMock {
@@ -226,7 +250,42 @@ export class MockRepository implements FixerRepository {
   }
 
   private estadoLectura(): EstadoDemo {
-    return this.chatsAlDia(this.aplicarVencimientosPerezosos(this.leerCrudo()))
+    return this.modosAlDia(this.chatsAlDia(this.aplicarVencimientosPerezosos(this.leerCrudo())))
+  }
+
+  /**
+   * «Fixer elige», «Con ofertas» y limpiezas fijas al leer: vencimientos, asignar a la persona
+   * elegida y crear las visitas que ya tocan. Sin avisar, como los demás vencimientos.
+   */
+  private modosAlDia(e: EstadoDemo): EstadoDemo {
+    const ahora = this.ahora()
+    let actual = e
+    const eventos: EventoNuevo[] = []
+    const visitas = rapido.recurrenciasAlDia(actual, ahora, this.config, {
+      id: () => this.generarId(),
+      token: () => tokenSeguro(),
+    })
+    if (visitas?.estado) {
+      actual = visitas.estado
+      eventos.push(...visitas.eventos)
+    }
+    const r = modos.modosAlDia(actual, ahora, this.config)
+    if (r?.estado) {
+      actual = r.estado
+      eventos.push(...r.eventos)
+    }
+    if (actual === e) return e
+    const nuevo = { ...actual, bitacora: [...actual.bitacora, ...eventos.map((ev) => this.evento(ev))] }
+    this.op.almacen.escribir(JSON.stringify(nuevo))
+    return nuevo
+  }
+
+  /** Guarda un paso de `modos.ts` o `pedido-rapido.ts`: estado y eventos en una sola escritura. */
+  private paso<T>(paso: { estado: EstadoDemo | null; eventos: EventoNuevo[]; resultado: ResultadoRepo<T> }): ResultadoRepo<T> {
+    if (paso.estado) {
+      this.guardar({ ...paso.estado, bitacora: [...paso.estado.bitacora, ...paso.eventos.map((ev) => this.evento(ev))] })
+    }
+    return paso.resultado
   }
 
   /** Registra «se abrió / se cerró el chat» y borra mensajes vencidos (sin avisar, como los vencimientos). */
@@ -288,6 +347,13 @@ export class MockRepository implements FixerRepository {
       const s = e.solicitudes.find((x) => x.id === previa)
       if (s) return { ok: true, valor: sinSecretos(s) }
     }
+    // Modo, favorita y precio sugerido, según lo que Edgar habilitó.
+    const pedido = normalizarPedido(p.data, this.config)
+    if (!pedido.ok) {
+      return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje: pedido.mensaje, campos: {} } }
+    }
+    const favorita = e.proveedores.find((x) => x.id === pedido.valor.personaPreferidaId && x.activo)
+    const datos = { ...p.data, ...pedido.valor, personaPreferidaId: favorita?.id ?? null }
     const hogarSnapshot = {
       tipo: hogar.tipo,
       habitaciones: hogar.habitaciones,
@@ -299,9 +365,9 @@ export class MockRepository implements FixerRepository {
     }
     const contador = e.contador + 1
     const { solicitud, evento } = crearSolicitud(
-      p.data,
+      datos,
       { id: this.generarId(), codigo: `FX-${String(contador).padStart(4, '0')}`, token: tokenSeguro() },
-      { actor, ahora: this.ahora(), clienteId: actor.id, hogarSnapshot },
+      { actor, ahora: this.ahora(), clienteId: actor.id, hogarSnapshot, config: this.config },
     )
     this.guardar({
       ...e,
@@ -367,6 +433,7 @@ export class MockRepository implements FixerRepository {
       servicios: e.servicios,
       hogarCoordenadas: hogar?.privado.coordenadas ?? null,
       hogarVerificado: hogarDeSolicitudVerificado(e, s.hogarId),
+      reputaciones: modos.reputacionesDe(e),
     })
     if (!r.ok) {
       // Algunos rechazos se guardan igual (p. ej. un código incorrecto suma un intento).
@@ -926,6 +993,71 @@ export class MockRepository implements FixerRepository {
     actor: Actor,
   ): Promise<ResultadoRepo<Cliente>> {
     return this.pasoPorEquipo(completarCuentaClienteEn(this.leer(), clienteId, input, actor, this.ahora()))
+  }
+
+  // ---------- «Fixer elige» y «Con ofertas» (lógica en ./modos.ts) ----------
+
+  async listarTrabajosCerca(actor: Actor): Promise<TrabajoVisible[]> {
+    return modos.trabajosCercaEn(this.estadoLectura(), actor, this.ahora())
+  }
+  async listarOfrecimientos(actor: Actor): Promise<TrabajoVisible[]> {
+    return modos.ofrecimientosEn(this.estadoLectura(), actor, this.ahora())
+  }
+  async ofertar(solicitudId: string, input: NuevaOfertaInput, actor: Actor): Promise<ResultadoRepo<TrabajoVisible>> {
+    return this.paso(modos.ofertarEn(this.estadoLectura(), solicitudId, input, actor, this.ahora(), this.config))
+  }
+  async retirarOferta(solicitudId: string, ofertaId: string, actor: Actor): Promise<ResultadoRepo<TrabajoVisible>> {
+    return this.paso(modos.retirarOfertaEn(this.estadoLectura(), solicitudId, ofertaId, actor, this.ahora(), this.config))
+  }
+  async responderOfrecimiento(
+    solicitudId: string,
+    input: RespuestaOfrecimientoInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<{ asignada: boolean }>> {
+    return this.paso(
+      modos.responderOfrecimientoEn(this.estadoLectura(), solicitudId, input, actor, this.ahora(), this.config),
+    )
+  }
+  async listarOfertas(solicitudId: string, actor: Actor): Promise<ResultadoRepo<OfertaVisible[]>> {
+    return modos.ofertasEn(this.estadoLectura(), solicitudId, actor, this.ahora())
+  }
+  async candidatasParaOfrecer(solicitudId: string, actor: Actor): Promise<ResultadoRepo<CandidataVisible[]>> {
+    return modos.candidatasEn(this.estadoLectura(), solicitudId, actor)
+  }
+  async perfilesPersonal(ids: string[]): Promise<PerfilPersonal[]> {
+    return modos.perfilesEn(this.estadoLectura(), ids)
+  }
+
+  // ---------- pedir en 1 toque (lógica en ./pedido-rapido.ts) ----------
+
+  async listarPreferenciasHogar(clienteId: string): Promise<PreferenciaHogar[]> {
+    return rapido.preferenciasEn(this.leer(), clienteId)
+  }
+  async guardarPreferenciaHogar(
+    hogarId: string,
+    input: PreferenciaHogarInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<PreferenciaHogar>> {
+    return this.paso(rapido.guardarPreferenciaEn(this.leer(), hogarId, input, actor, this.ahora()))
+  }
+  async listarFavoritas(clienteId: string): Promise<Favorita[]> {
+    return rapido.favoritasEn(this.leer(), clienteId)
+  }
+  async marcarFavorita(proveedorId: string, actor: Actor): Promise<ResultadoRepo<Favorita[]>> {
+    return this.paso(rapido.marcarFavoritaEn(this.estadoLectura(), proveedorId, actor, this.ahora(), this.config))
+  }
+  async quitarFavorita(proveedorId: string, actor: Actor): Promise<ResultadoRepo<Favorita[]>> {
+    return this.paso(rapido.quitarFavoritaEn(this.leer(), proveedorId, actor, this.ahora()))
+  }
+  async crearRecurrencia(input: NuevaRecurrenciaInput, actor: Actor): Promise<ResultadoRepo<Recurrencia>> {
+    const deps = { ahora: this.ahora(), id: this.generarId(), config: this.config }
+    return this.paso(rapido.crearRecurrenciaEn(this.leer(), input, actor, deps))
+  }
+  async listarRecurrencias(clienteId: string): Promise<Recurrencia[]> {
+    return rapido.recurrenciasEn(this.estadoLectura(), clienteId)
+  }
+  async cambiarRecurrencia(id: string, cambio: CambioRecurrencia, actor: Actor): Promise<ResultadoRepo<Recurrencia>> {
+    return this.paso(rapido.cambiarRecurrenciaEn(this.estadoLectura(), id, cambio, actor, this.ahora()))
   }
 
   async obtenerServicioParaProveedor(solicitudId: string, proveedorId: string): Promise<Solicitud | null> {

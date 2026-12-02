@@ -6,6 +6,7 @@ import {
   type Solicitud,
   type TipoCuenta,
 } from '@fixer/domain'
+import { PROVEEDORES_DEMO } from '../mock/semilla'
 import type { FixerRepository } from '../repositorio'
 
 /**
@@ -326,7 +327,7 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       expect(await r.listarServicios()).toEqual(SERVICIOS_INICIALES)
       const { r: equipo } = await entrar('equipo', LUCIA.telefono)
       const personal = await equipo.listarProveedores()
-      expect(personal.map((p) => p.id).sort()).toEqual(['p-carmen', 'p-marta', 'p-rosa'])
+      expect(personal.map((p) => p.id).sort()).toEqual(PROVEEDORES_DEMO.map((p) => p.id).sort())
       expect(personal.find((p) => p.id === ROSA.id)?.telefono).toBe(ROSA.telefono)
       const usuarios = await equipo.listarUsuarios()
       expect(usuarios.map((u) => u.id).sort()).toEqual([ANDREA.id, LUCIA.id])

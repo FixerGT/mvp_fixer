@@ -39,6 +39,32 @@ export function resolverModo(
   return { ok: true, valor: modo }
 }
 
+/**
+ * Lo que el cliente pide sobre la persona y el precio, ajustado a lo que Edgar habilitó:
+ * el modo disponible, la favorita solo en «Fixer elige» (si está permitido) y el precio
+ * sugerido solo en «Con ofertas», dentro del rango.
+ */
+export function normalizarPedido(
+  datos: { modo?: ModoSolicitud; personaPreferidaId?: string | null; precioSugeridoCentavos?: number | null },
+  config: FixoConfig,
+):
+  | {
+      ok: true
+      valor: { modo: ModoSolicitud; personaPreferidaId: string | null; precioSugeridoCentavos: number | null }
+    }
+  | { ok: false; mensaje: string } {
+  const m = resolverModo(datos.modo, config)
+  if (!m.ok) return m
+  const o = config.modos.ofertas
+  const precio = m.valor === 'ofertas' && o.permitirPrecioSugerido ? (datos.precioSugeridoCentavos ?? null) : null
+  if (precio != null && (precio < o.precioMinimoCentavos || precio > o.precioMaximoCentavos)) {
+    return { ok: false, mensaje: 'El precio sugerido está fuera del rango permitido.' }
+  }
+  const persona =
+    m.valor === 'rapido' && config.modos.rapido.permitirFavorita ? (datos.personaPreferidaId ?? null) : null
+  return { ok: true, valor: { modo: m.valor, personaPreferidaId: persona, precioSugeridoCentavos: precio } }
+}
+
 /** Servicio ofrecido a una persona en «Fixer elige», esperando su respuesta. */
 export interface Ofrecimiento {
   proveedorId: string

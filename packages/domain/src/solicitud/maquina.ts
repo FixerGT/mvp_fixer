@@ -63,6 +63,7 @@ export type CodigoError =
   | 'OFERTA_INVALIDA'
   | 'OFRECIMIENTO_VENCIDO'
   | 'SIN_CANDIDATAS'
+  | 'LIMITE_FAVORITAS'
 
 export interface ErrorRegla {
   codigo: CodigoError

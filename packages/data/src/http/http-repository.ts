@@ -29,9 +29,19 @@ import type {
   VerificacionHogar,
   VerificarCodigoInput,
   VerificarHogarInput,
+  CambioRecurrencia,
+  Favorita,
+  NuevaRecurrenciaInput,
+  OfertaVisible,
+  PerfilPersonal,
+  PreferenciaHogar,
+  PreferenciaHogarInput,
+  Recurrencia,
+  TrabajoVisible,
 } from '@fixer/domain'
 import type {
   AccesoVerificado,
+  CandidataVisible,
   CodigoEnviado,
   Conversacion,
   CuentaAcceso,
@@ -40,7 +50,9 @@ import type {
   FiltroSolicitudes,
   FixerRepository,
   MensajeEnviado,
+  NuevaOfertaInput,
   RangoFechas,
+  RespuestaOfrecimientoInput,
   ResultadoRepo,
 } from '../repositorio'
 
@@ -385,6 +397,86 @@ export class HttpRepository implements FixerRepository {
   async posicionEnCamino(_solicitudId: string, _lector: Lector): Promise<EnCaminoVisible | null> {
     throw new ErrorHttp(NO_IMPLEMENTADO('ubicación en camino'))
   }
+
+  // ---------- «Fixer elige» y «Con ofertas»: la API llega en una tanda posterior ----------
+
+  async listarTrabajosCerca(_actor: Actor): Promise<TrabajoVisible[]> {
+    throw new ErrorHttp(NO_IMPLEMENTADO('trabajos cerca'))
+  }
+  async listarOfrecimientos(_actor: Actor): Promise<TrabajoVisible[]> {
+    throw new ErrorHttp(NO_IMPLEMENTADO('servicios ofrecidos'))
+  }
+  async ofertar(
+    _solicitudId: string,
+    _input: NuevaOfertaInput,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<TrabajoVisible>> {
+    return { ok: false, error: NO_IMPLEMENTADO('ofertas') }
+  }
+  async retirarOferta(
+    _solicitudId: string,
+    _ofertaId: string,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<TrabajoVisible>> {
+    return { ok: false, error: NO_IMPLEMENTADO('ofertas') }
+  }
+  async responderOfrecimiento(
+    _solicitudId: string,
+    _input: RespuestaOfrecimientoInput,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<{ asignada: boolean }>> {
+    return { ok: false, error: NO_IMPLEMENTADO('servicios ofrecidos') }
+  }
+  async listarOfertas(_solicitudId: string, _actor: Actor): Promise<ResultadoRepo<OfertaVisible[]>> {
+    return { ok: false, error: NO_IMPLEMENTADO('ofertas') }
+  }
+  async candidatasParaOfrecer(
+    _solicitudId: string,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<CandidataVisible[]>> {
+    return { ok: false, error: NO_IMPLEMENTADO('servicios ofrecidos') }
+  }
+  async perfilesPersonal(_ids: string[]): Promise<PerfilPersonal[]> {
+    throw new ErrorHttp(NO_IMPLEMENTADO('perfil del personal'))
+  }
+
+  // ---------- pedir en 1 toque: la API llega en una tanda posterior ----------
+
+  async listarPreferenciasHogar(_clienteId: string): Promise<PreferenciaHogar[]> {
+    throw new ErrorHttp(NO_IMPLEMENTADO('limpieza de siempre'))
+  }
+  async guardarPreferenciaHogar(
+    _hogarId: string,
+    _input: PreferenciaHogarInput,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<PreferenciaHogar>> {
+    return { ok: false, error: NO_IMPLEMENTADO('limpieza de siempre') }
+  }
+  async listarFavoritas(_clienteId: string): Promise<Favorita[]> {
+    throw new ErrorHttp(NO_IMPLEMENTADO('favoritas'))
+  }
+  async marcarFavorita(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<Favorita[]>> {
+    return { ok: false, error: NO_IMPLEMENTADO('favoritas') }
+  }
+  async quitarFavorita(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<Favorita[]>> {
+    return { ok: false, error: NO_IMPLEMENTADO('favoritas') }
+  }
+  async crearRecurrencia(
+    _input: NuevaRecurrenciaInput,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<Recurrencia>> {
+    return { ok: false, error: NO_IMPLEMENTADO('limpiezas fijas') }
+  }
+  async listarRecurrencias(_clienteId: string): Promise<Recurrencia[]> {
+    throw new ErrorHttp(NO_IMPLEMENTADO('limpiezas fijas'))
+  }
+  async cambiarRecurrencia(
+    _id: string,
+    _cambio: CambioRecurrencia,
+    _actor: Actor,
+  ): Promise<ResultadoRepo<Recurrencia>> {
+    return { ok: false, error: NO_IMPLEMENTADO('limpiezas fijas') }
+  }
 }
 
 /** Métodos del contrato que el servidor todavía no tiene (fase 3B). Se documentan y se prueban. */
@@ -403,4 +495,20 @@ export const METODOS_NO_IMPLEMENTADOS = [
   'completarCuentaCliente',
   'actualizarPosicion',
   'posicionEnCamino',
+  'listarTrabajosCerca',
+  'listarOfrecimientos',
+  'ofertar',
+  'retirarOferta',
+  'responderOfrecimiento',
+  'listarOfertas',
+  'candidatasParaOfrecer',
+  'perfilesPersonal',
+  'listarPreferenciasHogar',
+  'guardarPreferenciaHogar',
+  'listarFavoritas',
+  'marcarFavorita',
+  'quitarFavorita',
+  'crearRecurrencia',
+  'listarRecurrencias',
+  'cambiarRecurrencia',
 ] as const satisfies readonly (keyof FixerRepository)[]

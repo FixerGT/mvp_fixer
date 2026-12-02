@@ -6,6 +6,7 @@ import { accionesDisponibles, aplicar, crearSolicitud, puede, type Contexto } fr
 import {
   candidatasRapido,
   modoDe,
+  normalizarPedido,
   ofrecimientosPorVencer,
   resolverModo,
   siguienteCandidata,
@@ -120,6 +121,24 @@ describe('modo de la solicitud', () => {
     const soloRapido: FixoConfig = { ...FIXO_CONFIG, modos: { ...FIXO_CONFIG.modos, disponibles: ['rapido'] } }
     expect(resolverModo('ofertas', soloRapido).ok).toBe(false)
     expect(resolverModo('ofertas', FIXO_CONFIG)).toEqual({ ok: true, valor: 'ofertas' })
+  })
+
+  it('ajusta lo pedido a lo habilitado: favorita solo en «Fixer elige», precio en rango', () => {
+    expect(normalizarPedido({ modo: 'rapido', personaPreferidaId: 'rosa', precioSugeridoCentavos: 300_00 }, FIXO_CONFIG)).toEqual({
+      ok: true,
+      valor: { modo: 'rapido', personaPreferidaId: 'rosa', precioSugeridoCentavos: null },
+    })
+    expect(normalizarPedido({ modo: 'ofertas', personaPreferidaId: 'rosa', precioSugeridoCentavos: 300_00 }, FIXO_CONFIG)).toEqual({
+      ok: true,
+      valor: { modo: 'ofertas', personaPreferidaId: null, precioSugeridoCentavos: 300_00 },
+    })
+    expect(normalizarPedido({ modo: 'ofertas', precioSugeridoCentavos: 10_00 }, FIXO_CONFIG).ok).toBe(false)
+    const sinFavorita: FixoConfig = {
+      ...FIXO_CONFIG,
+      modos: { ...FIXO_CONFIG.modos, rapido: { ...FIXO_CONFIG.modos.rapido, permitirFavorita: false } },
+    }
+    const r = normalizarPedido({ personaPreferidaId: 'rosa' }, sinFavorita)
+    expect(r.ok && r.valor.personaPreferidaId).toBeNull()
   })
 
   it('guarda la favorita y las notas al crear', () => {

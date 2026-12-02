@@ -12,19 +12,6 @@ export const DETALLE_PASO: Record<Exclude<Estado, 'cancelada'>, string> = {
   cerrada: 'Todo en orden',
 }
 
-/** Línea bajo el estado actual: qué sigue. */
-export const SIGUIENTE_PASO: Record<Estado, string> = {
-  solicitada: 'Estamos preparando tu cotización. Te escribimos por WhatsApp.',
-  cotizada: 'Revisa el precio y acéptalo para agendar.',
-  confirmada: 'Envía tu comprobante de pago para asignar a tu personal.',
-  asignada: 'Tu personal llegará el día y turno que elegiste.',
-  en_curso: 'Tu personal está en tu casa.',
-  finalizada: 'Confirma que todo quedó bien o cuéntanos si hubo un problema.',
-  en_disputa: 'Nuestro equipo te contactará con una resolución.',
-  cerrada: 'Gracias por confiar en Fixer.',
-  cancelada: 'Esta solicitud ya no está activa.',
-}
-
 export const NO_ENCONTRADA = {
   titulo: 'No encontramos esta solicitud',
   texto: 'Revisa que el enlace esté completo. Si lo copiaste de WhatsApp, ábrelo desde ahí.',
@@ -45,15 +32,6 @@ export const PAGO = {
   rechazado: 'No pudimos verificar tu comprobante.',
   otro: 'Sube otro comprobante.',
   asignando: 'Pago verificado. Estamos asignando a tu personal.',
-} as const
-
-export const CANCELAR = {
-  enlace: 'Cancelar solicitud',
-  titulo: '¿Cancelar tu solicitud?',
-  texto: 'Cuéntanos por qué. Así mejoramos.',
-  motivo: 'Motivo',
-  confirmar: 'Sí, cancelar',
-  volver: 'No, volver',
 } as const
 
 /** Llegada de tu personal: QR y código de respaldo. */

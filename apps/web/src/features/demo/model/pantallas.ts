@@ -72,6 +72,24 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
         quien: 'gabriela',
       },
       {
+        ruta: '/mi-hogar/servicios/[id]/recibo',
+        destino: conDato('/mi-hogar/servicios/{servicio.id}/recibo', RUTAS.historial),
+        que: 'Recibo imprimible con desglose, propina y método de pago. No es factura.',
+        quien: 'gabriela',
+      },
+      {
+        ruta: '/mi-hogar/historial',
+        destino: RUTAS.historial,
+        que: 'Historial por casa con filtros y sus recibos.',
+        quien: 'gabriela',
+      },
+      {
+        ruta: '/mi-hogar/avisos',
+        destino: RUTAS.avisos,
+        que: 'Avisos de cada paso de sus servicios, con los no leídos.',
+        quien: 'gabriela',
+      },
+      {
         ruta: '/mi-hogar/casas/nueva',
         destino: '/mi-hogar/casas/nueva',
         que: 'Agregar otra casa.',

@@ -10,8 +10,9 @@ import {
   type Solicitud,
 } from '@fixer/domain'
 import Link from 'next/link'
-import { SIGUIENTE_PASO } from '@/features/seguimiento/content/textos'
+import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
 import { LlegadaCliente } from '@/features/seguimiento/components/tarjeta-llegada'
+import { queSigue } from '@/features/seguimiento/model/que-sigue'
 import { nombreDePila } from '@/features/seguimiento/model/seguimiento'
 import { Seccion } from '@/shared/ui/seccion'
 import { claseBoton } from '@/shared/ui/boton'
@@ -24,6 +25,7 @@ export function ProximoServicio({
   solicitud: Solicitud
   proveedor: Proveedor | undefined
 }) {
+  const ahora = useAhora().toISOString()
   if (s.estado === 'finalizada' && puede(s, 'confirmar_servicio', 'cliente', FIXO_CONFIG).ok) {
     return <ConfirmacionServicio solicitud={s} proveedor={proveedor} />
   }
@@ -34,7 +36,9 @@ export function ProximoServicio({
       <p className="mt-2 text-[17px] font-semibold text-ink">
         {formatoFechaServicio(s.fecha)} · {etiquetaTurno(s.turno)}
       </p>
-      <p className="mt-2 text-[15px] text-mut">{SIGUIENTE_PASO[s.estado]}</p>
+      <p className="mt-2 text-[15px] text-mut">
+        {queSigue(s, ahora, proveedor ? nombreDePila(proveedor.nombre) : null)}
+      </p>
 
       {proveedor && (s.estado === 'asignada' || s.estado === 'en_curso') && (
         <div className="mt-6 flex items-center gap-3">

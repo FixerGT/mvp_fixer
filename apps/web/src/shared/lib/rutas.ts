@@ -8,6 +8,8 @@ export const RUTAS = {
   crearCuenta: '/crear-cuenta',
   miHogar: '/mi-hogar',
   misDatos: '/mi-hogar/datos',
+  avisos: '/mi-hogar/avisos',
+  historial: '/mi-hogar/historial',
   solicitar: '/solicitar',
   trabaja: '/trabaja',
   entrarPersonal: '/proveedor/entrar',

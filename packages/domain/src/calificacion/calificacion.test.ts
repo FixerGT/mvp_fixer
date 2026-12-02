@@ -109,7 +109,7 @@ describe('calificación baja', () => {
     expect(r.ok).toBe(true)
     if (!r.ok) return
     expect(r.valor.solicitud.evaluacion).toMatchObject({ estrellas: 2, etiquetas: ['Amable'] })
-    expect(r.valor.evento.despues).toEqual({ estrellas: 2, etiquetas: ['Amable'], avisarEquipo: true })
+    expect(r.valor.evento.despues).toMatchObject({ estrellas: 2, avisarEquipo: true, evaluacion: { etiquetas: ['Amable'] } })
   })
 
   it('rechaza etiquetas que no están en la lista', () => {

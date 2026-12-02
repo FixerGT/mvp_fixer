@@ -101,7 +101,7 @@ describe('propina', () => {
       en: AHORA,
       pagadaAlPersonalEn: null,
     })
-    expect(r.valor.evento).toMatchObject({ accion: 'dar_propina', despues: { propina: { montoCentavos: 3_000, metodo: 'efectivo' } } })
+    expect(r.valor.evento).toMatchObject({ accion: 'dar_propina', despues: { propinaDada: { montoCentavos: 3_000, metodo: 'efectivo' }, propina: { montoCentavos: 3_000 } } })
     const otra = aplicar(r.valor.solicitud, { tipo: 'dar_propina', montoCentavos: 1_000, metodo: 'efectivo' }, ctx())
     expect(otra.ok).toBe(false)
     if (!otra.ok) expect(otra.error.codigo).toBe('YA_TIENE_PROPINA')

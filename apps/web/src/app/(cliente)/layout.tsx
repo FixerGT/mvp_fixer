@@ -8,8 +8,8 @@ import { Logo } from '@/shared/ui/logo'
 /** Barra simple de las pantallas del cliente. */
 export default function LayoutCliente({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-bg font-ui">
-      <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+    <div className="min-h-dvh bg-bg font-ui print:bg-white">
+      <header className="sticky top-0 z-30 border-b print:hidden border-line bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-3 px-4">
           <Link
             href="/"
@@ -23,9 +23,11 @@ export default function LayoutCliente({ children }: { children: ReactNode }) {
           </Suspense>
         </div>
       </header>
-      <Suspense fallback={null}>
-        <AvisoEntrada />
-      </Suspense>
+      <div className="print:hidden">
+        <Suspense fallback={null}>
+          <AvisoEntrada />
+        </Suspense>
+      </div>
       <Suspense
         fallback={
           <div className="grid min-h-[40vh] place-items-center text-mut" aria-busy="true">

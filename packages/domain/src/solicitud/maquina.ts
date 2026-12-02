@@ -369,6 +369,8 @@ export function aplicar(
   let nuevoEstado: Estado = s.estado
   let accionBitacora: string = accion.tipo
   let despuesEvento: Record<string, unknown> | null = null
+  /** Datos que se suman al «después» de la bitácora (los avisos los leen), sin quitar el cambio. */
+  let extraEvento: Record<string, unknown> | null = null
 
   switch (accion.tipo) {
     case 'cotizar': {
@@ -656,9 +658,8 @@ export function aplicar(
         etiquetas: etiquetas.valor,
       }
       // Calificación baja: el equipo llama al cliente (llamada de cierre).
-      despuesEvento = {
+      extraEvento = {
         estrellas: accion.estrellas,
-        etiquetas: etiquetas.valor,
         avisarEquipo: esCalificacionBaja(accion.estrellas, config),
       }
       break
@@ -685,14 +686,14 @@ export function aplicar(
         proveedorAnteriorId: s.proveedorId,
       }
       n.reprogramaciones = [...(s.reprogramaciones ?? []), registro]
-      despuesEvento = { de: registro.de, a: registro.a, asignacion, proveedorAnteriorId: s.proveedorId }
+      extraEvento = { de: registro.de, a: registro.a, asignacion, proveedorAnteriorId: s.proveedorId }
       break
     }
     case 'dar_propina': {
       const r = revisarPropina(accion.montoCentavos, accion.metodo, config)
       if (!r.ok) return r
       n.propina = crearPropina(s, accion.montoCentavos, accion.metodo, ahora, config)
-      despuesEvento = { propina: { montoCentavos: accion.montoCentavos, metodo: accion.metodo } }
+      extraEvento = { propinaDada: { montoCentavos: accion.montoCentavos, metodo: accion.metodo } }
       break
     }
   }
@@ -738,7 +739,7 @@ export function aplicar(
         entidad: 'solicitud',
         entidadId: s.id,
         antes,
-        despues: despuesEvento ?? despues,
+        despues: despuesEvento ?? (extraEvento ? { ...despues, ...extraEvento } : despues),
       },
     },
   }

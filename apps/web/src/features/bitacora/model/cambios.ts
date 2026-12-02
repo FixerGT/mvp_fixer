@@ -1,5 +1,6 @@
 import {
   ETIQUETA_ESTADO,
+  ETIQUETA_METODO_PAGO,
   ETIQUETA_VERIFICACION_HOGAR,
   etiquetaTurno,
   formatoFechaServicio,
@@ -18,6 +19,8 @@ import {
   type Cancelacion,
   type TurnoId,
   type MetodoVerificacionHogar,
+  type Propina,
+  type Reprogramacion,
   type Verificacion,
 } from '@fixer/domain'
 
@@ -76,6 +79,8 @@ const ACCIONES: Record<string, string> = {
   cerrar: 'Cerró la solicitud',
   cancelar: 'Canceló la solicitud',
   evaluar: 'Evaluó el servicio',
+  reprogramar: 'Cambió la fecha del servicio',
+  dar_propina: 'Dejó una propina',
   mover_postulacion: 'Movió una postulación de etapa',
   aprobar_postulacion: 'Aprobó una postulación',
   llegada: 'Marcó la llegada',
@@ -136,6 +141,8 @@ const CAMPOS: Record<string, string> = {
   llamadaCierre: 'Llamada de cierre',
   cancelacion: 'Cancelación',
   evaluacion: 'Evaluación',
+  reprogramaciones: 'Cambio de fecha',
+  propina: 'Propina',
   nombre: 'Nombre',
   telefono: 'Teléfono',
   municipios: 'Municipios',
@@ -163,6 +170,8 @@ const VACIO: Record<string, string> = {
   llamadaCierre: 'Sin llamada',
   cancelacion: 'Sin cancelar',
   evaluacion: 'Sin evaluar',
+  reprogramaciones: 'Sin cambios de fecha',
+  propina: 'Sin propina',
 }
 
 /** Campos técnicos que no aportan nada al equipo. */
@@ -173,7 +182,21 @@ const IGNORADOS = new Set([
   'actualizadaEn',
   'privacidadAceptadaEn',
   'historial',
+  // Datos que acompañan el evento para los avisos; el cambio ya se lee en su campo.
+  'de',
+  'a',
+  'asignacion',
+  'proveedorAnteriorId',
+  'estrellas',
+  'avisarEquipo',
+  'propinaDada',
 ])
+
+const ASIGNACION_TRAS_CAMBIO: Record<Reprogramacion['asignacion'], string> = {
+  se_mantiene: 'sigue la misma persona',
+  se_libera: 'la persona quedó libre',
+  sin_asignar: 'sin persona asignada',
+}
 
 function cotizacion(lista: Cotizacion[]): string {
   const c = lista.find((x) => x.vigente) ?? lista.at(-1)
@@ -268,11 +291,25 @@ export function valorLegible(campo: string, v: unknown, n: Nombres): string | nu
       const l = v as LlamadaCierre
       return `${ETIQUETA_RESULTADO_LLAMADA[l.resultado]}${l.nota ? ` · “${l.nota}”` : ''}`
     }
-    case 'cancelacion':
-      return `Motivo: ${(v as Cancelacion).motivo}`
+    case 'cancelacion': {
+      const c = v as Cancelacion
+      const cargo = c.cargo?.cargoCentavos ? ` · cargo ${formatoQ(c.cargo.cargoCentavos)}` : ''
+      return `Motivo: ${c.motivo}${cargo}`
+    }
     case 'evaluacion': {
       const e = v as Evaluacion
-      return `${e.estrellas} de 5 estrellas${e.comentario ? ` · “${e.comentario}”` : ''}`
+      const etiquetas = e.etiquetas?.length ? ` · ${e.etiquetas.join(', ')}` : ''
+      return `${e.estrellas} de 5 estrellas${etiquetas}${e.comentario ? ` · “${e.comentario}”` : ''}`
+    }
+    case 'reprogramaciones': {
+      const r = (v as Reprogramacion[]).at(-1)
+      if (!r) return null
+      const fecha = `${formatoFechaServicio(r.a.fecha)}, ${etiquetaTurno(r.a.turno).toLowerCase()}`
+      return `${fecha} · ${ASIGNACION_TRAS_CAMBIO[r.asignacion]}`
+    }
+    case 'propina': {
+      const p = v as Propina
+      return `${formatoQ(p.montoCentavos)} · ${ETIQUETA_METODO_PAGO[p.metodo]}`
     }
     case 'origen':
       return ORIGEN[v as string] ?? String(v)

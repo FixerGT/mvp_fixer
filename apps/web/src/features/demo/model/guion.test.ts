@@ -64,8 +64,10 @@ describe('guion del recorrido', () => {
       'fotos',
       'salida',
       'confirmar',
+      'recibo',
       'bitacora',
       'por-telefono',
+      'avisos',
       'datos',
     ])
   })

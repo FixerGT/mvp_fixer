@@ -111,3 +111,39 @@ Las entradas siguen separadas: `/ingresar`, `/proveedor/entrar` y `/equipo/entra
 - Ramas con PR hacia `feat/producto-real`. Al final, una PR de integración hacia `develop` que revisa el usuario.
 - Antes de cada PR: lint, typecheck, test y build en verde. Las pruebas largas de navegador, desde la fase 1C.
 - Sin despliegues ni secretos en el repo.
+
+## Fase 5 — Producto completo (aprobada el 2026-12-01)
+
+Pedido del usuario: dejar todo terminado, con más funciones, procesos ágiles, diseño propio para cada dispositivo, buen rendimiento y código ordenado. WhatsApp queda simulado (bandeja de salida) hasta que Edgar tenga la cuenta oficial.
+
+**Modelo de asignación** (visión de Edgar: "como InDrive pero para oficios"). Hay dos modos configurables y Edgar decide cuál es el predeterminado:
+
+- **Rápido:** Fixer asigna. Hay persona favorita y la persona asignada acepta o rechaza.
+- **Ofertas:** el cliente publica, el personal cercano oferta y el cliente elige.
+
+**Tandas**, para que los agentes no se pisen:
+
+1. **Tanda 1**
+   - **Backend 3B:** todo el contrato en la API, archivos en S3 compatible con enlaces que vencen, tiempo real (SSE), bandeja de salida de avisos y e2e en modo http.
+   - **Modos rápido y ofertas, y pedir en 1 toque:**
+     - preferida por casa;
+     - repetir la última;
+     - recurrente;
+     - favorita.
+   - **Autoservicio del cliente:** reprogramar, cancelar con política, calificar con propina, historial con recibos y centro de avisos.
+2. **Tanda 2**
+   - **Personal:** disponibilidad y zonas, aceptar o rechazar, ganancias, calificaciones y agenda.
+   - **Equipo:** asignación sugerida, calendario de despacho, ficha del cliente, reportes y acciones rápidas.
+3. **Tanda 3**
+   - **API 3C:** lo nuevo de las tandas 1 y 2.
+   - **Diseño por dispositivo:**
+     - teléfono con barra inferior;
+     - tableta con riel;
+     - escritorio con barra lateral y varias columnas;
+     - instalable como aplicación.
+   - **Rendimiento:** presupuesto de LCP y peso de CSS y JS, medido en cada PR.
+   - **Arquitectura:** límites entre capas verificados por lint y limpieza de código muerto.
+4. **Tanda 4**
+   - Revisión completa en 360, 390, 768, 1024 y 1440 px.
+   - `/demo` y el guion del video al día.
+   - PR de integración hacia `develop`.

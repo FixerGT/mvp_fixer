@@ -158,7 +158,13 @@ export async function equipoVerificaYAsignaRosa(page: Page, solicitudId: string)
   await page.getByRole('radio', { name: /Por llamada/i }).check({ force: true })
   await page.getByRole('button', { name: 'Verificar casa' }).click()
   await expect(page.getByText('Verificada', { exact: true })).toBeVisible({ timeout: 20_000 })
-  await page.getByRole('radio', { name: /Rosa Méndez/i }).click({ force: true })
+  // Con la API, la lista se habilita cuando llega la casa verificada: se espera y se confirma.
+  const rosa = page.getByRole('radio', { name: /Rosa Méndez/i })
+  await expect(async () => {
+    await expect(rosa).toBeEnabled({ timeout: 2_000 })
+    await rosa.click({ force: true })
+    await expect(rosa).toBeChecked({ timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
   await page.getByRole('button', { name: /Asignar a Rosa/i }).click()
   await expect(page.getByText(/Asignada a/i).first()).toBeVisible({ timeout: 20_000 })
 }

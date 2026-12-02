@@ -138,7 +138,14 @@ function sesionesDe(page: Page) {
 }
 
 async function recordarSesion(page: Page, telefono: string) {
-  const crudo = await page.evaluate(() => localStorage.getItem('fixer-sesion'))
+  // Con la API, entrar tarda un viaje de red: se espera a que la sesión quede guardada.
+  // Si la página navega mientras tanto, se vuelve a intentar.
+  let crudo: string | null = null
+  const limite = Date.now() + 30_000
+  while (!crudo && Date.now() < limite) {
+    crudo = await page.evaluate(() => localStorage.getItem('fixer-sesion')).catch(() => null)
+    if (!crudo) await page.waitForTimeout(200)
+  }
   if (!crudo) throw new Error(`Sin sesión después de entrar con ${telefono}`)
   // Con la API, la sesión de verdad es la cookie httpOnly: se guarda también para retomarla.
   const cookie =
@@ -192,7 +199,8 @@ export async function entrarEquipo(page: Page, telefono = TELEFONO_EQUIPO) {
 export async function entrarProveedor(page: Page, telefono: string) {
   if (await retomarSesion(page, telefono, '/proveedor')) return
   await entrarConCodigo(page, '/proveedor/entrar', telefono)
-  await page.waitForURL('**/proveedor**')
+  // '**/proveedor**' también acepta /proveedor/entrar: se espera a salir de la entrada.
+  await page.waitForURL((u) => u.pathname.startsWith('/proveedor') && !u.pathname.startsWith('/proveedor/entrar'))
   await recordarSesion(page, telefono)
 }
 

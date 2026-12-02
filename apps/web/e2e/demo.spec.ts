@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { limpiarAlmacen } from './utils'
+import { MODO_E2E, limpiarAlmacen } from './utils'
 
 /** Datos de prueba vacíos y sin sesiones guardadas del recorrido. */
 async function empezar(page: Page) {
@@ -37,6 +37,9 @@ test('«Entrar como Gabriela» le crea la cuenta y abre Mi hogar', async ({ page
 test('las escenas abren la pantalla de quien la vive y «Hacerlo por mí» avanza', async ({
   page,
 }) => {
+  // El recorrido salta de una cuenta a otra con sesiones guardadas en el navegador. Con la API la
+  // sesión es una sola cookie httpOnly y no se cambia así: este paseo es solo del mock.
+  test.skip(MODO_E2E === 'http', 'El recorrido entre cuentas de /demo es solo del mock')
   const marco = page.locator('iframe')
   await expect(marco).toHaveAttribute('src', /\/crear-cuenta/)
   // La pantalla real se ve dentro del marco (el sitio deja enmarcarse a sí mismo en modo de prueba).

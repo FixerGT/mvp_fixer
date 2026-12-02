@@ -3,7 +3,7 @@
  * Sirve para subir la miniatura que arma el teléfono sin pasar por el disco.
  */
 export function blobDeDataUrl(dataUrl: string): Blob | null {
-  const m = /^data:([\w/+.-]+);base64,(.*)$/s.exec(dataUrl)
+  const m = /^data:([\w/+.-]+);base64,([\s\S]*)$/.exec(dataUrl)
   if (!m) return null
   try {
     const binario = atob(m[2]!)

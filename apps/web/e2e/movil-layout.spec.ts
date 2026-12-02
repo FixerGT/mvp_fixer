@@ -30,7 +30,14 @@ test.describe('sin scroll horizontal a 360 px', () => {
 
   test('cliente, personal y equipo', async ({ page }) => {
     await crearCliente(page, { nombre: 'Ana Ancho', telefono: '55557360' })
-    for (const ruta of ['/solicitar', '/mi-hogar', '/mi-hogar/casas/nueva', '/mi-hogar/datos']) {
+    for (const ruta of [
+      '/solicitar',
+      '/mi-hogar',
+      '/mi-hogar/casas/nueva',
+      '/mi-hogar/datos',
+      '/mi-hogar/historial',
+      '/mi-hogar/avisos',
+    ]) {
       await sinScrollHorizontal(page, ruta)
     }
 

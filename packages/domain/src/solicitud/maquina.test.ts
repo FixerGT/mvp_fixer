@@ -173,6 +173,6 @@ describe('evaluación', () => {
 describe('accionesDisponibles', () => {
   it('muestra al cliente solo lo que puede hacer', () => {
     const s = correr(nueva(), [hastaConfirmada[0]!])
-    expect(accionesDisponibles(s, 'cliente', FIXO_CONFIG)).toEqual(['aceptar_cotizacion', 'cancelar'])
+    expect(accionesDisponibles(s, 'cliente', FIXO_CONFIG)).toEqual(['aceptar_cotizacion', 'cancelar', 'reprogramar'])
   })
 })

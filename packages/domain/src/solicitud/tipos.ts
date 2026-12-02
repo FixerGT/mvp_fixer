@@ -2,7 +2,9 @@ import type { MunicipioId } from '../catalogo/municipios'
 import type { TurnoId } from '../catalogo/turnos'
 import type { HogarSnapshot } from '../hogar/tipos'
 import type { Centavos } from '../util/dinero'
+import type { Propina } from '../pagos/propina'
 import type { EnCamino } from './en-camino'
+import type { Reprogramacion } from './reprogramacion'
 import type { Disputa, Verificacion } from './verificacion'
 
 /** Flujo principal + disputa. `finalizada` = esperando confirmación del cliente. */
@@ -96,6 +98,17 @@ export interface Evaluacion {
   estrellas: 1 | 2 | 3 | 4 | 5
   comentario: string
   creadaEn: string
+  /** Etiquetas rápidas ("Puntual", "Muy limpia"). Faltan en evaluaciones anteriores. */
+  etiquetas?: string[]
+}
+
+/** Lo que costó cancelar (`solicitud/cancelacion.ts`). Sin cargo, no se guarda. */
+export interface CargoCancelacion {
+  cargoCentavos: Centavos
+  /** Lo que recibe la persona que estaba asignada. */
+  paraPersonalCentavos: Centavos
+  /** Lo que se le devuelve al cliente si ya había pagado. */
+  devolucionCentavos: Centavos
 }
 
 export interface Cancelacion {
@@ -103,6 +116,9 @@ export interface Cancelacion {
   por: Actor
   en: string
   desdeEstado: Estado
+  /** Hasta cuándo no tenía cargo (si ya había aceptado el precio). */
+  sinCargoHasta?: string | null
+  cargo?: CargoCancelacion | null
 }
 
 export interface PasoHistorial {
@@ -150,6 +166,10 @@ export interface Solicitud {
    * última ubicación vive aparte y se borra al llegar. Se quita al llegar, reasignar o cancelar.
    */
   enCamino?: EnCamino | null
+  /** Cambios de fecha, en orden. Falta si nunca se cambió. */
+  reprogramaciones?: Reprogramacion[]
+  /** Propina del cliente para la persona que hizo el servicio. */
+  propina?: Propina | null
   /** @deprecated Hasta bloque D en web; el mock lo rellena al leer. */
   servicioId?: string
   municipioId?: MunicipioId

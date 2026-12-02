@@ -1,3 +1,5 @@
+import { POLITICAS_CLIENTE, type PoliticasCliente } from './politicas'
+
 /**
  * Decisiones de negocio PENDIENTES de confirmar con FIXO.
  * Todo lo que no está definido vive aquí, para cambiarlo sin tocar reglas ni pantallas.
@@ -81,6 +83,8 @@ export interface FixoConfig {
       esperaMaxMs: number
     }
   }
+  /** Autoservicio del cliente: cancelar, cambiar la fecha, calificar y propina (`politicas.ts`). */
+  politicas: PoliticasCliente
 }
 
 export const FIXO_CONFIG: FixoConfig = {
@@ -120,4 +124,5 @@ export const FIXO_CONFIG: FixoConfig = {
     factorDesvio: 1.4,
     rutas: { cacheSeg: 120, intervaloMinSeg: 30, esperaMaxMs: 5_000 },
   },
+  politicas: POLITICAS_CLIENTE,
 }

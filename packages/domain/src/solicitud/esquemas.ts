@@ -126,6 +126,21 @@ export const accionSchema = z.discriminatedUnion('tipo', [
     tipo: z.literal('evaluar'),
     estrellas: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
     comentario: texto(500).default(''),
+    /** Etiquetas rápidas de `politicas.calificacion.etiquetas`. */
+    etiquetas: z.array(texto(40).min(1)).max(10).default([]),
+  }),
+  /** Cambiar la fecha y el turno (`reprogramacion.ts`). */
+  z.object({
+    tipo: z.literal('reprogramar'),
+    fecha: z.string().regex(FECHA_RE, 'Fecha inválida'),
+    turno: z.enum(TURNO_IDS),
+    motivo: texto(300).default(''),
+  }),
+  /** Propina opcional al terminar (`pagos/propina.ts`). En centavos. */
+  z.object({
+    tipo: z.literal('dar_propina'),
+    montoCentavos: z.number().int().positive().max(100_000_00),
+    metodo: z.enum(['transferencia', 'tarjeta', 'efectivo']),
   }),
 ])
 export type AccionInput = z.input<typeof accionSchema>

@@ -1,8 +1,11 @@
 import type { BrowserContext, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 import {
+  API_E2E,
+  MODO_E2E,
   TELEFONO_ROSA,
   cerrarSesion,
+  estadoGuardado,
   crearCliente,
   entrarCliente,
   entrarEquipo,
@@ -34,6 +37,13 @@ export const RELOJ_VENTANA_VENCIDA = '2026-12-02T16:00:00.000Z'
 export const CASA = { lat: 14.63, lng: -90.51 }
 
 export async function fijarCoordenadasCasa(page: Page, lat: number, lng: number) {
+  if (MODO_E2E === 'http') {
+    const r = await page.request.post(`${API_E2E}/v1/pruebas/coordenadas-casa`, {
+      data: { lat, lng },
+    })
+    if (!r.ok()) throw new Error(`No se pudo mover el pin: ${r.status()}`)
+    return
+  }
   await page.evaluate(
     ([la, ln]) => {
       const raw = localStorage.getItem('fixer-demo-v3')
@@ -186,7 +196,7 @@ export async function codigoLlegadaCliente(page: Page, telefono: string, solicit
 /**
  * Contenido del QR que muestra el cliente el día del servicio.
  * El SVG no trae el texto y no hay lector de QR en las dependencias, así que se arma con los
- * datos del mock en el navegador del cliente y se comprueba que el dibujo en pantalla es
+ * datos guardados (mock o API en modo de pruebas) y se comprueba que el dibujo en pantalla es
  * exactamente el QR de ese texto (mismo trazo).
  */
 export async function contenidoQrCliente(page: Page, telefono: string, solicitudId: string) {
@@ -196,13 +206,8 @@ export async function contenidoQrCliente(page: Page, telefono: string, solicitud
   await page.goto(`/mi-hogar/servicios/${solicitudId}`)
   const qr = page.getByRole('img', { name: /QR/i }).first()
   await expect(qr).toBeVisible({ timeout: 20_000 })
-  const contenido = await page.evaluate((id) => {
-    const e = JSON.parse(localStorage.getItem('fixer-demo-v3') ?? '{}') as {
-      solicitudes?: Array<{ id: string; codigo: string; verificacion: { qrToken?: string } }>
-    }
-    const s = e.solicitudes?.find((x) => x.id === id)
-    return s?.verificacion.qrToken ? `FIXER:${s.codigo}:${s.verificacion.qrToken}` : null
-  }, solicitudId)
+  const s = (await estadoGuardado(page)).solicitudes?.find((x) => x.id === solicitudId)
+  const contenido = s?.verificacion.qrToken ? `FIXER:${s.codigo}:${s.verificacion.qrToken}` : null
   if (!contenido) throw new Error('Sin token de QR para la solicitud')
   await expect(qr.locator('path')).toHaveAttribute('d', trazoQr(contenido).d)
   return contenido

@@ -34,6 +34,13 @@ export const nuevaSolicitudSchema = z.object({
   turno: z.enum(TURNO_IDS),
   metodoPago: z.enum(['transferencia', 'tarjeta', 'efectivo']),
   aceptaPrivacidad: z.literal(true, { error: 'Necesitamos tu autorización' }),
+  /** Cómo se elige a la persona. Si falta, el predeterminado de `FIXO_CONFIG.modos`. */
+  modo: z.enum(['rapido', 'ofertas']).optional(),
+  /** «Fixer elige»: persona favorita a la que se ofrece primero. */
+  personaPreferidaId: z.string().min(1).max(64).nullish(),
+  /** «Con ofertas»: precio que sugiere el cliente (centavos). */
+  precioSugeridoCentavos: z.number().int().positive().max(100_000_00).nullish(),
+  notas: texto(300).optional(),
 })
 
 export type NuevaSolicitudInput = z.input<typeof nuevaSolicitudSchema>
@@ -122,6 +129,23 @@ export const accionSchema = z.discriminatedUnion('tipo', [
     nota: texto(500).default(''),
   }),
   z.object({ tipo: z.literal('cancelar'), motivo }),
+  // ---------- «Fixer elige» (modos.ts) ----------
+  /** Ofrecer el servicio a una persona; sin `proveedorId`, a la mejor disponible. */
+  z.object({ tipo: z.literal('ofrecer_servicio'), proveedorId: z.string().min(1).optional() }),
+  z.object({ tipo: z.literal('aceptar_servicio') }),
+  z.object({ tipo: z.literal('rechazar_servicio'), motivo: texto(300).default('') }),
+  z.object({ tipo: z.literal('vencer_ofrecimiento') }),
+  z.object({ tipo: z.literal('pedir_cambio_persona'), motivo }),
+  // ---------- «Con ofertas» (ofertas.ts) ----------
+  z.object({
+    tipo: z.literal('ofertar'),
+    montoCentavos: z.number().int().positive().max(100_000_00),
+    comentario: texto(200).default(''),
+  }),
+  z.object({ tipo: z.literal('retirar_oferta'), ofertaId: z.string().min(1).max(32) }),
+  z.object({ tipo: z.literal('elegir_oferta'), ofertaId: z.string().min(1).max(32) }),
+  z.object({ tipo: z.literal('cerrar_publicacion') }),
+  z.object({ tipo: z.literal('pasar_a_rapido') }),
   z.object({
     tipo: z.literal('evaluar'),
     estrellas: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),

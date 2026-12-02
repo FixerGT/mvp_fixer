@@ -1,5 +1,6 @@
 import type { ServicioCatalogo } from '../catalogo/servicios'
-import type { FixoConfig } from '../config/fixo.config'
+import { FIXO_CONFIG, type FixoConfig } from '../config/fixo.config'
+import type { ReputacionBase } from '../personal/reputacion'
 import { buscarChoque } from '../reglas/choques'
 import { distanciaMetros } from '../util/geo'
 import { diferencias } from '../util/diferencias'
@@ -7,6 +8,14 @@ import { hoyEnGuatemala, sumarHoras, turnoVigente } from '../util/tiempo'
 import type { Accion, NuevaSolicitud, TipoAccion } from './esquemas'
 import { revisarEnCamino } from './en-camino'
 import { estadoIntentos, generarCodigosLlegada, revisarPresencial, sinSecretos } from './llegada'
+import {
+  modoDe,
+  nuevoOfrecimiento,
+  respuestaOfrecimiento,
+  siguienteCandidata,
+  type DatosCandidatas,
+} from './modos'
+import { estadoOferta, nuevaOferta, nuevaPublicacion, ofertasVivas, revisarNuevaOferta } from './ofertas'
 import {
   ESTADOS_CANCELABLES,
   type Actor,
@@ -48,6 +57,12 @@ export type CodigoError =
   | 'METODO_NO_PERMITIDO'
   | 'QR_AJENO'
   | 'HOGAR_SIN_VERIFICAR'
+  | 'PUBLICACION_CERRADA'
+  | 'LIMITE_OFERTAS'
+  | 'PRECIO_FUERA_DE_RANGO'
+  | 'OFERTA_INVALIDA'
+  | 'OFRECIMIENTO_VENCIDO'
+  | 'SIN_CANDIDATAS'
 
 export interface ErrorRegla {
   codigo: CodigoError
@@ -79,6 +94,8 @@ export interface Contexto {
   hogarVerificado?: boolean
   /** Genera el código y el token del QR al asignar. Se inyecta en pruebas. */
   generarCodigosLlegada?: () => { codigo: string; qrToken: string }
+  /** Calificaciones previas por persona (semilla o historial). Ordenan a quién ofrecer primero. */
+  reputaciones?: Readonly<Record<string, ReputacionBase>>
 }
 
 /** Datos de fuera de la solicitud que algunas reglas necesitan para responder `puede()`. */
@@ -104,7 +121,8 @@ export const ROLES_POR_ACCION: Record<TipoAccion, readonly TipoActor[]> = {
   subir_comprobante: ['cliente', ...INTERNOS],
   verificar_comprobante: INTERNOS,
   rechazar_comprobante: INTERNOS,
-  asignar: INTERNOS,
+  // `sistema`: asigna sola a la persona que el cliente eligió entre las ofertas.
+  asignar: [...INTERNOS, 'sistema'],
   marcar_en_camino: ['proveedor'],
   // El equipo no confirma en persona: no conoce el QR ni el código. Usa la llegada a mano.
   registrar_llegada: ['proveedor'],
@@ -118,6 +136,16 @@ export const ROLES_POR_ACCION: Record<TipoAccion, readonly TipoActor[]> = {
   registrar_llamada: INTERNOS,
   cancelar: ['cliente', ...INTERNOS],
   evaluar: ['cliente'],
+  ofrecer_servicio: [...INTERNOS, 'sistema'],
+  aceptar_servicio: ['proveedor'],
+  rechazar_servicio: ['proveedor'],
+  vencer_ofrecimiento: ['sistema'],
+  pedir_cambio_persona: ['cliente'],
+  ofertar: ['proveedor'],
+  retirar_oferta: ['proveedor'],
+  elegir_oferta: ['cliente', ...INTERNOS],
+  cerrar_publicacion: ['sistema'],
+  pasar_a_rapido: ['cliente', ...INTERNOS],
 }
 
 export function cotizacionVigente(s: Solicitud) {
@@ -228,6 +256,72 @@ function revisarConfirmacionPresencial(
   )
 }
 
+/** Lo que falta para asignar (u ofrecer): pago verificado según la configuración y casa verificada. */
+function listaParaAsignar(s: Solicitud, config: FixoConfig, extra: ExtraPuede): Resultado<true> {
+  if (config.momentoPago === 'antes_de_asignar' && !pagoVerificado(s))
+    return fallo('PAGO_PENDIENTE', 'Falta verificar el comprobante de pago.')
+  if (config.exigirHogarVerificado && extra.hogarVerificado === false)
+    return fallo(
+      'HOGAR_SIN_VERIFICAR',
+      'Primero verifica la casa del cliente (llamada, foto por WhatsApp o servicio anterior).',
+    )
+  return { ok: true, valor: true }
+}
+
+/**
+ * Deja a la persona asignada: revisa zona y horario, genera códigos de llegada nuevos y limpia
+ * lo que dependía de la persona anterior. Devuelve el error si no se puede.
+ */
+function asignarPersona(n: Solicitud, s: Solicitud, proveedorId: string, ctx: Contexto): ErrorRegla | null {
+  const p = ctx.proveedores.find((x) => x.id === proveedorId)
+  if (!p || !p.activo) return { codigo: 'PROVEEDOR_INVALIDO', mensaje: 'Ese proveedor no está disponible.' }
+  if (!p.municipios.includes(s.hogarSnapshot.municipioId))
+    return { codigo: 'PROVEEDOR_FUERA_DE_ZONA', mensaje: `${p.nombre} no atiende ese municipio.` }
+  const choque = buscarChoque(p.id, s.fecha, s.turno, ctx.solicitudes, s.id)
+  if (choque)
+    return {
+      codigo: 'CHOQUE_DE_HORARIO',
+      mensaje: `${p.nombre} ya tiene el servicio ${choque.codigo} en esa fecha y turno.`,
+    }
+  n.proveedorId = p.id
+  // Códigos nuevos en cada asignación: si se reasigna, los anteriores dejan de servir.
+  const codigos = (ctx.generarCodigosLlegada ?? generarCodigosLlegada)()
+  n.verificacion = {
+    ...n.verificacion,
+    codigoLlegada: codigos.codigo,
+    qrToken: codigos.qrToken,
+    intentosFallidos: 0,
+    bloqueada: false,
+  }
+  // Si se reasigna, el "en camino" de la persona anterior ya no aplica.
+  if (n.enCamino) n.enCamino = null
+  // Ya hay persona: se cierra cualquier ofrecimiento pendiente y el cambio pedido queda atendido.
+  if (n.ofrecimiento) n.ofrecimiento = null
+  if (n.cambioPersona) n.cambioPersona = null
+  return null
+}
+
+function datosCandidatas(ctx: Contexto): DatosCandidatas {
+  return { proveedores: ctx.proveedores, solicitudes: ctx.solicitudes, reputaciones: ctx.reputaciones }
+}
+
+/**
+ * Cierra el ofrecimiento actual (rechazo o sin respuesta) y lo ofrece a la siguiente persona.
+ * Si no queda nadie o se llegó al máximo, vuelve al equipo.
+ */
+function ofrecerASiguiente(
+  n: Solicitud,
+  resultado: 'rechazado' | 'vencido',
+  motivo: string | null,
+  ctx: Contexto,
+): void {
+  const actual = n.ofrecimiento!
+  n.ofrecimientos = [...(n.ofrecimientos ?? []), respuestaOfrecimiento(actual, resultado, ctx.ahora, motivo)]
+  n.ofrecimiento = null
+  const siguiente = siguienteCandidata(n, datosCandidatas(ctx), ctx.config)
+  if (siguiente) n.ofrecimiento = nuevoOfrecimiento(n, siguiente, ctx.ahora, ctx.config)
+}
+
 export function puede(
   s: Solicitud,
   tipo: TipoAccion,
@@ -244,6 +338,8 @@ export function puede(
 
   switch (tipo) {
     case 'cotizar':
+      if (modoDe(s) === 'ofertas')
+        return fallo('ESTADO_INVALIDO', 'Aquí el precio sale de las ofertas. Pásala a «Fixer elige» para cotizar.')
       if (!en('solicitada', 'cotizada', 'confirmada'))
         return fallo('ESTADO_INVALIDO', 'Ya no se puede cambiar la cotización.')
       if (pagoVerificado(s))
@@ -267,13 +363,50 @@ export function puede(
     case 'asignar':
       if (!en('confirmada', 'asignada'))
         return fallo('ESTADO_INVALIDO', 'Solo se asigna una solicitud confirmada.')
-      if (config.momentoPago === 'antes_de_asignar' && !pagoVerificado(s))
-        return fallo('PAGO_PENDIENTE', 'Falta verificar el comprobante de pago.')
-      if (config.exigirHogarVerificado && extra.hogarVerificado === false)
-        return fallo(
-          'HOGAR_SIN_VERIFICAR',
-          'Primero verifica la casa del cliente (llamada, foto por WhatsApp o servicio anterior).',
-        )
+      return listaParaAsignar(s, config, extra)
+    case 'ofrecer_servicio':
+      if (modoDe(s) !== 'rapido')
+        return fallo('ESTADO_INVALIDO', 'En este pedido la persona sale de las ofertas del cliente.')
+      if (!en('confirmada')) return fallo('ESTADO_INVALIDO', 'Se ofrece cuando la solicitud está confirmada.')
+      if (s.ofrecimiento)
+        return fallo('ESTADO_INVALIDO', 'Ya se ofreció a alguien. Espera su respuesta o asigna directo.')
+      return listaParaAsignar(s, config, extra)
+    case 'aceptar_servicio':
+    case 'rechazar_servicio':
+    case 'vencer_ofrecimiento':
+      if (!en('confirmada') || !s.ofrecimiento)
+        return fallo('ESTADO_INVALIDO', 'Este servicio ya no está ofrecido.')
+      return ok
+    case 'pedir_cambio_persona':
+      if (!config.modos.rapido.permitirCambioPersona)
+        return fallo('ESTADO_INVALIDO', 'Para cambiar de persona, escríbele a nuestro equipo.')
+      if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Solo se pide un cambio cuando ya hay alguien asignado.')
+      if (s.enCamino) return fallo('ESTADO_INVALIDO', 'Ya va en camino. Escríbele a nuestro equipo.')
+      if (s.cambioPersona) return fallo('ESTADO_INVALIDO', 'Ya pediste un cambio. Te avisamos cuando lo hagamos.')
+      return ok
+    case 'ofertar':
+    case 'retirar_oferta':
+    case 'cerrar_publicacion':
+      if (modoDe(s) !== 'ofertas' || !en('solicitada') || !s.publicacion || s.publicacion.resultado != null)
+        return fallo('PUBLICACION_CERRADA', 'Este trabajo ya no recibe ofertas.')
+      return ok
+    case 'pasar_a_rapido':
+      // También cuando se cerró sin ofertas: así interviene el equipo.
+      if (
+        modoDe(s) !== 'ofertas' ||
+        !en('solicitada') ||
+        !s.publicacion ||
+        (s.publicacion.resultado != null && s.publicacion.resultado !== 'sin_ofertas')
+      )
+        return fallo('ESTADO_INVALIDO', 'Esta solicitud ya no está recibiendo ofertas.')
+      if (!config.modos.disponibles.includes('rapido'))
+        return fallo('ESTADO_INVALIDO', '«Fixer elige» no está disponible por ahora.')
+      return ok
+    case 'elegir_oferta':
+      if (modoDe(s) !== 'ofertas' || !en('solicitada') || !s.publicacion || s.publicacion.resultado != null)
+        return fallo('PUBLICACION_CERRADA', 'Ya no se puede elegir una oferta.')
+      if (!s.publicacion.ofertas.some((o) => o.estado === 'vigente'))
+        return fallo('OFERTA_INVALIDA', 'Todavía no hay ofertas para elegir.')
       return ok
     case 'marcar_en_camino':
       if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Solo se sale hacia la casa en un servicio asignado.')
@@ -396,29 +529,133 @@ export function aplicar(
       break
     }
     case 'asignar': {
-      const p = ctx.proveedores.find((x) => x.id === accion.proveedorId)
-      if (!p || !p.activo) return fallo('PROVEEDOR_INVALIDO', 'Ese proveedor no está disponible.')
-      if (!p.municipios.includes(s.hogarSnapshot.municipioId))
-        return fallo('PROVEEDOR_FUERA_DE_ZONA', `${p.nombre} no atiende ese municipio.`)
-      const choque = buscarChoque(p.id, s.fecha, s.turno, ctx.solicitudes, s.id)
-      if (choque)
-        return fallo(
-          'CHOQUE_DE_HORARIO',
-          `${p.nombre} ya tiene el servicio ${choque.codigo} en esa fecha y turno.`,
-        )
-      n.proveedorId = p.id
-      // Códigos nuevos en cada asignación: si se reasigna, los anteriores dejan de servir.
-      const codigos = (ctx.generarCodigosLlegada ?? generarCodigosLlegada)()
-      n.verificacion = {
-        ...n.verificacion,
-        codigoLlegada: codigos.codigo,
-        qrToken: codigos.qrToken,
-        intentosFallidos: 0,
-        bloqueada: false,
-      }
-      // Si se reasigna, el "en camino" de la persona anterior ya no aplica.
-      if (n.enCamino) n.enCamino = null
+      const error = asignarPersona(n, s, accion.proveedorId, ctx)
+      if (error) return fallo(error.codigo, error.mensaje)
       nuevoEstado = 'asignada'
+      break
+    }
+    case 'ofrecer_servicio': {
+      const elegida = accion.proveedorId ?? siguienteCandidata(s, datosCandidatas(ctx), config)
+      if (!elegida)
+        return fallo('SIN_CANDIDATAS', 'No hay nadie disponible en esa zona y turno. Asigna a mano.')
+      // Antes de ofrecer, la persona debe poder ir (zona y horario), igual que al asignar.
+      const prueba = asignarPersona(structuredClone(s), s, elegida, ctx)
+      if (prueba) return fallo(prueba.codigo, prueba.mensaje)
+      n.ofrecimiento = nuevoOfrecimiento(s, elegida, ahora, config)
+      accionBitacora = 'servicio_ofrecido'
+      break
+    }
+    case 'aceptar_servicio': {
+      const o = s.ofrecimiento!
+      if (actor.id !== o.proveedorId) return fallo('SIN_PERMISO', 'Este servicio no se te ofreció a ti.')
+      if (ahora > o.venceEn) return fallo('OFRECIMIENTO_VENCIDO', 'Se venció el tiempo para responder.')
+      const error = asignarPersona(n, s, o.proveedorId, ctx)
+      if (error) return fallo(error.codigo, error.mensaje)
+      n.ofrecimientos = [...(s.ofrecimientos ?? []), respuestaOfrecimiento(o, 'aceptado', ahora, null)]
+      nuevoEstado = 'asignada'
+      accionBitacora = 'servicio_aceptado'
+      break
+    }
+    case 'rechazar_servicio': {
+      if (actor.id !== s.ofrecimiento!.proveedorId)
+        return fallo('SIN_PERMISO', 'Este servicio no se te ofreció a ti.')
+      ofrecerASiguiente(n, 'rechazado', accion.motivo || null, ctx)
+      accionBitacora = 'servicio_rechazado'
+      break
+    }
+    case 'vencer_ofrecimiento': {
+      if (ahora <= s.ofrecimiento!.venceEn)
+        return fallo('ESTADO_INVALIDO', 'La persona todavía puede responder.')
+      ofrecerASiguiente(n, 'vencido', null, ctx)
+      accionBitacora = 'ofrecimiento_vencido'
+      break
+    }
+    case 'pedir_cambio_persona':
+      if (actor.id !== s.clienteId) return fallo('SIN_PERMISO', 'Esta solicitud no es tuya.')
+      n.cambioPersona = { motivo: accion.motivo, en: ahora, anteriorId: s.proveedorId! }
+      break
+    case 'ofertar': {
+      const p = ctx.proveedores.find((x) => x.id === actor.id)
+      const error = revisarNuevaOferta(s, p, accion.montoCentavos, ahora, config, ctx.solicitudes)
+      if (error) return fallo(error.codigo, error.mensaje)
+      n.publicacion!.ofertas.push(
+        nuevaOferta(s, actor.id, accion.montoCentavos, accion.comentario, ahora, config),
+      )
+      break
+    }
+    case 'retirar_oferta': {
+      const o = n.publicacion!.ofertas.find((x) => x.id === accion.ofertaId)
+      if (!o || o.proveedorId !== actor.id) return fallo('OFERTA_INVALIDA', 'No encontramos tu oferta.')
+      if (o.estado !== 'vigente') return fallo('OFERTA_INVALIDA', 'Esa oferta ya no está vigente.')
+      o.estado = 'retirada'
+      o.cerradaEn = ahora
+      break
+    }
+    case 'elegir_oferta': {
+      if (actor.tipo === 'cliente' && actor.id !== s.clienteId)
+        return fallo('SIN_PERMISO', 'Esta solicitud no es tuya.')
+      const pub = n.publicacion!
+      const o = pub.ofertas.find((x) => x.id === accion.ofertaId)
+      if (!o || estadoOferta(o, ahora) !== 'vigente')
+        return fallo('OFERTA_INVALIDA', 'Esa oferta ya no está disponible. Elige otra.')
+      const p = ctx.proveedores.find((x) => x.id === o.proveedorId)
+      if (!p?.activo) return fallo('PROVEEDOR_INVALIDO', 'Esa persona ya no está disponible. Elige otra.')
+      if (buscarChoque(p.id, s.fecha, s.turno, ctx.solicitudes, s.id))
+        return fallo('CHOQUE_DE_HORARIO', 'Esa persona ya tomó otro servicio a esa hora. Elige otra.')
+      for (const x of pub.ofertas) {
+        if (x.id === o.id) {
+          x.estado = 'elegida'
+          x.cerradaEn = ahora
+        } else if (x.estado === 'vigente') {
+          x.estado = 'descartada'
+          x.cerradaEn = ahora
+        }
+      }
+      pub.elegidaId = o.id
+      pub.resultado = 'elegida'
+      pub.cerradaEn = ahora
+      n.personaPreferidaId = p.id
+      // El precio es el de la oferta: queda como cotización aceptada y sigue el pago de siempre.
+      const version = (s.cotizaciones.at(-1)?.version ?? 0) + 1
+      n.cotizaciones = n.cotizaciones.map((c) => ({ ...c, vigente: false }))
+      n.cotizaciones.push({
+        version,
+        montoCentavos: o.montoCentavos,
+        detalle: o.comentario ? `Oferta de ${p.nombre}: ${o.comentario}` : `Oferta de ${p.nombre}`,
+        creadaPor: { tipo: 'proveedor', id: p.id, nombre: p.nombre },
+        creadaEn: o.creadaEn,
+        vigente: true,
+        aceptadaEn: ahora,
+      })
+      nuevoEstado = 'confirmada'
+      accionBitacora = 'oferta_elegida'
+      break
+    }
+    case 'cerrar_publicacion': {
+      const pub = n.publicacion!
+      if (ahora <= pub.abiertaHasta || ofertasVivas(pub, ahora).length > 0)
+        return fallo('ESTADO_INVALIDO', 'El trabajo todavía recibe ofertas.')
+      pub.cerradaEn = ahora
+      if (config.modos.ofertas.siNadieOferta === 'pasar_a_rapido' && config.modos.disponibles.includes('rapido')) {
+        pub.resultado = 'paso_a_rapido'
+        n.modo = 'rapido'
+      } else {
+        pub.resultado = 'sin_ofertas'
+      }
+      accionBitacora = 'publicacion_cerrada'
+      break
+    }
+    case 'pasar_a_rapido': {
+      const pub = n.publicacion!
+      for (const x of pub.ofertas) {
+        if (x.estado === 'vigente') {
+          x.estado = 'descartada'
+          x.cerradaEn = ahora
+        }
+      }
+      pub.resultado = 'paso_a_rapido'
+      pub.cerradaEn = ahora
+      n.modo = 'rapido'
       break
     }
     case 'marcar_en_camino': {
@@ -684,8 +921,13 @@ export function crearSolicitud(
     ahora: string
     clienteId: string
     hogarSnapshot: import('../hogar/tipos').HogarSnapshot
+    /** Para los plazos de «Con ofertas». Por defecto, `FIXO_CONFIG`. */
+    config?: FixoConfig
+    /** Visita de una limpieza fija. */
+    recurrenciaId?: string
   },
 ): { solicitud: Solicitud; evento: EventoNuevo } {
+  const config = ctx.config ?? FIXO_CONFIG
   const solicitud: Solicitud = {
     ...ids,
     creadaEn: ctx.ahora,
@@ -708,6 +950,21 @@ export function crearSolicitud(
     evaluacion: null,
     cancelacion: null,
     historial: [{ estado: 'solicitada', en: ctx.ahora, por: ctx.actor }],
+  }
+  // Lo nuevo solo se guarda si viene: las solicitudes de siempre quedan igual que antes.
+  if (datos.modo) solicitud.modo = datos.modo
+  if (datos.personaPreferidaId) solicitud.personaPreferidaId = datos.personaPreferidaId
+  if (datos.notas?.trim()) solicitud.notas = datos.notas.trim()
+  if (ctx.recurrenciaId) solicitud.recurrenciaId = ctx.recurrenciaId
+  if (datos.modo === 'ofertas') {
+    solicitud.publicacion = nuevaPublicacion(
+      datos.fecha,
+      ctx.ahora,
+      datos.precioSugeridoCentavos ?? null,
+      config,
+    )
+    // En «Con ofertas» la persona la elige el cliente entre las ofertas.
+    delete solicitud.personaPreferidaId
   }
   return {
     solicitud,

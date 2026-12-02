@@ -2,6 +2,9 @@
  * Decisiones de negocio PENDIENTES de confirmar con FIXO.
  * Todo lo que no está definido vive aquí, para cambiarlo sin tocar reglas ni pantallas.
  */
+/** Cómo se elige a la persona que va: «Fixer elige» (`rapido`) u `ofertas`. */
+export type ModoPedido = 'rapido' | 'ofertas'
+
 export interface FixoConfig {
   momentoPago: 'antes_de_asignar' | 'antes_de_cerrar'
   requisitosCierre: Array<'llamada_cierre' | 'pago_verificado'>
@@ -81,6 +84,57 @@ export interface FixoConfig {
       esperaMaxMs: number
     }
   }
+  /**
+   * Cómo se elige a la persona. PENDIENTE de Edgar: qué modos existen y cuál es el predeterminado.
+   *  - `rapido` («Fixer elige»): el equipo cotiza y Fixer ofrece el servicio a la mejor persona
+   *    disponible (zona, horario, calificación; primero la favorita del cliente), que acepta o no.
+   *  - `ofertas`: el cliente publica el trabajo y el personal verificado de la zona manda ofertas.
+   */
+  modos: {
+    disponibles: ModoPedido[]
+    predeterminado: ModoPedido
+    rapido: {
+      /** Minutos que tiene la persona para aceptar o rechazar un servicio ofrecido. */
+      minutosParaResponder: number
+      /** A cuántas personas se ofrece, una tras otra, antes de volver al equipo. */
+      maxOfrecimientos: number
+      /** ¿Se ofrece solo en cuanto el pago y la casa están verificados? Si no, el equipo toca «Ofrecer». */
+      ofrecerAutomatico: boolean
+      /** ¿El cliente puede pedir a su persona favorita? */
+      permitirFavorita: boolean
+      /** ¿El cliente puede pedir que cambiemos a la persona asignada (con motivo)? */
+      permitirCambioPersona: boolean
+    }
+    ofertas: {
+      /** Horas que el trabajo recibe ofertas (nunca después de que empiece el día del servicio). */
+      horasPublicacion: number
+      /** Horas que vale cada oferta para que el cliente la elija. */
+      horasVigenciaOferta: number
+      /** Ofertas que puede mandar una persona al mismo trabajo (cuentan las retiradas). */
+      maxOfertasPorPersona: number
+      /** Ofertas vigentes que puede recibir un trabajo. */
+      maxOfertasPorSolicitud: number
+      /** Precio mínimo y máximo de una oferta (centavos). */
+      precioMinimoCentavos: number
+      precioMaximoCentavos: number
+      /** Comisión de Fixer sobre la oferta (%): el personal ve cuánto recibe. */
+      comisionPorcentaje: number
+      /** Si nadie oferta a tiempo: pasa solo a «Fixer elige» o avisa al equipo para que intervenga. */
+      siNadieOferta: 'pasar_a_rapido' | 'avisar_equipo'
+      /** ¿El cliente puede sugerir un precio al publicar? */
+      permitirPrecioSugerido: boolean
+    }
+  }
+  /** Limpiezas fijas (cada semana o cada 15 días). PENDIENTE de Edgar: descuento y cobro. */
+  recurrencia: {
+    frecuencias: Array<'semanal' | 'quincenal'>
+    /** Días antes de cada visita en que se crea su solicitud. */
+    diasAnticipacion: number
+    /** Descuento sugerido al cotizar visitas de una limpieza fija (%). 0 = sin descuento. */
+    descuentoPorcentaje: number
+  }
+  /** Personas favoritas del cliente. */
+  favoritas: { maximo: number }
 }
 
 export const FIXO_CONFIG: FixoConfig = {
@@ -120,4 +174,28 @@ export const FIXO_CONFIG: FixoConfig = {
     factorDesvio: 1.4,
     rutas: { cacheSeg: 120, intervaloMinSeg: 30, esperaMaxMs: 5_000 },
   },
+  modos: {
+    disponibles: ['rapido', 'ofertas'],
+    predeterminado: 'rapido',
+    rapido: {
+      minutosParaResponder: 60,
+      maxOfrecimientos: 3,
+      ofrecerAutomatico: false,
+      permitirFavorita: true,
+      permitirCambioPersona: true,
+    },
+    ofertas: {
+      horasPublicacion: 24,
+      horasVigenciaOferta: 12,
+      maxOfertasPorPersona: 2,
+      maxOfertasPorSolicitud: 8,
+      precioMinimoCentavos: 150_00,
+      precioMaximoCentavos: 5_000_00,
+      comisionPorcentaje: 15,
+      siNadieOferta: 'avisar_equipo',
+      permitirPrecioSugerido: true,
+    },
+  },
+  recurrencia: { frecuencias: ['semanal', 'quincenal'], diasAnticipacion: 6, descuentoPorcentaje: 0 },
+  favoritas: { maximo: 5 },
 }

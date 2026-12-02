@@ -3,6 +3,8 @@ import type { TurnoId } from '../catalogo/turnos'
 import type { HogarSnapshot } from '../hogar/tipos'
 import type { Centavos } from '../util/dinero'
 import type { EnCamino } from './en-camino'
+import type { CambioPersona, ModoSolicitud, Ofrecimiento, RespuestaOfrecimiento } from './modos'
+import type { Publicacion } from './ofertas'
 import type { Disputa, Verificacion } from './verificacion'
 
 /** Flujo principal + disputa. `finalizada` = esperando confirmación del cliente. */
@@ -150,6 +152,22 @@ export interface Solicitud {
    * última ubicación vive aparte y se borra al llegar. Se quita al llegar, reasignar o cancelar.
    */
   enCamino?: EnCamino | null
+  /** Cómo se elige a la persona (`modos.ts`). Si falta, «Fixer elige» (`rapido`). */
+  modo?: ModoSolicitud
+  /** Persona que pidió el cliente (su favorita) o la que eligió entre las ofertas. */
+  personaPreferidaId?: string | null
+  /** Notas del cliente para la persona que va. La ve solo quien queda asignada y el equipo. */
+  notas?: string
+  /** Visita de una limpieza fija (`recurrencia.ts`). */
+  recurrenciaId?: string | null
+  /** «Fixer elige»: servicio ofrecido a una persona, esperando su respuesta. */
+  ofrecimiento?: Ofrecimiento | null
+  /** «Fixer elige»: a quién se le ofreció antes y qué respondió. */
+  ofrecimientos?: RespuestaOfrecimiento[]
+  /** El cliente pidió cambiar a la persona asignada; lo resuelve el equipo. */
+  cambioPersona?: CambioPersona | null
+  /** «Con ofertas»: el trabajo publicado y las ofertas que recibió. */
+  publicacion?: Publicacion | null
   /** @deprecated Hasta bloque D en web; el mock lo rellena al leer. */
   servicioId?: string
   municipioId?: MunicipioId

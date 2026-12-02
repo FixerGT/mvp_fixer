@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { useSesion, claveDeCuenta } from '@/features/acceso/hooks/use-sesion'
+import { useEnLinea } from '@/shared/lib/en-linea'
 import { crearObtenerUbicacion } from '@/shared/lib/ubicacion'
 import { procesarFotoServicio } from '@/shared/lib/fotos'
 import { repositorio, useConsulta, useEnCliente } from '@/shared/lib/repositorio'
@@ -63,7 +64,8 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
   const [error, setError] = useState<string | null>(null)
   const [cobro, setCobro] = useState('')
   const [guardadoOffline, setGuardadoOffline] = useState(false)
-  const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true)
+  // Sin leer `navigator` al renderizar: al hidratar vale lo mismo que en el servidor.
+  const online = useEnLinea()
 
   const proveedorId = proveedor.id
   const proveedorNombre = proveedor.nombre
@@ -81,15 +83,7 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
   )
 
   useEffect(() => {
-    const up = () => setOnline(true)
-    const down = () => setOnline(false)
-    window.addEventListener('online', up)
-    window.addEventListener('offline', down)
     void drenarCola(claveCola, ejecutarRemoto, navigator.onLine)
-    return () => {
-      window.removeEventListener('online', up)
-      window.removeEventListener('offline', down)
-    }
   }, [claveCola, ejecutarRemoto])
 
   /**

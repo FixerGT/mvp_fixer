@@ -38,7 +38,7 @@ test('las escenas abren la pantalla de quien la vive y «Hacerlo por mí» avanz
   page,
 }) => {
   const marco = page.locator('iframe')
-  await expect(marco).toHaveAttribute('src', /\/ingresar\?modo=crear/)
+  await expect(marco).toHaveAttribute('src', /\/crear-cuenta/)
   // La pantalla real se ve dentro del marco (el sitio deja enmarcarse a sí mismo en modo de prueba).
   await expect(page.frameLocator('iframe').locator('h1').first()).toBeVisible({ timeout: 30_000 })
 

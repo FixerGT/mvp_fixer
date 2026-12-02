@@ -22,25 +22,25 @@ pnpm dev                                       # http://localhost:3000
 
 Todas las entradas usan teléfono + código, sin contraseña ni PIN. En modo de prueba el código aparece en pantalla. Cada teléfono puede pedir 3 códigos por hora; si te pasas, espera o usa «Borrar datos de prueba» en `/panel/ajustes`. Lo más rápido para probar es `/demo`: entra con cada cuenta de un clic.
 
-Teléfonos de prueba (semilla): equipo Andrea Ramírez (admin) `55550201` y Lucía Pérez (agente) `55550202`; personal aprobado Rosa Méndez `55550101`, Marta Coyoy `55550102` y Carmen Xicará `55550103`. No hay clientes de ejemplo: en `/ingresar` cualquier teléfono de 8 dígitos sin cuenta sigue el alta (nombre + primera casa). `/demo` crea a Gabriela Castillo (`41230011`) si no existe.
+Teléfonos de prueba (semilla): equipo Andrea Ramírez (admin) `55550201` y Lucía Pérez (agente) `55550202`; personal aprobado Rosa Méndez `55550101`, Marta Coyoy `55550102` y Carmen Xicará `55550103`. No hay clientes de ejemplo: crea uno en `/crear-cuenta` con cualquier teléfono de 8 dígitos (nombre + primera casa). `/demo` crea a Gabriela Castillo (`41230011`) si no existe.
 
 ### Público (sin sesión)
 
 | Ruta | Qué hace |
 | --- | --- |
-| `/` | Inicio para quien busca limpieza |
+| `/` | Inicio con selector «Necesito un servicio / Quiero trabajar» (se recuerda en la pestaña). Cliente: «Ingresar» → `/ingresar` y «Crear cuenta» → `/crear-cuenta`. Personal: «Ingresar» → `/proveedor/entrar` y «Postularme» → `/trabaja`. Con sesión: «Mi hogar», «Ir al panel» o «Mis servicios» |
 | `/trabaja` | Postulación para trabajar con Fixer |
 | `/terminos` · `/privacidad` | Términos y aviso de privacidad |
 | `/s/[token]` | Seguimiento por enlace, sin la dirección |
 | `/abrir` | Inicio al abrir Fixer instalado: lleva a Mi hogar, al personal o al panel según la sesión |
 | `/sin-conexion` | Pantalla sin internet (la guarda el service worker) |
 
-### Cliente — entra en `/ingresar`
+### Cliente — entra en `/ingresar` o crea su cuenta en `/crear-cuenta`
 
 | Ruta | Qué hace | Sesión |
 | --- | --- | --- |
-| `/ingresar` | Teléfono → código. Sin cuenta, sigue el alta | — |
-| `/ingresar?modo=crear` | Cuenta nueva: nombre + primera casa con pin (pasará a `/crear-cuenta`) | — |
+| `/ingresar` | Teléfono → código → Mi hogar. Si el número no tiene cuenta, lo dice y ofrece crearla sin pedir otro código | — |
+| `/crear-cuenta` | Cuenta nueva: teléfono → código → nombre + primera casa con pin. Si el número ya tenía cuenta, entra a Mi hogar y lo avisa. `/ingresar?modo=crear` redirige aquí | — |
 | `/mi-hogar` | Casas y próximo servicio | Cliente |
 | `/solicitar` | Pedir limpieza: casa, servicio, extras, día y turno, con «Tu solicitud» | Cliente |
 | `/mi-hogar/servicios/[id]` | Seguimiento: precio, pago, quién llega, «llega en ~N min», chat, código/QR de llegada, confirmar o reclamar | Cliente |
@@ -72,7 +72,7 @@ Teléfonos de prueba (semilla): equipo Andrea Ramírez (admin) `55550201` y Luc�
 
 | Ruta | Qué hace | Sesión |
 | --- | --- | --- |
-| `/demo` | «Entrar como…» Gabriela (cliente), Andrea (admin), Lucía (agente) o Rosa (personal) con un clic; guion por escenas del servicio completo con la pantalla real de cada quien y «Hacerlo por mí»; «Todas las pantallas»; «Preguntas para Edgar» (de `docs/preguntas-para-edgar.md`). Enlace discreto desde `/equipo/entrar` | Ninguna. Sin modo de prueba muestra un aviso y no ofrece atajos |
+| `/demo` | «Entrar como…» Gabriela (cliente), Andrea (admin), Lucía (agente) o Rosa (personal) con un clic; guion por escenas del servicio completo con la pantalla real de cada quien y «Hacerlo por mí»; «Todas las pantallas»; «Preguntas para Edgar» (de `docs/preguntas-para-edgar.md`). Enlace discreto desde `/equipo/entrar` y el pie del inicio | Ninguna. Sin modo de prueba muestra un aviso y no ofrece atajos |
 
 ## Más detalles
 

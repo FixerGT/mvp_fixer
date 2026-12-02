@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { limpiarAlmacen } from './utils'
 
-const pantallas = ['/', '/ingresar', '/trabaja', '/equipo/entrar', '/proveedor/entrar', '/ingresar?modo=crear']
+const pantallas = ['/', '/ingresar', '/crear-cuenta', '/trabaja', '/equipo/entrar', '/proveedor/entrar']
 
 test('sin violaciones serias en pantallas públicas', async ({ page }) => {
   await limpiarAlmacen(page)

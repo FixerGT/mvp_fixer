@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, type ReactNode } from 'react'
 import { useEnCliente } from '@/shared/lib/repositorio'
+import { RUTAS } from '@/shared/lib/rutas'
 import { Boton } from '@/shared/ui/boton'
 import { useSalir } from '../hooks/use-salir'
 import { CuentaCompleta } from './completar-cuenta'
@@ -15,16 +16,19 @@ export function ProtegerCliente({ children }: { children: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const enCliente = useEnCliente()
-  const protegida = pathname.startsWith('/mi-hogar') || pathname.startsWith('/solicitar')
+  const protegida = pathname.startsWith(RUTAS.miHogar) || pathname.startsWith(RUTAS.solicitar)
   const autorizado = sesion?.tipo === 'cliente'
   const sesionEquipo = sesion?.tipo === 'equipo'
-  const salir = useSalir(`/ingresar?siguiente=${encodeURIComponent(pathname)}`)
+  const salir = useSalir(`${RUTAS.ingresar}?siguiente=${encodeURIComponent(pathname)}`)
 
   useEffect(() => {
     if (!enCliente || !protegida || autorizado) return
     if (enTransicionDeSesion(pathname)) return
     if (sesionEquipo) return
-    router.replace(`/ingresar?modo=crear&siguiente=${encodeURIComponent(pathname)}`)
+    // Pedir una limpieza sin cuenta lleva a crearla; el resto de pantallas, a entrar.
+    // Las dos entradas resuelven el caso contrario (ya tenía cuenta / aún no tiene).
+    const entrada = pathname.startsWith(RUTAS.solicitar) ? RUTAS.crearCuenta : RUTAS.ingresar
+    router.replace(`${entrada}?siguiente=${encodeURIComponent(pathname)}`)
   }, [enCliente, protegida, autorizado, sesionEquipo, router, pathname])
 
   if (!protegida) return children

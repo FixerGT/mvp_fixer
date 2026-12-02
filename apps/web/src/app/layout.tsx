@@ -25,8 +25,18 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="es-GT" className={`${gabarito.variable} ${figtree.variable} ${onest.variable}`}>
-      <body>
+    // suppressHydrationWarning (solo en <html> y <body>, no en sus hijos): algunas extensiones del
+    // navegador (correctores, gestores de contraseñas, selectores de color) les agregan atributos
+    // antes de que React hidrate, y React avisaba «some attributes of the server rendered HTML
+    // didn't match». data-scroll-behavior: la portada usa scroll suave; Next lo apaga al cambiar
+    // de pantalla para que la nueva empiece arriba sin animar.
+    <html
+      lang="es-GT"
+      className={`${gabarito.variable} ${figtree.variable} ${onest.variable}`}
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
+      <body suppressHydrationWarning>
         {children}
         <RegistrarServiceWorker />
       </body>

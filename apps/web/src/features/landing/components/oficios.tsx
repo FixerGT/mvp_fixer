@@ -9,7 +9,7 @@ import { Inclinacion3D } from './inclinacion-3d'
 export function Oficios() {
   const [principal, ...proximos] = OFICIOS
   return (
-    <section id="oficios" aria-labelledby="oficios-titulo" className="bg-soft py-24 md:py-32">
+    <section id="oficios" aria-labelledby="oficios-titulo" className="bg-soft py-24 md:py-36">
       <div className="mx-auto max-w-[1200px] px-4 md:px-8">
         <h2 id="oficios-titulo" className="max-w-[16ch] text-[clamp(2.25rem,6vw,4.5rem)] text-ink">
           {OFICIOS_TEXTO.titulo}
@@ -72,7 +72,7 @@ export function Oficios() {
                   <h3 className="text-2xl text-ink md:text-[1.75rem]">{OFICIOS_TEXTO.otro}</h3>
                   <Link
                     href={ENLACES.trabaja}
-                    className="mt-1 inline-block rounded font-bold text-anil underline decoration-anil/30 decoration-2 underline-offset-4 hover:decoration-anil"
+                    className="mt-1 inline-flex min-h-11 items-center rounded font-bold text-anil underline decoration-anil/30 decoration-2 underline-offset-4 hover:decoration-anil"
                   >
                     {OFICIOS_TEXTO.otroEnlace}
                   </Link>

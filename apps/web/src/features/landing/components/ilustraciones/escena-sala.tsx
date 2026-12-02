@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { MASCARA_BURBUJA, estiloPieza, type Pieza } from '../../animations/estados'
+import { MASCARA_BURBUJA, estiloMascara, estiloPieza, type Pieza } from '../../animations/estados'
 import { DonNeto } from './don-neto'
 import { destello, estrella } from './destello'
 import { P } from './paleta'
@@ -46,7 +46,13 @@ export function EscenaSala({ fotograma, titulo, descripcion, className }: Escena
           <rect width="800" height="800" rx="28" />
         </clipPath>
         <clipPath id={ids.mascara}>
-          <circle data-mascara cx={MASCARA_BURBUJA.cx} cy={MASCARA_BURBUJA.cy} r={MASCARA_BURBUJA.radios[fotograma]} />
+          <circle
+            data-mascara
+            cx={MASCARA_BURBUJA.cx}
+            cy={MASCARA_BURBUJA.cy}
+            r={MASCARA_BURBUJA.radio}
+            style={estiloMascara(fotograma)}
+          />
         </clipPath>
         <pattern id={ids.tapiz} width="22" height="22" patternUnits="userSpaceOnUse">
           <rect width="22" height="22" fill={P.textilBase} />

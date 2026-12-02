@@ -1,6 +1,6 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 import { ENTRADAS } from '../content/textos'
 import { rutaSiguientePara } from '../lib/siguiente'
@@ -17,10 +17,12 @@ export function VistaEntrarProveedor() {
 
 function Contenido() {
   const params = useSearchParams()
+  // Cada entrada nueva arranca de cero; con Atrás/Adelante sigue donde iba.
+  const { bfcacheId } = useRouter()
   const siguiente = rutaSiguientePara('proveedor', params.get('siguiente'), '/proveedor')
   return (
     <main className="mx-auto w-full max-w-md px-4 pt-8 pb-16 font-ui">
-      <EntrarConCodigo tipo="proveedor" textos={ENTRADAS.proveedor} siguiente={siguiente} />
+      <EntrarConCodigo key={bfcacheId} tipo="proveedor" textos={ENTRADAS.proveedor} siguiente={siguiente} />
     </main>
   )
 }

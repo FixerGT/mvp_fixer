@@ -1,13 +1,11 @@
 /**
  * Rutas que se usan desde varias features. Si una cambia, se cambia aquí.
- *
- * `crearCuenta`: mientras no exista `/crear-cuenta`, la cuenta nueva se abre en
- * `/ingresar?modo=crear`. Cuando exista, basta con cambiar esta línea.
+ * El enlace viejo `/ingresar?modo=crear` redirige a `/crear-cuenta` (next.config.ts).
  */
 export const RUTAS = {
   inicio: '/',
   ingresar: '/ingresar',
-  crearCuenta: '/ingresar?modo=crear',
+  crearCuenta: '/crear-cuenta',
   miHogar: '/mi-hogar',
   misDatos: '/mi-hogar/datos',
   solicitar: '/solicitar',

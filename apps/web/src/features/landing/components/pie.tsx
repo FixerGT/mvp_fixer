@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { EnlaceDemo } from '@/features/demo/components/enlace-demo'
 import { Logo } from '@/shared/ui/logo'
 import { ENLACES, PIE } from '../content/textos'
 
@@ -10,7 +11,7 @@ function IconoWhatsApp() {
   )
 }
 
-/** Pie de página: WhatsApp de atención, términos y privacidad. */
+/** Pie de página: WhatsApp de atención, Mi hogar, trabajar con Fixer, términos y privacidad (y /demo en modo de prueba). */
 export function Pie() {
   return (
     <footer className="bg-bg pt-16 pb-28 md:pt-20 md:pb-16">
@@ -20,11 +21,6 @@ export function Pie() {
           <p className="mt-4 text-mut">{PIE.derechos}</p>
         </div>
         <ul className="flex flex-col gap-1 font-semibold sm:flex-row sm:flex-wrap sm:gap-x-8">
-          <li>
-            <Link href={ENLACES.miHogar} className="inline-flex min-h-11 items-center rounded text-ink hover:text-anil">
-              Mi hogar
-            </Link>
-          </li>
           <li>
             <a
               href={ENLACES.whatsapp}
@@ -38,8 +34,13 @@ export function Pie() {
             </a>
           </li>
           <li>
+            <Link href={ENLACES.miHogar} className="inline-flex min-h-11 items-center rounded text-ink hover:text-anil">
+              {PIE.miHogar}
+            </Link>
+          </li>
+          <li>
             <Link href={ENLACES.trabaja} className="inline-flex min-h-11 items-center rounded text-ink hover:text-anil">
-              Trabaja con Fixer
+              {PIE.trabaja}
             </Link>
           </li>
           <li>
@@ -54,6 +55,8 @@ export function Pie() {
           </li>
         </ul>
       </div>
+      {/* Solo en modo de prueba: lleva al recorrido de /demo. */}
+      <EnlaceDemo className="mt-8 px-4" />
     </footer>
   )
 }

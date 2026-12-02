@@ -38,9 +38,9 @@ Fuente: `docs/evaluacion-flujos-opus.md`. Plan: `docs/plan-flujos-reales.md`.
 | Privacidad | Sin metros cuadrados. Dirección exacta, referencias y acceso: el equipo los ve (queda en bitácora); el proveedor, solo si ya está asignado y desde el día anterior, y se ocultan 2 h después de terminar. Pin del mapa (2A, cambia lo anterior): igual que la dirección exacta; sirve para llegar y para medir la llegada. Sin fotos del interior en el alta. Fotos del servicio: cliente y equipo; se borran a los 30 días si no hay reclamo. Texto legal de privacidad lo redacta FIXO (fuera de alcance). |
 | Verificación | No solo PIN. Cinco piezas: quién llega (foto + identidad verificada); llegada con hora, ubicación y foto de fachada; código de 4 dígitos si hay alguien (si no, igual se marca y el cliente recibe «¿No es así?»); ≥3 fotos antes y ≥3 después, tomadas en el momento; 24 h para confirmar o reclamar (si no responde, se confirma solo; al proveedor se le paga al confirmar). Reclamo lo resuelve el equipo con toda la evidencia. Efectivo permitido, con contraste de montos. |
 | Login | Tres entradas separadas, un solo mecanismo: teléfono + código de 6 dígitos (vale 10 min, 5 intentos, 3 códigos por teléfono por hora, de un solo uso; sesión de 30 días). Sin contraseña ni PIN. `/ingresar` solo clientes (también desde la landing; si el teléfono no tiene cuenta, sigue el alta: nombre + primera casa). Equipo: `/equipo/entrar`, sin enlace en la landing; el rol sale de la cuenta. Proveedor: `/proveedor/entrar`, solo aprobados y activos. |
-| Estado pegado | `/` es de cliente; `/trabaja` es de oficio. Nada de pestañas de rol en la landing. El borrador y el estado se limpian al cerrar sesión o cambiar de cuenta. |
+| Estado pegado | El borrador y el estado se limpian al cerrar sesión o cambiar de cuenta. **Cambio (30 nov, dueño):** vuelve el selector de rol de la landing original. «Necesito un servicio»: Ingresar (`/ingresar`) y Crear cuenta (`/crear-cuenta`). «Quiero trabajar»: Ingresar (`/proveedor/entrar`) y Postularme (`/trabaja`). El rol se recuerda solo en la pestaña (`fx-rol`); con sesión, la landing lleva a lo suyo. |
 | «Carrito» | No hay carrito de tienda. Hay un resumen fijo **«Tu solicitud»** (columna derecha en escritorio, barra abajo en móvil): casa, servicio, extras, fecha y precio «desde». |
-| Landing | 6 secciones: portada, así funciona, por qué confiar (verificación; absorbe Equipo y Qué es Fixer), historia corta de Don Neto, oficios, preguntas y cierre. Espacio `py-24 md:py-32`. |
+| Landing | **Cambio (30 nov, dueño):** vuelve la landing original de `develop` (historia animada de Don Neto, Equipo, Confianza) más «Qué es Fixer», con los textos corregidos al producto actual. |
 | Producto real | Semilla casi vacía: catálogo, 2 del equipo, 3 proveedores aprobados. 0 clientes, 0 solicitudes, 0 postulaciones. Sin «entrar con cuenta de ejemplo». |
 
 Fuera de alcance (anotado, no hecho): pagos con tarjeta reales, SMS/WhatsApp reales, verificación facial, texto legal nuevo.
@@ -170,7 +170,8 @@ Saltadas, todas por proyecto y con razón escrita en la prueba:
 | Ruta | Qué es |
 |---|---|
 | `/` | Landing (cliente) |
-| `/ingresar` · `/ingresar?modo=crear` | Teléfono → código. Cuenta nueva: nombre + primera casa |
+| `/ingresar` | Cliente con cuenta: teléfono → código. Si el número no tiene cuenta, lo dice y la crea sin otro código |
+| `/crear-cuenta` | Cliente nuevo: teléfono → código → nombre + primera casa. Si ya tenía cuenta, entra a Mi hogar. `/ingresar?modo=crear` redirige aquí |
 | `/solicitar` | Pedir limpieza (elige casa) |
 | `/mi-hogar` | Casa, próximo servicio, confirmación |
 | `/mi-hogar/casas/nueva` · `/mi-hogar/casas/[id]` | Alta / edición de casa |

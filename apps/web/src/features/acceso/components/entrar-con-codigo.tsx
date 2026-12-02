@@ -1,6 +1,6 @@
 'use client'
 
-import { REGLAS_ACCESO, esTelefonoGT, normalizarTelefono, type TipoCuenta } from '@fixer/domain'
+import { REGLAS_ACCESO, esTelefonoGT, normalizarTelefono, type SesionAcceso, type TipoCuenta } from '@fixer/domain'
 import type { AccesoVerificado } from '@fixer/data'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -23,18 +23,25 @@ export const claseTitulo = 'font-head text-[28px] font-bold leading-tight text-i
 
 /**
  * Entrada única con teléfono + código para cliente, proveedor y equipo.
- * Con cuenta: guarda la sesión y va a `siguiente`. Cliente sin cuenta: llama a `alAlta`.
+ * Con cuenta: guarda la sesión y va a `siguiente` (o llama a `alSesion`, si se pasa).
+ * Cliente sin cuenta: llama a `alAlta` con el permiso de alta (no se pide otro código).
+ * La pantalla de entrada se reemplaza en el historial: con Atrás no se vuelve al código.
  */
 export function EntrarConCodigo({
   tipo,
   textos,
   siguiente,
   alAlta,
+  alSesion,
+  alEntrar,
 }: {
   tipo: TipoCuenta
   textos: TextosEntrada
   siguiente: string
   alAlta?: (alta: Alta) => void
+  alSesion?: (sesion: SesionAcceso) => void
+  /** Justo antes de guardar la sesión y salir de la pantalla. */
+  alEntrar?: () => void
 }) {
   const router = useRouter()
   const [paso, setPaso] = useState<'telefono' | 'codigo'>('telefono')
@@ -96,8 +103,10 @@ export function EntrarConCodigo({
       else fallar(MENSAJES_ACCESO.general)
       return
     }
+    if (alSesion) return alSesion(r.valor.sesion)
+    alEntrar?.()
     guardarSesion(sesionDesdeAcceso(r.valor.sesion))
-    router.push(siguiente)
+    router.replace(siguiente)
   }
 
   function cambiarTelefono() {

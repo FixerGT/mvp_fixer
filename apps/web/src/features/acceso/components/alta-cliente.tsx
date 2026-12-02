@@ -26,11 +26,14 @@ export function AltaCliente({
   permisoAlta,
   siguiente,
   alVencer,
+  alEntrar,
 }: {
   permisoAlta: string
   siguiente: string
   /** El permiso venció: vuelve a pedir el teléfono. */
   alVencer: (mensaje: string) => void
+  /** Justo antes de guardar la sesión y salir de la pantalla. */
+  alEntrar?: () => void
 }) {
   const router = useRouter()
   const [paso, setPaso] = useState<'nombre' | 'casa'>('nombre')
@@ -63,8 +66,9 @@ export function AltaCliente({
       if (r.error.codigo === 'ALTA_VENCIDA') return alVencer(r.error.mensaje)
       return setError(mensajeAcceso(r.error, 'alta'))
     }
+    alEntrar?.()
     guardarSesion(sesionDesdeAcceso(r.valor.sesion))
-    router.push(siguiente)
+    router.replace(siguiente)
   }
 
   if (paso === 'nombre') {

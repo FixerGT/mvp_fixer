@@ -40,6 +40,18 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      // El enlace viejo para crear cuenta ahora tiene su propia ruta. Next pasa la consulta tal cual,
+      // así que `siguiente` se conserva.
+      {
+        source: '/ingresar',
+        has: [{ type: 'query', key: 'modo', value: 'crear' }],
+        destination: '/crear-cuenta',
+        permanent: false,
+      },
+    ]
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

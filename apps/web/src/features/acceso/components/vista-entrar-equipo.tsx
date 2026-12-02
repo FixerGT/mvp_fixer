@@ -1,6 +1,6 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 import { EnlaceDemo } from '@/features/demo/components/enlace-demo'
 import { ENTRADAS } from '../content/textos'
@@ -18,10 +18,12 @@ export function VistaEntrarEquipo() {
 
 function Contenido() {
   const params = useSearchParams()
+  // Cada entrada nueva arranca de cero; con Atrás/Adelante sigue donde iba.
+  const { bfcacheId } = useRouter()
   const siguiente = rutaSiguientePara('equipo', params.get('siguiente'), '/panel/resumen')
   return (
     <main className="mx-auto w-full max-w-lg px-4 pt-8 pb-16 font-ui md:pt-12">
-      <EntrarConCodigo tipo="equipo" textos={ENTRADAS.equipo} siguiente={siguiente} />
+      <EntrarConCodigo key={bfcacheId} tipo="equipo" textos={ENTRADAS.equipo} siguiente={siguiente} />
       <EnlaceDemo className="mt-10" />
     </main>
   )

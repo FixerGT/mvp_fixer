@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { entrarEquipo, limpiarAlmacen } from './utils'
+import { TELEFONO_ROSA, entrarEquipo, entrarProveedor, limpiarAlmacen } from './utils'
 
 test.beforeEach(async ({ page }) => {
   await limpiarAlmacen(page)
@@ -12,12 +12,23 @@ test('volver de /trabaja deja el hero de cliente', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Crear cuenta' }).first()).toBeVisible()
 })
 
-test('con sesión de equipo el CTA de landing sigue siendo de cliente', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile-chrome', 'CTA principal en barra móvil aparte')
+test('con sesión de equipo la portada lleva al panel y no ofrece crear cuenta', async ({ page }) => {
   await entrarEquipo(page)
   await page.goto('/')
-  await expect(page.getByText('Trabaja con Fixer').first()).toBeVisible()
-  const ctaPrincipal = page.getByRole('link', { name: 'Crear cuenta' }).first()
-  await expect(ctaPrincipal).toBeVisible()
-  await expect(ctaPrincipal).not.toHaveText(/Trabaja con Fixer/i)
+  const panel = page.getByRole('link', { name: 'Ir al panel' }).first()
+  await expect(panel).toBeVisible()
+  await expect(panel).toHaveAttribute('href', '/panel')
+  await expect(page.getByRole('link', { name: 'Crear cuenta' })).toHaveCount(0)
+
+  // El selector de rol no cambia lo suyo.
+  await page.getByRole('tab', { name: 'Quiero trabajar' }).click()
+  await expect(page.getByRole('link', { name: 'Ir al panel' }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Postularme' })).toHaveCount(0)
+})
+
+test('con sesión de personal la portada lleva a sus servicios', async ({ page }) => {
+  await entrarProveedor(page, TELEFONO_ROSA)
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Mis servicios' }).first()).toHaveAttribute('href', '/proveedor')
+  await expect(page.getByRole('link', { name: 'Crear cuenta' })).toHaveCount(0)
 })

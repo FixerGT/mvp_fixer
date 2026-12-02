@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "tsx watch --clear-screen=false src/servidor.ts",
     "start": "node dist/servidor.js",
@@ -16,6 +18,8 @@
     "db:semilla": "tsx src/db/cli.ts semilla"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1170.0",
+    "@aws-sdk/s3-request-presigner": "3.1170.0",
     "@electric-sql/pglite": "0.5.16",
     "@fixer/data": "workspace:*",
     "@fixer/domain": "workspace:*",

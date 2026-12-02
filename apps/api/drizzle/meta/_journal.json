@@ -15,6 +15,13 @@
       "when": 1796096606932,
       "tag": "0001_bitacora_inmutable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796183489087,
+      "tag": "0002_fase_3b",
+      "breakpoints": true
     }
   ]
 }

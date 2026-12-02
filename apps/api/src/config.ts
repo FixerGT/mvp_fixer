@@ -33,7 +33,43 @@ export interface ConfigApi {
   telefonosPrueba: string[]
   migrarAlArrancar: boolean
   semillaAlArrancar: boolean
+  /**
+   * URL pública de la API (sin `/` al final). Arma los enlaces que vencen de los archivos guardados
+   * en disco. Sin ella, se usa el origen de cada petición.
+   */
+  urlPublica: string | null
+  /** Dónde se guardan fotos, comprobantes y documentos. */
+  archivos: ConfigArchivos
+  /** Peticiones por hora desde una misma IP (además del límite por teléfono). */
+  limiteIp: { accesoPorHora: number; publicoPorHora: number }
+  /** Detrás de un proxy (Vercel, Nginx): la IP real viene en `X-Forwarded-For`. */
+  confiarProxy: boolean
+  /** Cómo salen los avisos. Hoy solo `bandeja` (WhatsApp simulado: se guardan en la base). */
+  avisos: 'bandeja'
+  /** Segundos que dura una conexión de eventos (SSE) antes de pedir que se reconecte. 0 = sin límite. */
+  sseDuracionMaxSeg: number
+  /**
+   * Solo pruebas de navegador, y solo en desarrollo: acepta la hora de la cabecera
+   * `X-Fixer-Reloj` y las rutas `/v1/pruebas/*` (reiniciar la base y leer el estado crudo).
+   */
+  modoPruebas: boolean
 }
+
+export type ConfigArchivos =
+  | { tipo: 'memoria'; enlaceMinutos: number; secreto: string }
+  | { tipo: 'disco'; dir: string; enlaceMinutos: number; secreto: string }
+  | {
+      tipo: 's3'
+      enlaceMinutos: number
+      secreto: string
+      bucket: string
+      region: string
+      endpoint: string | null
+      accessKeyId: string
+      secretAccessKey: string
+      /** R2, MinIO y Supabase Storage usan rutas (`endpoint/bucket/clave`). */
+      pathStyle: boolean
+    }
 
 const lista = (v: string | undefined) =>
   (v ?? '')
@@ -56,6 +92,23 @@ const esquemaEntorno = z.object({
   FIXER_TELEFONOS_PRUEBA: z.string().optional(),
   FIXER_MIGRAR_AL_ARRANCAR: z.string().optional(),
   FIXER_SEMILLA_AL_ARRANCAR: z.string().optional(),
+  FIXER_API_URL_PUBLICA: z.string().url().optional().or(z.literal('')),
+  FIXER_ARCHIVOS: z.enum(['disco', 's3', 'memoria']).optional().or(z.literal('')),
+  FIXER_ARCHIVOS_DIR: z.string().optional(),
+  FIXER_ARCHIVOS_ENLACE_MIN: z.coerce.number().int().min(1).max(7 * 24 * 60).optional(),
+  FIXER_ARCHIVOS_SECRETO: z.string().optional(),
+  FIXER_S3_BUCKET: z.string().optional(),
+  FIXER_S3_REGION: z.string().optional(),
+  FIXER_S3_ENDPOINT: z.string().optional(),
+  FIXER_S3_ACCESS_KEY_ID: z.string().optional(),
+  FIXER_S3_SECRET_ACCESS_KEY: z.string().optional(),
+  FIXER_S3_PATH_STYLE: z.string().optional(),
+  FIXER_LIMITE_IP_ACCESO: z.coerce.number().int().min(1).optional(),
+  FIXER_LIMITE_IP_PUBLICO: z.coerce.number().int().min(1).optional(),
+  FIXER_CONFIAR_PROXY: z.string().optional(),
+  FIXER_AVISOS: z.enum(['bandeja', 'whatsapp']).optional().or(z.literal('')),
+  FIXER_SSE_DURACION_MAX_SEG: z.coerce.number().int().min(0).optional(),
+  FIXER_MODO_PRUEBAS: z.string().optional(),
 })
 
 /** Carga `apps/api/.env` si existe (sin pisar lo que ya viene del entorno). */
@@ -86,6 +139,17 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
   }
 
   const codigoPedido = bandera(e.FIXER_CODIGO_EN_PANTALLA, false)
+
+  const modoPruebas = bandera(e.FIXER_MODO_PRUEBAS, false)
+  if (modoPruebas && !desarrollo) {
+    throw new Error('FIXER_MODO_PRUEBAS solo se permite con FIXER_ENTORNO=desarrollo.')
+  }
+  if (e.FIXER_AVISOS === 'whatsapp') {
+    throw new Error(
+      'FIXER_AVISOS=whatsapp todavía no está listo: falta el adaptador de WhatsApp Cloud API. Usa bandeja.',
+    )
+  }
+
   return {
     entorno,
     puerto: e.FIXER_API_PUERTO,
@@ -99,6 +163,56 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
     telefonosPrueba: lista(e.FIXER_TELEFONOS_PRUEBA),
     migrarAlArrancar: bandera(e.FIXER_MIGRAR_AL_ARRANCAR, true),
     semillaAlArrancar: bandera(e.FIXER_SEMILLA_AL_ARRANCAR, desarrollo),
+    urlPublica: e.FIXER_API_URL_PUBLICA?.trim().replace(/\/+$/, '') || null,
+    archivos: leerArchivos(e, pepper, desarrollo),
+    limiteIp: {
+      accesoPorHora: e.FIXER_LIMITE_IP_ACCESO ?? 60,
+      publicoPorHora: e.FIXER_LIMITE_IP_PUBLICO ?? 30,
+    },
+    confiarProxy: bandera(e.FIXER_CONFIAR_PROXY, false),
+    avisos: 'bandeja',
+    sseDuracionMaxSeg: e.FIXER_SSE_DURACION_MAX_SEG ?? 0,
+    modoPruebas,
+  }
+}
+
+function leerArchivos(
+  e: z.infer<typeof esquemaEntorno>,
+  pepper: string,
+  desarrollo: boolean,
+): ConfigArchivos {
+  // El secreto firma los enlaces que vencen. Si no viene aparte, se deriva del pepper.
+  const secreto = e.FIXER_ARCHIVOS_SECRETO?.trim() || `archivos:${pepper}`
+  if (secreto.length < 32) throw new Error('FIXER_ARCHIVOS_SECRETO debe tener al menos 32 caracteres.')
+  const enlaceMinutos = e.FIXER_ARCHIVOS_ENLACE_MIN ?? 30
+  const tipo = e.FIXER_ARCHIVOS || (e.FIXER_S3_BUCKET ? 's3' : 'disco')
+  if (tipo === 'memoria') {
+    if (!desarrollo) throw new Error('FIXER_ARCHIVOS=memoria es solo para desarrollo y pruebas.')
+    return { tipo, enlaceMinutos, secreto }
+  }
+  if (tipo === 'disco') {
+    return { tipo, dir: e.FIXER_ARCHIVOS_DIR?.trim() || '.archivos', enlaceMinutos, secreto }
+  }
+  const faltan = (
+    [
+      ['FIXER_S3_BUCKET', e.FIXER_S3_BUCKET],
+      ['FIXER_S3_ACCESS_KEY_ID', e.FIXER_S3_ACCESS_KEY_ID],
+      ['FIXER_S3_SECRET_ACCESS_KEY', e.FIXER_S3_SECRET_ACCESS_KEY],
+    ] as const
+  )
+    .filter(([, v]) => !v?.trim())
+    .map(([k]) => k)
+  if (faltan.length) throw new Error(`Para guardar archivos en S3 faltan: ${faltan.join(', ')}.`)
+  return {
+    tipo: 's3',
+    enlaceMinutos,
+    secreto,
+    bucket: e.FIXER_S3_BUCKET!.trim(),
+    region: e.FIXER_S3_REGION?.trim() || 'auto',
+    endpoint: e.FIXER_S3_ENDPOINT?.trim() || null,
+    accessKeyId: e.FIXER_S3_ACCESS_KEY_ID!.trim(),
+    secretAccessKey: e.FIXER_S3_SECRET_ACCESS_KEY!.trim(),
+    pathStyle: bandera(e.FIXER_S3_PATH_STYLE, Boolean(e.FIXER_S3_ENDPOINT)),
   }
 }
 
@@ -121,6 +235,13 @@ export function configDePrueba(cambios: Partial<ConfigApi> = {}): ConfigApi {
     telefonosPrueba: [],
     migrarAlArrancar: true,
     semillaAlArrancar: true,
+    urlPublica: null,
+    archivos: { tipo: 'memoria', enlaceMinutos: 30, secreto: 'secreto-de-archivos-de-prueba-0123456789' },
+    limiteIp: { accesoPorHora: 100_000, publicoPorHora: 100_000 },
+    confiarProxy: false,
+    avisos: 'bandeja',
+    sseDuracionMaxSeg: 0,
+    modoPruebas: false,
     ...cambios,
   }
 }

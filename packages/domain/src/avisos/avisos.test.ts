@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { crearSolicitud } from '../solicitud/maquina'
 import type { Actor, EventoBitacora, Solicitud } from '../solicitud/tipos'
-import { AVISOS_PARA_ENVIAR, TIPOS_AVISO, avisoParaCliente, avisosDelCliente, avisosSinLeer } from './avisos'
+import {
+  AVISOS_PARA_ENVIAR,
+  TIPOS_AVISO,
+  avisoParaCliente,
+  avisoParaPersonal,
+  avisosDelCliente,
+  avisosDelPersonal,
+  avisosSinLeer,
+} from './avisos'
 
 const AHORA = '2026-11-29T16:00:00.000Z' // domingo 29, 10:00 en Guatemala
 const cliente: Actor = { tipo: 'cliente', id: 'c1', nombre: 'Ana López' }
@@ -114,6 +122,51 @@ describe('avisos del cliente', () => {
       ['cotizacion_lista', true],
     ])
     expect(avisosSinLeer(avisos)).toBe(1)
+  })
+
+  it('el personal se entera de un servicio nuevo, de otra fecha, si se libera o si se cancela', () => {
+    const s = solicitud('1')
+    const nuevo = avisoParaPersonal(evento('1', 'asignar', agente, { proveedorId: 'p1' }), s, 'p1', AHORA)
+    expect(nuevo).toMatchObject({ tipo: 'servicio_nuevo', ruta: '/proveedor/servicio/1' })
+    expect(avisoParaPersonal(evento('1', 'asignar', agente, { proveedorId: 'p2' }), s, 'p1', AHORA)).toBeNull()
+
+    const otraFecha = avisoParaPersonal(
+      evento('1', 'reprogramar', cliente, {
+        asignacion: 'se_mantiene',
+        proveedorAnteriorId: 'p1',
+        a: { fecha: '2026-12-02', turno: 'tarde' },
+      }),
+      s,
+      'p1',
+      AHORA,
+    )
+    expect(otraFecha).toMatchObject({ tipo: 'servicio_otra_fecha', texto: 'Ahora es el miércoles 2 de diciembre, entre 12:00 y 17:00.' })
+    const liberado = avisoParaPersonal(
+      evento('1', 'reprogramar', cliente, { asignacion: 'se_libera', proveedorAnteriorId: 'p1' }),
+      { ...s, proveedorId: null },
+      'p1',
+      AHORA,
+    )
+    expect(liberado).toMatchObject({ tipo: 'servicio_liberado', ruta: '/proveedor' })
+
+    const cancelada: Solicitud = {
+      ...s,
+      estado: 'cancelada',
+      cancelacion: {
+        motivo: 'Viaje',
+        por: cliente,
+        en: AHORA,
+        desdeEstado: 'asignada',
+        cargo: { cargoCentavos: 17_500, paraPersonalCentavos: 8_750, devolucionCentavos: 17_500 },
+      },
+    }
+    const aviso = avisoParaPersonal(evento('1', 'cancelar', cliente), cancelada, 'p1', AHORA)
+    expect(aviso).toMatchObject({ tipo: 'servicio_cancelado', titulo: 'Se canceló FX-1' })
+    expect(aviso?.texto).toContain('87.50')
+    // Nunca ve calificaciones ni lo que hizo ella misma.
+    expect(avisoParaPersonal(evento('1', 'evaluar', cliente, { estrellas: 1 }), s, 'p1', AHORA)).toBeNull()
+    expect(avisoParaPersonal(evento('1', 'llegada', rosa), s, 'p1', AHORA)).toBeNull()
+    expect(avisosDelPersonal('p1', [s], [evento('1', 'asignar', agente, { proveedorId: 'p1' })], new Set(), AHORA)).toHaveLength(1)
   })
 
   it('los avisos para enviar por WhatsApp o push son tipos conocidos', () => {

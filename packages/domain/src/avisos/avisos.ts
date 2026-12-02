@@ -1,9 +1,10 @@
 import { turno as datosTurno } from '../catalogo/turnos'
 import type { EventoBitacora, Solicitud } from '../solicitud/tipos'
+import { formatoQ } from '../util/dinero'
 import { formatoDiaServicio, formatoMomento } from '../util/tiempo'
 
 /**
- * Centro de avisos del cliente. Los avisos no se guardan aparte: salen de la bitácora de sus
+ * Centro de avisos del cliente (y avisos cortos para el personal). Los avisos no se guardan aparte: salen de la bitácora de sus
  * solicitudes, así no se duplican datos. Cada aviso dice qué pasó y lleva a lo que corresponde.
  *
  * Privacidad: solo el nombre de pila del personal, el código del servicio, el día y el turno.
@@ -27,6 +28,11 @@ export const TIPOS_AVISO = [
   'recibo_listo',
   'reclamo_resuelto',
   'cancelada',
+  // Para el personal:
+  'servicio_nuevo',
+  'servicio_otra_fecha',
+  'servicio_liberado',
+  'servicio_cancelado',
 ] as const
 export type TipoAviso = (typeof TIPOS_AVISO)[number]
 
@@ -40,6 +46,10 @@ export const AVISOS_PARA_ENVIAR: readonly TipoAviso[] = [
   'en_camino',
   'termino',
   'cancelada',
+  'servicio_nuevo',
+  'servicio_otra_fecha',
+  'servicio_liberado',
+  'servicio_cancelado',
 ]
 
 export interface AvisoCliente {
@@ -174,7 +184,80 @@ export function avisosDelCliente(
     const a = avisoParaCliente(ev, s, nombrePersonal, ahora)
     if (a) avisos.push({ ...a, leido: leidos.has(a.id) })
   }
-  return avisos.sort((a, b) => b.en.localeCompare(a.en) || b.id.localeCompare(a.id)).slice(0, limite)
+  return masNuevosPrimero(avisos).slice(0, limite)
+}
+
+const rutaServicioPersonal = (solicitudId: string) => `/proveedor/servicio/${solicitudId}`
+
+/**
+ * Lo que la persona del personal necesita saber de los cambios que hacen el cliente o el equipo:
+ * un servicio nuevo, otra fecha, que ya no le toca o que se canceló (y lo que recibe por eso).
+ * Nunca quién calificó ni datos del cliente.
+ */
+export function avisoParaPersonal(
+  ev: EventoBitacora,
+  s: Solicitud,
+  proveedorId: string,
+  ahora: string,
+): Omit<AvisoCliente, 'leido'> | null {
+  if (ev.entidad !== 'solicitud' || ev.entidadId !== s.id) return null
+  if (ev.actor.tipo === 'proveedor') return null
+  const base = { id: ev.id, solicitudId: s.id, codigo: s.codigo, en: ev.en, ruta: rutaServicioPersonal(s.id) }
+  switch (ev.accion) {
+    case 'asignar':
+      if (leerTexto(ev.despues, 'proveedorId') !== proveedorId) return null
+      return { ...base, tipo: 'servicio_nuevo', titulo: 'Tienes un servicio nuevo', texto: `${s.codigo}, ${cuando(s.fecha, s.turno, ahora)}.` }
+    case 'reprogramar': {
+      if (leerTexto(ev.despues, 'proveedorAnteriorId') !== proveedorId) return null
+      const a = ev.despues?.a as { fecha?: string; turno?: Solicitud['turno'] } | undefined
+      if (ev.despues?.asignacion === 'se_libera') {
+        return { ...base, ruta: '/proveedor', tipo: 'servicio_liberado', titulo: `${s.codigo} cambió de fecha`, texto: 'Ya no está en tu agenda: tenías otro servicio ese día.' }
+      }
+      const nueva = a?.fecha && a.turno ? cuando(a.fecha, a.turno, ahora) : 'otra fecha'
+      return { ...base, tipo: 'servicio_otra_fecha', titulo: `${s.codigo} cambió de fecha`, texto: `Ahora es ${nueva}.` }
+    }
+    case 'cancelar': {
+      if (s.proveedorId !== proveedorId || !['asignada', 'confirmada'].includes(s.cancelacion?.desdeEstado ?? '')) return null
+      const parte = s.cancelacion?.cargo?.paraPersonalCentavos ?? 0
+      return {
+        ...base,
+        ruta: '/proveedor',
+        tipo: 'servicio_cancelado',
+        titulo: `Se canceló ${s.codigo}`,
+        texto: parte > 0 ? `Por cancelar tarde, recibes ${formatoQ(parte)}.` : 'Ya no está en tu agenda.',
+      }
+    }
+    default:
+      return null
+  }
+}
+
+/** Avisos de una persona del personal sobre sus servicios (actuales o que tuvo). */
+export function avisosDelPersonal(
+  proveedorId: string,
+  solicitudes: readonly Solicitud[],
+  bitacora: readonly EventoBitacora[],
+  leidos: ReadonlySet<string>,
+  ahora: string,
+  limite = 30,
+): AvisoCliente[] {
+  const porId = new Map(solicitudes.map((s) => [s.id, s]))
+  const avisos: AvisoCliente[] = []
+  for (const ev of bitacora) {
+    const s = ev.entidad === 'solicitud' ? porId.get(ev.entidadId) : undefined
+    if (!s) continue
+    const a = avisoParaPersonal(ev, s, proveedorId, ahora)
+    if (a) avisos.push({ ...a, leido: leidos.has(a.id) })
+  }
+  return masNuevosPrimero(avisos).slice(0, limite)
+}
+
+/** Por hora, del más nuevo al más viejo; a la misma hora, el que se anotó después en la bitácora. */
+function masNuevosPrimero(avisos: AvisoCliente[]): AvisoCliente[] {
+  return avisos
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => y.a.en.localeCompare(x.a.en) || y.i - x.i)
+    .map((x) => x.a)
 }
 
 export function avisosSinLeer(avisos: readonly AvisoCliente[]): number {

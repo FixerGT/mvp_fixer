@@ -55,6 +55,8 @@ import {
   type Mensaje,
   type NoLeidosChat,
   type RegistroChat,
+  type AvisoCliente,
+  type CalificacionProveedor,
 } from '@fixer/domain'
 import type { ZodError } from 'zod'
 import type {
@@ -68,6 +70,7 @@ import type {
   MensajeEnviado,
 } from '../repositorio'
 import * as acceso from './acceso'
+import { avisosEn, calificacionEn, marcarAvisosLeidosEn } from './autoservicio'
 import {
   actualizarPosicionEn,
   posicionEnCaminoEn,
@@ -114,6 +117,8 @@ export interface EstadoDemo {
   chats?: Record<string, RegistroChat>
   /** "Voy en camino": última ubicación por solicitud. Sin historial; se borra al llegar. */
   posicionesEnCamino?: Record<string, PosicionEnCamino>
+  /** Avisos leídos por cuenta (`cliente:<id>` o `proveedor:<id>`). Los avisos salen de la bitácora. */
+  avisosLeidos?: Record<string, string[]>
 }
 
 export interface OpcionesMock {
@@ -449,6 +454,21 @@ export class MockRepository implements FixerRepository {
 
   async posicionEnCamino(solicitudId: string, lector: Lector): Promise<EnCaminoVisible | null> {
     return posicionEnCaminoEn(this.estadoLectura(), solicitudId, lector, this.ahora(), this.config)
+  }
+
+  // ---------- autoservicio: avisos y calificación del personal (lógica en ./autoservicio.ts) ----------
+
+  async listarAvisos(actor: Actor): Promise<AvisoCliente[]> {
+    return avisosEn(this.estadoLectura(), actor, this.ahora())
+  }
+
+  async marcarAvisosLeidos(ids: readonly string[] | 'todos', actor: Actor): Promise<void> {
+    const e = marcarAvisosLeidosEn(this.estadoLectura(), ids, actor, this.ahora())
+    if (e) this.guardar(e)
+  }
+
+  async calificacionProveedor(proveedorId: string): Promise<CalificacionProveedor> {
+    return calificacionEn(this.estadoLectura(), proveedorId)
   }
 
   // ---------- catálogos ----------

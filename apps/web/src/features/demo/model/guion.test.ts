@@ -67,6 +67,11 @@ describe('guion del recorrido', () => {
       'bitacora',
       'por-telefono',
       'datos',
+      'publicar-ofertas',
+      'trabajos-cerca',
+      'elegir-oferta',
+      'fixer-elige',
+      'un-toque',
     ])
   })
 

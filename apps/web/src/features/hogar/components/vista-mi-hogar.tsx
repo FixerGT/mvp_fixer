@@ -3,6 +3,9 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSesion } from '@/features/acceso/hooks/use-sesion'
+import { Favoritas } from '@/features/pedido-rapido/components/favoritas'
+import { LimpiezasFijas } from '@/features/pedido-rapido/components/limpiezas-fijas'
+import { RepetirUltima } from '@/features/pedido-rapido/components/repetir-ultima'
 import { BotonInstalar } from '@/features/pwa/components/boton-instalar'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { claseBoton } from '@/shared/ui/boton'
@@ -11,7 +14,7 @@ import { ListaSolicitudesCliente } from './lista-solicitudes-cliente'
 import { TarjetaCasa } from './tarjeta-casa'
 import { proximaSolicitudCliente } from '../model/proxima-solicitud'
 import { ProximoServicio, AlertaLlegadaDudosa } from './proximo-servicio'
-import type { Hogar, PersonaConfianza } from '@fixer/domain'
+import { ultimaParaRepetir, type Actor, type Hogar, type PersonaConfianza } from '@fixer/domain'
 
 export function VistaMiHogar() {
   const enCliente = useEnCliente()
@@ -51,9 +54,13 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string } }) {
     r.listarSolicitudesDeCliente(clienteId),
   )
   const proveedores = useConsulta('proveedores-mi-hogar', (r) => r.listarProveedores())
+  const servicios = useConsulta('servicios', (r) => r.listarServicios())
+  const recurrencias = useConsulta(`recurrencias:${clienteId}`, (r) => r.listarRecurrencias(clienteId))
+  const favoritas = useConsulta(`favoritas:${clienteId}`, (r) => r.listarFavoritas(clienteId))
   const router = useRouter()
+  const actor: Actor = { tipo: 'cliente', id: clienteId, nombre: cliente.nombre }
 
-  if (!hogares || !solicitudes || !proveedores) {
+  if (!hogares || !solicitudes || !proveedores || !servicios) {
     return <p className="p-6 text-mut">Cargando tu hogar…</p>
   }
 
@@ -63,6 +70,7 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string } }) {
     ? proveedores.find((p) => p.id === proxima.proveedorId)
     : undefined
   const personas = personasDeConfianza(hogares)
+  const ultima = ultimaParaRepetir(solicitudes)
   const vacioTotal = hogares.length === 0 && solicitudes.length === 0
   const solicitudAlerta = solicitudes.find(
     (s) => s.verificacion.llegada?.confianza === 'baja' && s.estado !== 'cerrada' && s.estado !== 'cancelada',
@@ -77,9 +85,20 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string } }) {
 
       <div className="mt-6 md:grid md:grid-cols-[1fr_340px] md:items-start md:gap-8">
         <div className="min-w-0">
-          <Link href="/solicitar" className={claseBoton('principal', 'w-full sm:w-auto')}>
-            Pide una limpieza
-          </Link>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link href="/solicitar" className={claseBoton('principal', 'w-full sm:w-auto')}>
+              Pide una limpieza
+            </Link>
+            {ultima && (
+              <RepetirUltima
+                ultima={ultima}
+                hogares={hogares}
+                servicios={servicios}
+                proveedores={proveedores}
+                actor={actor}
+              />
+            )}
+          </div>
 
           {solicitudAlerta && (
             <div className="mt-6">
@@ -98,6 +117,12 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string } }) {
           {proxima && (
             <div className="mt-8">
               <ProximoServicio solicitud={proxima} proveedor={proveedorProximo} />
+            </div>
+          )}
+
+          {recurrencias && recurrencias.length > 0 && (
+            <div className="mt-8">
+              <LimpiezasFijas recurrencias={recurrencias} hogares={hogares} servicios={servicios} actor={actor} />
             </div>
           )}
 
@@ -152,6 +177,8 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string } }) {
               </ul>
             </section>
           )}
+
+          {favoritas && <Favoritas favoritas={favoritas} actor={actor} />}
 
           <BotonInstalar />
         </aside>

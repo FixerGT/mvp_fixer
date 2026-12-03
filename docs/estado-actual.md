@@ -26,6 +26,22 @@ API propia en `apps/api` (Hono + Drizzle + Zod) sobre Postgres; en local y en pr
 
 También para 3B: fotos del servicio y comprobantes en almacenamiento S3 compatible con enlaces que vencen (hoy la miniatura viaja en la solicitud, como en el mock), envío real del código por WhatsApp o SMS (interfaz `EnviadorCodigos` lista; hoy solo consola de desarrollo), límite por IP en el acceso, entrada para funciones de Vercel, y que el mock también use `vistaSeguimientoPorEnlace`. En modo `http` las pantallas que leen algo pendiente se quedan cargando y dejan un aviso en la consola.
 
+## Modos y pedido en 1 toque (rama `feat/modos-y-pedido-rapido`)
+
+«Fixer elige» (rápido) y «Con ofertas», favoritas, limpieza de siempre por casa, «Repetir la última» y limpiezas fijas. Reglas en `@fixer/domain` (`solicitud/modos.ts`, `ofertas.ts`, `recurrencia.ts`, `repetir.ts`, `hogar/preferencias.ts`, `cliente/favoritas.ts`, `personal/reputacion.ts`); plazos, límites, comisión y descuento en `FIXO_CONFIG.modos`, `recurrencia` y `favoritas`. Lo que Edgar decide: sección 11 de `docs/preguntas-para-edgar.md`.
+
+**Acciones nuevas de la solicitud** (pasan por `ejecutar`, también en la API): `ofrecer_servicio`, `aceptar_servicio`, `rechazar_servicio`, `vencer_ofrecimiento`, `pedir_cambio_persona`, `ofertar`, `retirar_oferta`, `elegir_oferta`, `cerrar_publicacion`, `pasar_a_rapido`. El mock resuelve al leer lo que vence o avanza solo (ofrecimientos sin respuesta, publicaciones sin ofertas, asignar a la persona elegida cuando el pago y la casa están verificados, y crear la siguiente visita de cada limpieza fija). **La API todavía no tiene esos pasos al leer**: hay que agregarlos donde hoy vence la ventana de 24 h.
+
+**`NO_IMPLEMENTADO` en `HttpRepository` (métodos nuevos):**
+
+| Métodos | Plan |
+| --- | --- |
+| `listarTrabajosCerca`, `listarOfrecimientos`, `ofertar`, `retirarOferta`, `responderOfrecimiento` | Rutas del personal con `trabajosCercaPara`, `ofrecimientosPara` y `aplicar()`; nunca devuelven dirección ni datos del cliente antes de asignar. |
+| `listarOfertas`, `candidatasParaOfrecer`, `perfilesPersonal` | Lectura con `ofertasVisibles`, `candidatasRapido` y `perfilPublico`; la calificación base sale de una tabla de reputación (hoy, semilla). |
+| `listarPreferenciasHogar`, `guardarPreferenciaHogar` | Tabla `preferencias_hogar` (una por casa) validada con `validarPreferencia`. |
+| `listarFavoritas`, `marcarFavorita`, `quitarFavorita` | Tabla `favoritas` (cliente, persona) con `marcarFavorita`. |
+| `crearRecurrencia`, `listarRecurrencias`, `cambiarRecurrencia` | Tabla `recurrencias` y crear cada visita al leer (o con una tarea programada) con `visitasPorCrear`. |
+
 ---
 
 ## Decisiones de Opus (mandan)
@@ -187,7 +203,8 @@ Saltadas, todas por proyecto y con razón escrita en la prueba:
 |---|---|
 | `/trabaja` | Postulación |
 | `/proveedor/entrar` | Teléfono + código |
-| `/proveedor` | Servicios de hoy / próximos |
+| `/proveedor` | Servicios de hoy / próximos y «Te ofrecemos» |
+| `/proveedor/trabajos` | Trabajos cerca («Con ofertas») |
 | `/proveedor/servicio/[id]` | Llegada, fotos, salida |
 
 ### Equipo (CRM, layout en L)
@@ -240,6 +257,9 @@ No hay clientes de ejemplo: en `/ingresar` escribe cualquier teléfono de 8 díg
 - Rosa Méndez · `55550101`
 - Marta Coyoy · `55550102`
 - Carmen Xicará · `55550103`
+- Ana Tzul · `55550104` (Guatemala y Fraijanes)
+- Lidia Choc · `55550105` (Villa Nueva y San Miguel Petapa)
+- Julia Ajú · `55550106` (Mixco y San Juan Sacatepéquez; nueva, sin calificaciones)
 
 Si un teléfono pide más de 3 códigos en una hora, hay que esperar (o borrar los datos de prueba en Ajustes).
 

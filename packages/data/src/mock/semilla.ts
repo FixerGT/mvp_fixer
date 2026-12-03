@@ -1,4 +1,4 @@
-import { SERVICIOS_INICIALES, type Proveedor, type UsuarioInterno } from '@fixer/domain'
+import { SERVICIOS_INICIALES, type Proveedor, type ReputacionBase, type UsuarioInterno } from '@fixer/domain'
 import type { EstadoDemo } from './mock-repository'
 
 /** Equipo de prueba. Entra en /equipo/entrar con su teléfono ficticio 5555-02xx y un código. */
@@ -7,7 +7,7 @@ export const USUARIOS_DEMO: UsuarioInterno[] = [
   { id: 'u-lucia', nombre: 'Lucía Pérez', telefono: '55550202', rol: 'agente', activo: true },
 ]
 
-/** Tres proveedores aprobados, municipios distintos, teléfono ficticio 5555-01xx. */
+/** Personal aprobado en municipios distintos, teléfono ficticio 5555-01xx. */
 export const PROVEEDORES_DEMO: Proveedor[] = [
   {
     id: 'p-rosa',
@@ -39,7 +39,51 @@ export const PROVEEDORES_DEMO: Proveedor[] = [
     identidadVerificadaEn: '2026-01-01T00:00:00.000Z',
     reclamosPerdidos: 0,
   },
+  {
+    id: 'p-ana',
+    nombre: 'Ana Tzul',
+    telefono: '55550104',
+    municipios: ['guatemala', 'fraijanes'],
+    activo: true,
+    foto: null,
+    identidadVerificadaEn: '2026-01-01T00:00:00.000Z',
+    reclamosPerdidos: 0,
+  },
+  {
+    id: 'p-lidia',
+    nombre: 'Lidia Choc',
+    telefono: '55550105',
+    municipios: ['villa-nueva', 'san-miguel-petapa'],
+    activo: true,
+    foto: null,
+    identidadVerificadaEn: '2026-01-01T00:00:00.000Z',
+    reclamosPerdidos: 0,
+  },
+  {
+    id: 'p-julia',
+    nombre: 'Julia Ajú',
+    telefono: '55550106',
+    municipios: ['mixco', 'san-juan-sacatepequez'],
+    activo: true,
+    foto: null,
+    identidadVerificadaEn: '2026-01-01T00:00:00.000Z',
+    reclamosPerdidos: 0,
+  },
 ]
+
+/**
+ * Calificaciones previas del personal de prueba (suma de estrellas, cuántas y servicios hechos).
+ * Ordenan a quién se le ofrece primero en «Fixer elige» y se ven en las ofertas. Las nuevas
+ * calificaciones de los clientes se suman encima (`reputacionDe`).
+ */
+export const REPUTACION_SEMILLA: Record<string, ReputacionBase> = {
+  'p-rosa': { estrellas: 96, calificaciones: 20, servicios: 25 },
+  'p-marta': { estrellas: 83, calificaciones: 18, servicios: 22 },
+  'p-carmen': { estrellas: 147, calificaciones: 30, servicios: 41 },
+  'p-ana': { estrellas: 47, calificaciones: 10, servicios: 12 },
+  'p-lidia': { estrellas: 36, calificaciones: 8, servicios: 9 },
+  'p-julia': { estrellas: 0, calificaciones: 0, servicios: 0 },
+}
 
 /** Semilla vacía para la demo: sin clientes ni solicitudes de ejemplo. */
 export function crearSemilla(): EstadoDemo {
@@ -58,5 +102,6 @@ export function crearSemilla(): EstadoDemo {
     codigosAcceso: [],
     sesiones: [],
     permisosAlta: [],
+    reputaciones: REPUTACION_SEMILLA,
   }
 }

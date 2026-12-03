@@ -21,7 +21,31 @@ export const MENSAJES_CAMPO: Record<string, string> = {
   turno: 'Elige un turno',
   fechaVacia: 'Elige una fecha',
   fechaPasada: 'Elige una fecha desde mañana',
+  precioSugerido: 'Escribe solo el monto, por ejemplo 300',
+  notas: 'Las notas pueden tener hasta 300 letras',
 }
+
+/** Cómo se elige a la persona. Los nombres de los modos vienen del dominio (`ETIQUETA_MODO`). */
+export const MODOS_TEXTO = {
+  leyenda: '¿Cómo elegimos a la persona?',
+  rapido: 'Te mandamos a la mejor persona disponible en tu zona. Precio de Fixer.',
+  ofertas: 'Personas verificadas cerca te mandan su precio y tú eliges.',
+  favorita: '¿Quién quieres que vaya?',
+  favoritaAyuda: 'Se lo ofrecemos primero. Si no puede, va la mejor disponible.',
+  cualquiera: 'La mejor disponible',
+  precio: 'Precio que sugieres',
+  precioAyuda: (min: string, max: string) => `Opcional. Entre ${min} y ${max}.`,
+} as const
+
+export const DETALLES_TEXTO = {
+  repetir: '¿Se repite?',
+  soloUnaVez: 'Solo esta vez',
+  repetirAyuda: 'Cada visita se agenda sola unos días antes. La pausas o cancelas cuando quieras.',
+  notas: 'Notas para quien llega',
+  notasAyuda: 'Por ejemplo: «el perro es tranquilo» o «empezar por la cocina».',
+  guardar: (alias: string) => `Guardar como la limpieza de siempre de ${alias}`,
+  deSiempre: 'Usamos tu limpieza de siempre. Solo elige la fecha.',
+} as const
 
 export const PRECIO_SEGUN_CASA = 'Precio según tu casa'
 

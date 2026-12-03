@@ -108,7 +108,13 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
       {
         ruta: '/proveedor',
         destino: RUTAS.personal,
-        que: 'Servicios de hoy y próximos.',
+        que: 'Servicios de hoy y próximos, y lo que Fixer le ofrece.',
+        quien: 'rosa',
+      },
+      {
+        ruta: '/proveedor/trabajos',
+        destino: RUTAS.trabajosCerca,
+        que: 'Trabajos cerca: limpiezas «Con ofertas» de sus zonas, sin dirección.',
         quien: 'rosa',
       },
       {

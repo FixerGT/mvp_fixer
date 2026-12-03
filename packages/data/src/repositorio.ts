@@ -36,6 +36,15 @@ import type {
   NoLeidosChat,
   RolChat,
   SituacionChat,
+  CambioRecurrencia,
+  Favorita,
+  NuevaRecurrenciaInput,
+  OfertaVisible,
+  PerfilPersonal,
+  PreferenciaHogar,
+  PreferenciaHogarInput,
+  Recurrencia,
+  TrabajoVisible,
 } from '@fixer/domain'
 
 export type ErrorRepo =
@@ -105,6 +114,24 @@ export interface Conversacion {
   participantes: { cliente: string; personal: string | null }
   /** En orden de envío. El personal solo ve los de su asignación. */
   mensajes: Mensaje[]
+}
+
+/** Oferta que manda una persona del personal a un trabajo publicado. */
+export interface NuevaOfertaInput {
+  montoCentavos: number
+  comentario?: string
+}
+
+/** Respuesta de la persona a un servicio que Fixer le ofreció en «Fixer elige». */
+export interface RespuestaOfrecimientoInput {
+  acepta: boolean
+  motivo?: string
+}
+
+/** Persona a la que se puede ofrecer el servicio, en el orden en que se le ofrecería. */
+export interface CandidataVisible {
+  perfil: PerfilPersonal
+  favorita: boolean
 }
 
 export interface MensajeEnviado {
@@ -244,6 +271,52 @@ export interface FixerRepository {
    * null si no va en camino o si no le toca verlo. Trae la distancia a la casa, no el pin.
    */
   posicionEnCamino(solicitudId: string, lector: Lector): Promise<EnCaminoVisible | null>
+
+  // ---------- cómo se elige a la persona: «Fixer elige» y «Con ofertas» ----------
+  // Reglas en `@fixer/domain` (`modos.ts`, `ofertas.ts`). El cliente elige una oferta, pide un
+  // cambio de persona o pasa su pedido a «Fixer elige» con `ejecutar` (`elegir_oferta`,
+  // `pedir_cambio_persona`, `pasar_a_rapido`); el equipo ofrece con `ofrecer_servicio`.
+  // Los vencimientos (ofrecimientos sin respuesta, publicaciones sin ofertas) y la asignación de
+  // la persona elegida cuando el pago y la casa están verificados se aplican al leer.
+
+  /** «Trabajos cerca» de esta persona del personal: sin dirección ni datos del cliente. */
+  listarTrabajosCerca(actor: Actor): Promise<TrabajoVisible[]>
+  /** Servicios que Fixer le ofrece a esta persona y esperan su respuesta. */
+  listarOfrecimientos(actor: Actor): Promise<TrabajoVisible[]>
+  /** El personal manda una oferta (precio y comentario corto) a un trabajo publicado. */
+  ofertar(solicitudId: string, input: NuevaOfertaInput, actor: Actor): Promise<ResultadoRepo<TrabajoVisible>>
+  /** El personal retira su oferta vigente. */
+  retirarOferta(solicitudId: string, ofertaId: string, actor: Actor): Promise<ResultadoRepo<TrabajoVisible>>
+  /** El personal acepta o rechaza el servicio que se le ofreció. Si rechaza, pasa a la siguiente. */
+  responderOfrecimiento(
+    solicitudId: string,
+    input: RespuestaOfrecimientoInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<{ asignada: boolean }>>
+  /** Ofertas de una solicitud con el perfil público de cada persona. Cliente dueño o equipo. */
+  listarOfertas(solicitudId: string, actor: Actor): Promise<ResultadoRepo<OfertaVisible[]>>
+  /** Candidatas para «Fixer elige», de mejor a peor (favorita primero). Solo el equipo. */
+  candidatasParaOfrecer(solicitudId: string, actor: Actor): Promise<ResultadoRepo<CandidataVisible[]>>
+  /** Foto, nombre de pila, calificación y servicios hechos. Nunca teléfono. */
+  perfilesPersonal(ids: string[]): Promise<PerfilPersonal[]>
+
+  // ---------- pedir en 1 toque ----------
+
+  /** «Limpieza de siempre» de cada casa del cliente. */
+  listarPreferenciasHogar(clienteId: string): Promise<PreferenciaHogar[]>
+  guardarPreferenciaHogar(
+    hogarId: string,
+    input: PreferenciaHogarInput,
+    actor: Actor,
+  ): Promise<ResultadoRepo<PreferenciaHogar>>
+  listarFavoritas(clienteId: string): Promise<Favorita[]>
+  /** Marca como favorita a alguien con quien el cliente ya tuvo un servicio. */
+  marcarFavorita(proveedorId: string, actor: Actor): Promise<ResultadoRepo<Favorita[]>>
+  quitarFavorita(proveedorId: string, actor: Actor): Promise<ResultadoRepo<Favorita[]>>
+  /** Limpieza fija: cada visita genera su solicitud unos días antes (al leer, en el mock). */
+  crearRecurrencia(input: NuevaRecurrenciaInput, actor: Actor): Promise<ResultadoRepo<Recurrencia>>
+  listarRecurrencias(clienteId: string): Promise<Recurrencia[]>
+  cambiarRecurrencia(id: string, cambio: CambioRecurrencia, actor: Actor): Promise<ResultadoRepo<Recurrencia>>
 
   suscribir(cb: () => void): () => void
 }

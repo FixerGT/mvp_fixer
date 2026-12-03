@@ -192,6 +192,52 @@ export const PREGUNTAS_EDGAR: readonly SeccionPreguntas[] = [
       { pregunta: '¿Presupuesto mensual para servicios externos?' },
     ],
   },
+  {
+    titulo: '«Fixer elige», «Con ofertas» y pedir en 1 toque',
+    preguntas: [
+      {
+        pregunta: '¿Qué modos lanzamos?',
+        hoy: `Disponibles: ${C.modos.disponibles.length}; predeterminado «Fixer elige».`,
+      },
+      {
+        pregunta: '«Fixer elige»: ¿cuánto tiempo tiene la persona para aceptar?',
+        hoy: `${C.modos.rapido.minutosParaResponder} minutos; hasta ${C.modos.rapido.maxOfrecimientos} personas y luego el equipo.`,
+      },
+      {
+        pregunta: '¿Ofrecemos solos o el equipo da el clic?',
+        hoy: C.modos.rapido.ofrecerAutomatico ? 'Automático.' : 'El equipo da el clic.',
+      },
+      {
+        pregunta: '«Con ofertas»: ¿cuánto tiempo recibe ofertas y cuánto vale cada una?',
+        hoy: `${C.modos.ofertas.horasPublicacion} h la publicación y ${C.modos.ofertas.horasVigenciaOferta} h cada oferta.`,
+      },
+      {
+        pregunta: '¿Límites de ofertas?',
+        hoy: `${C.modos.ofertas.maxOfertasPorPersona} por persona y ${C.modos.ofertas.maxOfertasPorSolicitud} por trabajo.`,
+      },
+      {
+        pregunta: '¿Precio mínimo y máximo de una oferta?',
+        hoy: `Entre Q${C.modos.ofertas.precioMinimoCentavos / 100} y Q${C.modos.ofertas.precioMaximoCentavos / 100}.`,
+      },
+      {
+        pregunta: '¿Comisión de Fixer en «Con ofertas»?',
+        hoy: `${C.modos.ofertas.comisionPorcentaje} % de la oferta.`,
+      },
+      {
+        pregunta: 'Si nadie oferta a tiempo',
+        hoy: C.modos.ofertas.siNadieOferta === 'avisar_equipo' ? 'Avisamos al equipo.' : 'Pasa a «Fixer elige».',
+      },
+      { pregunta: '¿El cliente puede pedir otra persona?', hoy: 'Sí, con motivo, antes de que salga.' },
+      {
+        pregunta: 'Limpiezas fijas',
+        hoy: `Descuento: ${C.recurrencia.descuentoPorcentaje} %.`,
+      },
+      {
+        pregunta: '¿Cuántas favoritas puede guardar un cliente?',
+        hoy: `Hasta ${C.favoritas.maximo}.`,
+      },
+    ],
+  },
 ]
 
 /** Lo que no necesita a Edgar: ya está aplicado o propuesto. */

@@ -10,7 +10,7 @@ import {
   turnoParaHoy,
   type DepsAtajo,
 } from './atajos'
-import { estadoRecorrido, servicioDelRecorrido } from './contexto'
+import { estadoRecorrido, ofertasDelRecorrido, servicioDelRecorrido } from './contexto'
 import { palabrasProhibidas } from './lenguaje'
 import { PERSONAS, PERSONAS_DEMO, type PersonaId } from './personas'
 
@@ -144,8 +144,20 @@ describe('Hacerlo por mí', () => {
     for (const a of ATAJOS.filter((x) => x !== 'en_camino')) {
       expect(await ejecutarAtajo(a, deps), a).toMatchObject({ ok: true })
     }
-    expect((await repo.listarSolicitudes()).length).toBe(1)
+    // La del recorrido y la que Gabriela publica «Con ofertas».
+    expect((await repo.listarSolicitudes()).length).toBe(2)
     expect((await repo.bitacora()).length).toBe(antes)
+  })
+
+  it('«Con ofertas»: publica, Rosa y Carmen ofertan y Gabriela elige la más barata', async () => {
+    const { repo, deps } = preparar()
+    for (const a of ATAJOS) await ejecutarAtajo(a, deps)
+    const publicada = await ofertasDelRecorrido(repo)
+    expect(publicada).toMatchObject({ modo: 'ofertas', estado: 'confirmada' })
+    const elegida = publicada?.publicacion?.ofertas.find((o) => o.estado === 'elegida')
+    expect(elegida).toMatchObject({ proveedorId: 'p-carmen', montoCentavos: 320_00 })
+    // El servicio del recorrido sigue siendo el de Rosa.
+    expect((await servicioDelRecorrido(repo))?.proveedorId).toBe('p-rosa')
   })
 
   it('fuera de orden devuelve el motivo del dominio y no cambia nada', async () => {

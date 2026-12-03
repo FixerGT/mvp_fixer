@@ -65,9 +65,10 @@ export function pasosLineaTiempo(s: Solicitud): PasoLinea[] {
 /** Acciones del cliente que llevan el botón principal. Solo una a la vez. */
 export type AccionPrincipal = Extract<
   TipoAccion,
-  'aceptar_cotizacion' | 'subir_comprobante' | 'confirmar_servicio' | 'evaluar'
+  'aceptar_cotizacion' | 'subir_comprobante' | 'confirmar_servicio' | 'evaluar' | 'elegir_oferta'
 >
 const PRIORIDAD: readonly AccionPrincipal[] = [
+  'elegir_oferta',
   'confirmar_servicio',
   'aceptar_cotizacion',
   'subir_comprobante',

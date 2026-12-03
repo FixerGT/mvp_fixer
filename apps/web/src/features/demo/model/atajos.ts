@@ -2,6 +2,7 @@ import type { FixerRepository, ResultadoRepo } from '@fixer/data'
 import {
   FIXO_CONFIG,
   comprobanteActual,
+  sumarDias,
   cotizacionVigente,
   finTurnoIso,
   formatoQ,
@@ -15,7 +16,7 @@ import {
   type TurnoId,
 } from '@fixer/domain'
 import { sesionDesdeAcceso, type SesionFixer } from '@/features/acceso/hooks/use-sesion'
-import { servicioDelRecorrido } from './contexto'
+import { ofertasDelRecorrido, servicioDelRecorrido } from './contexto'
 import {
   CASA_GABRIELA,
   CUENTA_SEMILLA,
@@ -138,6 +139,9 @@ export const ATAJOS = [
   'verificar',
   'asignar',
   'en_camino',
+  'publicar_ofertas',
+  'ofertar',
+  'elegir_oferta',
 ] as const
 export type AtajoId = (typeof ATAJOS)[number]
 
@@ -247,6 +251,68 @@ async function actorGabriela(deps: DepsAtajo): Promise<Actor | ResultadoAtajo> {
 
 const esActor = (x: Actor | ResultadoAtajo): x is Actor => 'tipo' in x
 
+/** Quienes ofertan en el recorrido: Rosa y Carmen trabajan en la zona de Gabriela. */
+const CARMEN: Actor = { tipo: 'proveedor', id: 'p-carmen', nombre: 'Carmen' }
+const OFERTAS_DEMO: ReadonlyArray<{ actor: Actor; montoCentavos: number; comentario: string }> = [
+  { actor: ROSA, montoCentavos: 340_00, comentario: 'Llevo mis productos.' },
+  { actor: CARMEN, montoCentavos: 320_00, comentario: 'Puedo llegar temprano.' },
+]
+
+/** «Con ofertas»: publicar, ofertar y elegir. Van aparte del servicio del recorrido. */
+async function atajoOfertas(
+  atajo: 'publicar_ofertas' | 'ofertar' | 'elegir_oferta',
+  gabriela: Actor,
+  deps: DepsAtajo,
+): Promise<ResultadoAtajo> {
+  const { repo } = deps
+  const publicada = await ofertasDelRecorrido(repo)
+  if (atajo === 'publicar_ofertas') {
+    if (publicada) return listo('Gabriela ya publicó su limpieza «Con ofertas».')
+    const casa = (await repo.listarHogares(gabriela.id)).find((h) => !h.archivada)
+    if (!casa) return fallo('Gabriela no tiene una casa guardada.')
+    const r = await repo.crearSolicitud(
+      {
+        idempotencyKey: crypto.randomUUID(),
+        hogarId: casa.id,
+        items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+        fecha: sumarDias(hoyEnGuatemala(ahoraDe(deps)), 2),
+        turno: 'manana',
+        metodoPago: 'transferencia',
+        aceptaPrivacidad: true,
+        modo: 'ofertas',
+        precioSugeridoCentavos: MONTO_DEMO,
+      },
+      gabriela,
+    )
+    return r.ok ? listo(`Listo: Gabriela publicó ${r.valor.codigo} «Con ofertas».`) : fallo(r.error.mensaje)
+  }
+  if (!publicada) return fallo('Primero Gabriela tiene que publicar su limpieza «Con ofertas».')
+  if (atajo === 'ofertar') {
+    // Ya se eligió una: ofertar otra vez no tiene sentido.
+    if (publicada.publicacion?.resultado != null) return listo(MENSAJES_ATAJO.yaHecho)
+    let hechas = 0
+    for (const o of OFERTAS_DEMO) {
+      const yaOferto = publicada.publicacion?.ofertas.some(
+        (x) => x.proveedorId === o.actor.id && x.estado === 'vigente',
+      )
+      if (yaOferto) continue
+      const r = await repo.ofertar(publicada.id, o, o.actor)
+      if (!r.ok) return fallo(r.error.mensaje)
+      hechas++
+    }
+    return listo(hechas ? 'Listo: Rosa y Carmen mandaron su oferta.' : MENSAJES_ATAJO.yaHecho)
+  }
+  const ofertas = await repo.listarOfertas(publicada.id, gabriela)
+  if (!ofertas.ok) return fallo(ofertas.error.mensaje)
+  if (ofertas.valor.some((o) => o.estado === 'elegida')) return listo(MENSAJES_ATAJO.yaHecho)
+  const mejor = ofertas.valor.find((o) => o.estado === 'vigente')
+  if (!mejor) return fallo('Todavía no hay ofertas para elegir.')
+  const r = await repo.ejecutar(publicada.id, { tipo: 'elegir_oferta', ofertaId: mejor.id }, gabriela)
+  return r.ok
+    ? listo(`Listo: Gabriela eligió a ${mejor.perfil.nombrePila} por ${formatoQ(mejor.montoCentavos)}.`)
+    : fallo(r.error.mensaje)
+}
+
 export async function ejecutarAtajo(atajo: AtajoId, deps: DepsAtajo): Promise<ResultadoAtajo> {
   if (!deps.modoPrueba) return fallo(MENSAJES_ATAJO.sinModoPrueba)
   const { repo } = deps
@@ -263,6 +329,9 @@ export async function ejecutarAtajo(atajo: AtajoId, deps: DepsAtajo): Promise<Re
 
   const gabriela = await actorGabriela(deps)
   if (!esActor(gabriela)) return gabriela
+  if (atajo === 'publicar_ofertas' || atajo === 'ofertar' || atajo === 'elegir_oferta') {
+    return atajoOfertas(atajo, gabriela, deps)
+  }
   const servicio = await servicioDelRecorrido(repo)
 
   if (atajo === 'solicitar') {

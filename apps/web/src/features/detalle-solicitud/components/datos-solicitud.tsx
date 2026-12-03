@@ -1,7 +1,9 @@
 'use client'
 
 import {
+  ETIQUETA_MODO,
   etiquetaTurno,
+  modoDe,
   formatoFechaHora,
   formatoFechaServicio,
   nombreMunicipio,
@@ -55,6 +57,15 @@ export function DatosSolicitud({ s }: { s: Solicitud }) {
             {resumenInmueble(i)}
             {i.notas && <span className="block text-mut">“{i.notas}”</span>}
           </Dato>
+          <Dato etiqueta="Cómo">
+            {ETIQUETA_MODO[modoDe(s)]}
+            {s.recurrenciaId && <span className="block text-mut">Parte de una limpieza fija</span>}
+          </Dato>
+          {s.notas && (
+            <Dato etiqueta="Notas">
+              <span className="text-ink">“{s.notas}”</span>
+            </Dato>
+          )}
           <Dato etiqueta="Pedida">
             <time dateTime={s.creadaEn}>{formatoFechaHora(s.creadaEn)}</time>
           </Dato>

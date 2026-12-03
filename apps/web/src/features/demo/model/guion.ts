@@ -12,7 +12,8 @@ import { PERSONAS_DEMO, type PersonaId } from './personas'
 /**
  * Ruta de una escena. Puede llevar datos que se conocen en el momento:
  *  - `{servicio.id}` / `{servicio.token}`: la limpieza que Gabriela pide en el recorrido;
- *  - `{casa.id}`: la casa de Gabriela.
+ *  - `{casa.id}`: la casa de Gabriela;
+ *  - `{ofertas.id}`: la limpieza que Gabriela publica «Con ofertas».
  * Si el dato aún no existe se usa `siFalta`.
  */
 export type Destino = string | { ruta: string; siFalta: string }
@@ -47,6 +48,10 @@ const PERSONAL_SERVICIO: Destino = {
   siFalta: RUTAS.personal,
 }
 const HORAS = FIXO_CONFIG.horasConfirmacion
+const CLIENTE_OFERTAS: Destino = {
+  ruta: '/mi-hogar/servicios/{ofertas.id}',
+  siFalta: RUTAS.miHogar,
+}
 
 export const GUION: readonly Escena[] = [
   {
@@ -162,15 +167,56 @@ export const GUION: readonly Escena[] = [
     quien: 'gabriela',
     destino: RUTAS.misDatos,
   },
+  // ---------- «Con ofertas» y «Fixer elige» (después del recorrido principal) ----------
+  {
+    id: 'publicar-ofertas',
+    titulo: 'Gabriela pide «Con ofertas»',
+    nota: 'Elige «Con ofertas» y sugiere un precio. Personas verificadas de su zona le mandan su precio.',
+    quien: 'gabriela',
+    destino: CLIENTE_OFERTAS,
+    atajo: 'publicar_ofertas',
+  },
+  {
+    id: 'trabajos-cerca',
+    titulo: 'Rosa ve «Trabajos cerca» y oferta',
+    nota: 'Ve zona, tamaño de la casa, servicio y turno, sin dirección ni datos de Gabriela. Manda su precio y ve cuánto recibe.',
+    quien: 'rosa',
+    destino: RUTAS.trabajosCerca,
+    atajo: 'ofertar',
+  },
+  {
+    id: 'elegir-oferta',
+    titulo: 'Gabriela compara y elige',
+    nota: 'Compara precio, calificación y comentario. Al elegir, paga como siempre y la persona queda asignada.',
+    quien: 'gabriela',
+    destino: CLIENTE_OFERTAS,
+    atajo: 'elegir_oferta',
+  },
+  {
+    id: 'fixer-elige',
+    titulo: '«Fixer elige»: la mejor persona libre',
+    nota: 'Lucía le ofrece el servicio a la favorita del cliente o a la mejor calificada. Si no acepta a tiempo, pasa a la siguiente.',
+    quien: 'lucia',
+    destino: RUTAS.panel,
+  },
+  {
+    id: 'un-toque',
+    titulo: 'Pedir en 1 toque',
+    nota: 'Desde Mi hogar repite la última, guarda su limpieza de siempre o la deja fija cada semana.',
+    quien: 'gabriela',
+    destino: RUTAS.miHogar,
+  },
 ]
 
 /** Datos del momento que necesitan las rutas. */
 export interface ContextoGuion {
   servicio: { id: string; token: string } | null
   casa: { id: string } | null
+  /** La limpieza «Con ofertas» de Gabriela, si ya la publicó. */
+  ofertas?: { id: string } | null
 }
 
-export const MARCADOR_RE = /\{(servicio\.id|servicio\.token|casa\.id)\}/g
+export const MARCADOR_RE = /\{(servicio\.id|servicio\.token|casa\.id|ofertas\.id)\}/g
 
 /** Convierte un destino en una ruta concreta con los datos del momento. */
 export function resolverDestino(destino: Destino, ctx: ContextoGuion): string {
@@ -182,7 +228,9 @@ export function resolverDestino(destino: Destino, ctx: ContextoGuion): string {
         ? ctx.servicio?.id
         : marcador === 'servicio.token'
           ? ctx.servicio?.token
-          : ctx.casa?.id
+          : marcador === 'ofertas.id'
+            ? ctx.ofertas?.id
+            : ctx.casa?.id
     if (!valor) {
       falta = true
       return ''

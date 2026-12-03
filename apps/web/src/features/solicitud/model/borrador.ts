@@ -1,12 +1,17 @@
 import {
   FECHA_RE,
+  FIXO_CONFIG,
+  normalizarPedido,
   agregarExtra,
   cambiarBase,
   quitarExtra,
   nuevaSolicitudSchema,
   sumarDias,
   validarItems,
+  type Frecuencia,
   type ItemSolicitud,
+  type ModoPedido,
+  type PreferenciaHogar,
   type NuevaSolicitudInput,
   type ServicioCatalogo,
   type TurnoId,
@@ -25,6 +30,19 @@ export interface Borrador {
   quienAbre: QuienAbre
   personaConfianzaId: string
   aceptaPrivacidad: boolean
+  /** '' = el modo predeterminado que decidió Edgar. */
+  modo: ModoPedido | ''
+  /** «Fixer elige»: la persona que el cliente prefiere (una favorita). */
+  personaPreferidaId: string
+  /** «Con ofertas»: precio sugerido en quetzales, como lo escribe el cliente. */
+  precioSugerido: string
+  notas: string
+  /** '' = solo esta vez. */
+  frecuencia: Frecuencia | ''
+  /** Guardar servicio, extras, turno y notas como la limpieza de siempre de la casa. */
+  guardarComoSiempre: boolean
+  /** Se llenó con la limpieza de siempre: del paso 1 se salta a la fecha. */
+  desdePreferencia: boolean
 }
 
 export type Paso = 1 | 2 | 3 | 4
@@ -42,7 +60,34 @@ export function borradorVacio(): Borrador {
     quienAbre: 'yo',
     personaConfianzaId: '',
     aceptaPrivacidad: false,
+    modo: '',
+    personaPreferidaId: '',
+    precioSugerido: '',
+    notas: '',
+    frecuencia: '',
+    guardarComoSiempre: false,
+    desdePreferencia: false,
   }
+}
+
+/** Llena el borrador con la limpieza de siempre de la casa (si no se eligió nada todavía). */
+export function conPreferencia(b: Borrador, p: PreferenciaHogar | null): Borrador {
+  if (!p || b.items.length > 0) return b
+  return {
+    ...b,
+    items: p.items.map((i) => ({ ...i })),
+    turno: p.turno,
+    metodoPago: p.metodoPago,
+    notas: p.notas,
+    desdePreferencia: true,
+  }
+}
+
+/** "350" o "350.50" → centavos. null si está vacío; NaN si no es un número. */
+export function centavosDeTexto(texto: string): number | null {
+  const t = texto.trim().replace(/^Q\s*/i, '').replace(',', '.')
+  if (!t) return null
+  return /^\d+(\.\d{1,2})?$/.test(t) ? Math.round(Number(t) * 100) : Number.NaN
 }
 
 export function fechaMinima(hoy: string): string {
@@ -63,6 +108,12 @@ export function aEntrada(b: Borrador, idempotencyKey: string): NuevaSolicitudInp
     turno: b.turno as NuevaSolicitudInput['turno'],
     metodoPago: b.metodoPago,
     aceptaPrivacidad: b.aceptaPrivacidad as true,
+    ...(b.modo ? { modo: b.modo } : {}),
+    ...(b.modo !== 'ofertas' && b.personaPreferidaId ? { personaPreferidaId: b.personaPreferidaId } : {}),
+    ...(b.modo === 'ofertas' && centavosDeTexto(b.precioSugerido) != null
+      ? { precioSugeridoCentavos: centavosDeTexto(b.precioSugerido) }
+      : {}),
+    ...(b.notas.trim() ? { notas: b.notas.trim() } : {}),
   }
 }
 
@@ -86,14 +137,22 @@ export function validar(b: Borrador, idempotencyKey: string, hoy: string, catalo
   Object.assign(errores, r.success ? {} : mensajesDeError(r.error.issues))
   if (!b.fecha) errores.fecha = MENSAJES_CAMPO.fechaVacia
   else if (FECHA_RE.test(b.fecha) && b.fecha < fechaMinima(hoy)) errores.fecha = MENSAJES_CAMPO.fechaPasada
+  // Modo, favorita y precio sugerido: la regla es del dominio (lo que Edgar habilitó).
+  if (b.modo === 'ofertas' && Number.isNaN(centavosDeTexto(b.precioSugerido))) {
+    errores.precioSugerido = MENSAJES_CAMPO.precioSugerido ?? 'Escribe solo el monto'
+  } else if (r.success) {
+    const pedido = normalizarPedido(r.data, FIXO_CONFIG)
+    if (!pedido.ok) errores[b.modo === 'ofertas' ? 'precioSugerido' : 'modo'] = pedido.mensaje
+  }
+  delete errores.precioSugeridoCentavos
   return errores
 }
 
 export const CAMPOS_POR_PASO: Record<Paso, readonly string[]> = {
   1: ['hogarId'],
   2: ['items'],
-  3: ['fecha', 'turno', 'metodoPago'],
-  4: ['aceptaPrivacidad'],
+  3: ['fecha', 'turno', 'metodoPago', 'notas', 'frecuencia'],
+  4: ['aceptaPrivacidad', 'modo', 'personaPreferidaId', 'precioSugerido'],
 }
 
 export function erroresDelPaso(errores: Errores, paso: Paso): Errores {

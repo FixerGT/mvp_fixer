@@ -12,6 +12,7 @@ export const RUTAS = {
   trabaja: '/trabaja',
   entrarPersonal: '/proveedor/entrar',
   personal: '/proveedor',
+  trabajosCerca: '/proveedor/trabajos',
   entrarEquipo: '/equipo/entrar',
   panel: '/panel',
   panelResumen: '/panel/resumen',

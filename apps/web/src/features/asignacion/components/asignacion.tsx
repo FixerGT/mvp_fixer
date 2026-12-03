@@ -1,12 +1,13 @@
 'use client'
 
-import { FIXO_CONFIG, formatoTelefono, puede, type Solicitud } from '@fixer/domain'
+import { FIXO_CONFIG, formatoTelefono, modoDe, puede, type Solicitud } from '@fixer/domain'
 import { useState } from 'react'
 import { BotonPanel, ErrorEnLinea, Pendiente, Seccion } from '@/features/panel-shell/components/ui'
 import { useEjecutar } from '@/features/panel-shell/hooks/use-ejecutar'
 import { useVerificacionHogar } from '@/features/direccion/hooks/use-verificacion-hogar'
 import { usePanel } from '@/features/panel-shell/hooks/use-panel'
 import { useConsulta } from '@/shared/lib/repositorio'
+import { OfrecerServicio } from './ofrecer'
 import {
   etiquetaDisponibilidad,
   opcionesAsignacion,
@@ -73,6 +74,9 @@ export function Asignacion({ s, principal }: { s: Solicitud; principal: boolean 
   }
 
   const mostrarLista = s.estado === 'confirmada' || cambiando
+  // En «Fixer elige» lo principal es ofrecer; asignar directo queda de respaldo.
+  const ofrecer = modoDe(s) === 'rapido' && s.estado === 'confirmada'
+  const asignarPrincipal = principal && !ofrecer
   const opciones = opcionesAsignacion(proveedores, s, solicitudes)
   const elegidoNombre = proveedores.find((p) => p.id === elegido)?.nombre
 
@@ -105,6 +109,17 @@ export function Asignacion({ s, principal }: { s: Solicitud; principal: boolean 
       }
     >
       {resumen}
+      {s.cambioPersona && s.estado === 'asignada' && (
+        <p className="mb-3 rounded-control bg-sol-l px-3 py-2 font-medium text-sol-d">
+          El cliente pidió otra persona: «{s.cambioPersona.motivo}»
+        </p>
+      )}
+      <OfrecerServicio
+        s={s}
+        proveedores={proveedores}
+        principal={principal && !s.ofrecimiento}
+        hogarVerificado={verificacionCasa === undefined ? undefined : verificacionCasa !== null}
+      />
       {!permiso.ok && (
         <p className="mb-3 rounded-control bg-sol-l px-3 py-2 font-medium text-sol-d">
           {permiso.error.mensaje}
@@ -163,7 +178,7 @@ export function Asignacion({ s, principal }: { s: Solicitud; principal: boolean 
           <div className="mt-3 flex justify-end">
             <BotonPanel
               type="submit"
-              variante={principal ? 'principal' : 'secundario'}
+              variante={asignarPrincipal ? 'principal' : 'secundario'}
               disabled={!elegido || !permiso.ok || ocupado}
             >
               {elegidoNombre ? `Asignar a ${elegidoNombre}` : 'Elige a una persona'}

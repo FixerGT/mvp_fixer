@@ -1,13 +1,17 @@
 import type { ServicioCatalogo } from '../catalogo/servicios'
 import { FIXO_CONFIG, type FixoConfig } from '../config/fixo.config'
 import type { ReputacionBase } from '../personal/reputacion'
+import { esCalificacionBaja, revisarEtiquetas } from '../calificacion/calificacion'
+import { crearPropina, puedeDarPropina, revisarPropina } from '../pagos/propina'
 import { buscarChoque } from '../reglas/choques'
 import { distanciaMetros } from '../util/geo'
 import { diferencias } from '../util/diferencias'
 import { hoyEnGuatemala, sumarHoras, turnoVigente } from '../util/tiempo'
 import type { Accion, NuevaSolicitud, TipoAccion } from './esquemas'
+import { registroCancelacion } from './cancelacion'
 import { revisarEnCamino } from './en-camino'
 import { estadoIntentos, generarCodigosLlegada, revisarPresencial, sinSecretos } from './llegada'
+import { asignacionTrasCambio, puedeReprogramar, revisarNuevaFecha } from './reprogramacion'
 import {
   modoDe,
   nuevoOfrecimiento,
@@ -64,6 +68,12 @@ export type CodigoError =
   | 'OFRECIMIENTO_VENCIDO'
   | 'SIN_CANDIDATAS'
   | 'LIMITE_FAVORITAS'
+  | 'FUERA_DE_PLAZO'
+  | 'LIMITE_REPROGRAMACIONES'
+  | 'FECHA_INVALIDA'
+  | 'YA_TIENE_PROPINA'
+  | 'PROPINA_INVALIDA'
+  | 'ETIQUETA_INVALIDA'
 
 export interface ErrorRegla {
   codigo: CodigoError
@@ -103,6 +113,8 @@ export interface Contexto {
 export interface ExtraPuede {
   /** Si se omite, `puede('asignar')` no revisa la casa (lo revisa siempre `aplicar`). */
   hogarVerificado?: boolean
+  /** Si viene, las reglas con plazo (p. ej. cambiar la fecha) lo revisan. `aplicar` siempre lo pasa. */
+  ahora?: string
 }
 
 const fallo = (
@@ -147,6 +159,8 @@ export const ROLES_POR_ACCION: Record<TipoAccion, readonly TipoActor[]> = {
   elegir_oferta: ['cliente', ...INTERNOS],
   cerrar_publicacion: ['sistema'],
   pasar_a_rapido: ['cliente', ...INTERNOS],
+  reprogramar: ['cliente', ...INTERNOS],
+  dar_propina: ['cliente'],
 }
 
 export function cotizacionVigente(s: Solicitud) {
@@ -456,6 +470,10 @@ export function puede(
       if (!en('cerrada')) return fallo('ESTADO_INVALIDO', 'Podrás evaluar cuando cierre el servicio.')
       if (s.evaluacion) return fallo('YA_EVALUADA', 'Ya evaluaste este servicio.')
       return ok
+    case 'reprogramar':
+      return puedeReprogramar(s, actor, config, extra.ahora)
+    case 'dar_propina':
+      return puedeDarPropina(s)
   }
 }
 
@@ -476,6 +494,7 @@ export function aplicar(
 ): Resultado<{ solicitud: Solicitud; evento: EventoNuevo }> {
   const permiso = puede(s, accion.tipo, ctx.actor.tipo, ctx.config, {
     hogarVerificado: ctx.hogarVerificado === true,
+    ahora: ctx.ahora,
   })
   if (!permiso.ok) return permiso
 
@@ -483,6 +502,9 @@ export function aplicar(
   const { ahora, actor, config } = ctx
   let nuevoEstado: Estado = s.estado
   let accionBitacora: string = accion.tipo
+  let despuesEvento: Record<string, unknown> | null = null
+  /** Datos que se suman al «después» de la bitácora (los avisos los leen), sin quitar el cambio. */
+  let extraEvento: Record<string, unknown> | null = null
 
   switch (accion.tipo) {
     case 'cotizar': {
@@ -856,14 +878,62 @@ export function aplicar(
         registradaEn: ahora,
       }
       break
-    case 'cancelar':
-      n.cancelacion = { motivo: accion.motivo, por: actor, en: ahora, desdeEstado: s.estado }
+    case 'cancelar': {
+      // Lo que cuesta cancelar ahora (`cancelacion.ts`): lo mismo que vio el cliente antes de confirmar.
+      const registro = registroCancelacion(s, actor.tipo, ahora, config)
+      n.cancelacion = { motivo: accion.motivo, por: actor, en: ahora, desdeEstado: s.estado, ...registro }
       if (n.enCamino) n.enCamino = null
       nuevoEstado = 'cancelada'
       break
-    case 'evaluar':
-      n.evaluacion = { estrellas: accion.estrellas, comentario: accion.comentario, creadaEn: ahora }
+    }
+    case 'evaluar': {
+      const etiquetas = revisarEtiquetas(accion.etiquetas, config)
+      if (!etiquetas.ok) return etiquetas
+      n.evaluacion = {
+        estrellas: accion.estrellas,
+        comentario: accion.comentario,
+        creadaEn: ahora,
+        etiquetas: etiquetas.valor,
+      }
+      // Calificación baja: el equipo llama al cliente (llamada de cierre).
+      extraEvento = {
+        estrellas: accion.estrellas,
+        avisarEquipo: esCalificacionBaja(accion.estrellas, config),
+      }
       break
+    }
+    case 'reprogramar': {
+      const fecha = revisarNuevaFecha(s, accion.fecha, accion.turno, ahora, config)
+      if (!fecha.ok) return fecha
+      // Si había persona asignada, se revisa si sigue libre en la nueva fecha.
+      const asignacion = asignacionTrasCambio(s, accion.fecha, accion.turno, ctx.proveedores, ctx.solicitudes)
+      n.fecha = accion.fecha
+      n.turno = accion.turno
+      if (asignacion === 'se_libera') {
+        n.proveedorId = null
+        n.verificacion = { ...n.verificacion, codigoLlegada: '', qrToken: '', intentosFallidos: 0, bloqueada: false }
+        nuevoEstado = 'confirmada'
+      }
+      const registro = {
+        de: { fecha: s.fecha, turno: s.turno },
+        a: { fecha: accion.fecha, turno: accion.turno },
+        por: actor,
+        en: ahora,
+        motivo: accion.motivo,
+        asignacion,
+        proveedorAnteriorId: s.proveedorId,
+      }
+      n.reprogramaciones = [...(s.reprogramaciones ?? []), registro]
+      extraEvento = { de: registro.de, a: registro.a, asignacion, proveedorAnteriorId: s.proveedorId }
+      break
+    }
+    case 'dar_propina': {
+      const r = revisarPropina(accion.montoCentavos, accion.metodo, config)
+      if (!r.ok) return r
+      n.propina = crearPropina(s, accion.montoCentavos, accion.metodo, ahora, config)
+      extraEvento = { propinaDada: { montoCentavos: accion.montoCentavos, metodo: accion.metodo } }
+      break
+    }
   }
 
   if (nuevoEstado !== s.estado) {
@@ -872,7 +942,6 @@ export function aplicar(
   }
   n.actualizadaEn = ahora
 
-  let despuesEvento: Record<string, unknown> | null = null
   if (accion.tipo === 'subir_foto' || accion.tipo === 'registrar_llegada') {
     const ultima = n.verificacion.fotos.at(-1)
     despuesEvento = ultima ? { id: ultima.id, momento: ultima.momento } : null
@@ -908,7 +977,7 @@ export function aplicar(
         entidad: 'solicitud',
         entidadId: s.id,
         antes,
-        despues: despuesEvento ?? despues,
+        despues: despuesEvento ?? (extraEvento ? { ...despues, ...extraEvento } : despues),
       },
     },
   }

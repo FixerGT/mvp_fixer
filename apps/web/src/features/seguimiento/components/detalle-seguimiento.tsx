@@ -4,6 +4,8 @@ import {
   FIXO_CONFIG,
   enlaceWhatsApp,
   puede,
+  reciboDe,
+  rutaReciboCliente,
   resumen,
   type Proveedor,
   type ServicioCatalogo,
@@ -12,6 +14,7 @@ import {
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { claseBoton } from '@/shared/ui/boton'
+import { CambiosServicio } from '@/features/autoservicio/components/cambios-servicio'
 import { ChatServicio } from '@/features/chat/components/chat-servicio'
 import { TarjetaEnCamino } from '@/features/en-camino/components/tarjeta-en-camino'
 import { TarjetaEvaluacion } from '@/features/evaluacion/components/tarjeta-evaluacion'
@@ -20,7 +23,6 @@ import { OfertasCliente } from '@/features/ofertas/components/ofertas-cliente'
 import { useAccionCliente } from '../hooks/use-seguimiento'
 import { rutaDetallePanel, vieneDelPanel } from '../model/enlaces-demo'
 import { accionPrincipal, actorCliente, mensajeWhatsApp, nombreDePila } from '../model/seguimiento'
-import { DialogoCancelar } from './dialogo-cancelar'
 import { EncabezadoEstado } from './encabezado-estado'
 import { LineaTiempo } from './linea-tiempo'
 import { ResumenSolicitud } from './resumen-solicitud'
@@ -55,13 +57,16 @@ export function DetalleSeguimiento({
   const principal = accionPrincipal(s, FIXO_CONFIG)
   const evaluar = useAccionCliente(s)
   const puedeEvaluar = puede(s, 'evaluar', 'cliente', FIXO_CONFIG).ok
-  const puedeCancelar = puede(s, 'cancelar', 'cliente', FIXO_CONFIG).ok
+  const puedePropina = puede(s, 'dar_propina', 'cliente', FIXO_CONFIG).ok
   const puedeConfirmar = puede(s, 'confirmar_servicio', 'cliente', FIXO_CONFIG).ok
   const puedeReclamar = puede(s, 'abrir_disputa', 'cliente', FIXO_CONFIG).ok
   const desdePanel = vieneDelPanel(useSearchParams().get('desde'))
   const proveedor = s.proveedorId ? proveedores?.find((p) => p.id === s.proveedorId) : undefined
   const muestraProveedor =
     proveedor && ['asignada', 'en_curso', 'finalizada', 'cerrada'].includes(s.estado)
+  const personal = proveedor ? nombreDePila(proveedor.nombre) : null
+  // El recibo es del cliente con sesión (el enlace privado no lo muestra).
+  const recibo = chatClienteId ? reciboDe(s, servicios, proveedor?.nombre ?? null) : null
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pt-6 pb-16 font-ui sm:pt-10">
@@ -83,7 +88,12 @@ export function DetalleSeguimiento({
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
         <div className="grid min-w-0 gap-4">
-          <EncabezadoEstado solicitud={s} nombreServicio={nombreServicio} />
+          <EncabezadoEstado solicitud={s} nombreServicio={nombreServicio} personal={personal} />
+          {recibo && (
+            <Link href={rutaReciboCliente(s.id)} className={claseBoton('secundario', 'w-full sm:w-auto')}>
+              Ver recibo
+            </Link>
+          )}
           {(puedeConfirmar || puedeReclamar) && (
             <ConfirmacionServicio solicitud={s} proveedor={proveedor} />
           )}
@@ -106,12 +116,19 @@ export function DetalleSeguimiento({
             {(puedeEvaluar || s.evaluacion) && (
               <TarjetaEvaluacion
                 evaluacion={s.evaluacion}
+                propina={s.propina ?? null}
+                puedePropina={puedePropina}
+                personal={personal}
                 principal={principal === 'evaluar'}
                 enviando={evaluar.enviando}
                 error={evaluar.error}
-                onEnviar={(estrellas, comentario) =>
-                  evaluar.ejecutar({ tipo: 'evaluar', estrellas, comentario })
-                }
+                onEnviar={async ({ estrellas, comentario, etiquetas, propina }) => {
+                  const ok = await evaluar.ejecutar({ tipo: 'evaluar', estrellas, comentario, etiquetas })
+                  // La propina va aparte: si falla, la calificación queda y la propina se reintenta.
+                  if (ok && propina) return evaluar.ejecutar({ tipo: 'dar_propina', ...propina })
+                  return ok
+                }}
+                onPropina={(propina) => evaluar.ejecutar({ tipo: 'dar_propina', ...propina })}
               />
             )}
             <ResumenSolicitud
@@ -125,6 +142,7 @@ export function DetalleSeguimiento({
 
         <div className="grid min-w-0 gap-4 lg:sticky lg:top-20">
           <LineaTiempo solicitud={s} />
+          <CambiosServicio solicitud={s} personal={personal} />
           {/* Sin persona asignada, el chat espera en la columna lateral. */}
           {chatClienteId && !s.proveedorId && (
             <ChatServicio solicitudId={s.id} actor={actorCliente(s, chatClienteId)} />
@@ -148,11 +166,6 @@ export function DetalleSeguimiento({
             >
               Escribir a Fixer por WhatsApp
             </a>
-            {puedeCancelar && (
-              <div className="mt-3 text-center">
-                <DialogoCancelar solicitud={s} />
-              </div>
-            )}
           </section>
         </div>
       </div>

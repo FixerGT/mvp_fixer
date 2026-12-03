@@ -147,6 +147,13 @@ export const GUION: readonly Escena[] = [
     destino: CLIENTE_SERVICIO,
   },
   {
+    id: 'recibo',
+    titulo: 'Gabriela ve su recibo',
+    nota: 'Cada servicio terminado deja un recibo con el desglose, la propina y el método de pago, listo para imprimir. En «Historial» ve todos por casa.',
+    quien: 'gabriela',
+    destino: { ruta: '/mi-hogar/servicios/{servicio.id}/recibo', siFalta: RUTAS.historial },
+  },
+  {
     id: 'bitacora',
     titulo: 'El equipo ve la bitácora',
     nota: 'Cada paso guarda quién, qué y cuándo. Nadie puede editarla y los códigos de llegada nunca aparecen.',
@@ -159,6 +166,13 @@ export const GUION: readonly Escena[] = [
     nota: 'Si un cliente llama, Lucía lo busca o le abre su cuenta y pide la limpieza a su nombre. Queda «Pedida por teléfono».',
     quien: 'lucia',
     destino: RUTAS.nuevaPorTelefono,
+  },
+  {
+    id: 'avisos',
+    titulo: 'Gabriela revisa sus avisos',
+    nota: 'La campana junta cada paso de sus servicios: precio listo, quién llega, en camino, terminado y recibo. Lo nuevo se marca hasta que lo abre.',
+    quien: 'gabriela',
+    destino: RUTAS.avisos,
   },
   {
     id: 'datos',

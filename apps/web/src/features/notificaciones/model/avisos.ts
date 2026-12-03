@@ -1,4 +1,10 @@
-import { comprobanteActual, type Postulacion, type Solicitud } from '@fixer/domain'
+import {
+  FIXO_CONFIG,
+  comprobanteActual,
+  pideLlamadaPorCalificacion,
+  type Postulacion,
+  type Solicitud,
+} from '@fixer/domain'
 
 export type TipoAvisoRegistro = 'solicitud' | 'postulacion'
 
@@ -49,6 +55,17 @@ export function listarAvisosNotificacion(
         tipo: 'solicitud',
         titulo: s.cliente?.nombre ?? 'Cliente',
         descripcion: 'Comprobante en revisión',
+        href: `/panel/solicitud/${s.id}`,
+        codigo: s.codigo,
+      })
+    }
+    // Calificación baja (umbral en la config): el equipo llama al cliente hasta registrar la llamada.
+    if (s.evaluacion && pideLlamadaPorCalificacion(s, FIXO_CONFIG)) {
+      avisos.push({
+        id: `sol-calif-${s.id}`,
+        tipo: 'solicitud',
+        titulo: s.cliente?.nombre ?? 'Cliente',
+        descripcion: `Calificó con ${s.evaluacion.estrellas} de 5: llámale`,
         href: `/panel/solicitud/${s.id}`,
         codigo: s.codigo,
       })

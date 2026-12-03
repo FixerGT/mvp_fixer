@@ -1,10 +1,12 @@
 'use client'
 
 import { useSesion } from '@/features/acceso/hooks/use-sesion'
+import { AvisosPersonal } from '@/features/avisos/components/avisos-personal'
 import { useNoLeidos } from '@/features/chat/hooks/use-chat'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { Vacio } from '@/shared/ui/vacio'
 import { rangoServiciosProveedor } from '../model/rango'
+import { MiCalificacion } from './mi-calificacion'
 import { TarjetaServicioProveedor } from './tarjeta-servicio-proveedor'
 
 export function ListaServiciosProveedor() {
@@ -29,6 +31,7 @@ export function ListaServiciosProveedor() {
 
   return (
     <div className="space-y-10">
+      <AvisosPersonal proveedorId={proveedorId} />
       <section>
         <h2 className="font-head text-[22px] font-bold text-ink">Hoy</h2>
         {deHoy.length === 0 ? (
@@ -70,6 +73,7 @@ export function ListaServiciosProveedor() {
       {servicios.length === 0 && (
         <Vacio titulo="Sin servicios por ahora" texto="Aquí verás las limpiezas que te asignemos." />
       )}
+      <MiCalificacion proveedorId={proveedorId} />
     </div>
   )
 }

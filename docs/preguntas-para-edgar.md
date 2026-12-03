@@ -35,11 +35,18 @@ Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo 
 5. **¿Cuándo se le paga al personal?**
    - Hoy: cuando el cliente confirma el servicio o pasan 24 horas sin reclamo.
    - ¿Cada cuánto (diario, semanal) y por qué medio?
+6. **¿Propina?**
+   - Hoy (propuesta, en `politicas.ts`): al calificar, el cliente puede dejar Q 20, Q 30, Q 50 u otro monto (de Q 5 a Q 500), por transferencia o en efectivo.
+   - El 100 % es para el personal; queda registrada para pagársela.
+   - ¿Se le paga junto con su pago del servicio? ¿Se permite con tarjeta?
 
 ## 3. Cancelaciones y ausencias
 
 1. **¿Hasta cuándo se cancela sin cargo?** Por ejemplo, 24 horas antes.
+   - Hoy (propuesta, en `politicas.ts`): sin cargo hasta 24 horas antes del inicio del turno. Antes de confirmar, el cliente ve «Sin cargo hasta …».
 2. **Si el cliente cancela tarde, ¿se cobra algo?** ¿Cuánto recibe el personal?
+   - Hoy (propuesta): si ya aceptó el precio, el cargo es el 50 % y la mitad del cargo es para el personal. Puede ser un % o un monto fijo.
+   - ¿Se cobra igual si todavía no ha pagado?
 3. **Si el cliente no está en casa:**
    - ¿cuánto espera el personal?
    - ¿se cobra la visita?
@@ -48,6 +55,9 @@ Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo 
    - ¿hay compensación para el cliente?
    - ¿qué consecuencia tiene para el personal?
 5. **¿Se puede reprogramar?** ¿Cuántas veces y con cuánta anticipación?
+   - Hoy (propuesta): el cliente cambia la fecha hasta 2 veces, hasta 24 horas antes y como máximo a 60 días. El equipo puede cambiarla siempre. Cambiar la fecha no cobra nada.
+6. **¿La persona asignada tiene que aceptar la nueva fecha?**
+   - Hoy: si sigue libre en la nueva fecha, se queda; si tiene otro servicio, queda libre y el equipo asigna a otra persona. Las dos reciben un aviso.
 
 ## 4. Llegada y verificación
 
@@ -132,7 +142,12 @@ Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo 
 1. **¿Quiénes usan el panel y con qué permisos?** Por ejemplo: administrador, agentes, finanzas.
 2. **¿El equipo crea solicitudes a nombre del cliente** cuando llama por teléfono? Propuesta: sí, desde el panel.
 3. **Llamada de cierre:** ¿siempre, o solo si la evaluación es baja?
+   - Hoy: el panel avisa al equipo cuando la calificación es de 3 estrellas o menos, hasta que registra la llamada.
 4. **¿Qué reportes necesita ver Edgar?** Por ejemplo: ingresos, servicios por día, reclamos, calificación promedio, personal más solicitado.
+
+5. **¿Qué etiquetas ofrecemos al calificar?**
+   - Hoy: Puntual, Muy limpia, Amable, Cuidadosa y Ordenada.
+   - El personal ve su promedio y las etiquetas que más se repiten, nunca quién puso qué ni los comentarios. ¿Le parece?
 
 ## 9. Datos y legal
 

@@ -34,6 +34,11 @@ export function TarjetaServicioProveedor({
         {zona} · {i.tipo === 'casa' ? 'Casa' : 'Apto'} · {i.habitaciones} hab
       </p>
       <p className="mt-1 text-[15px]">{r.lineas.map((l) => l.nombre).join(' · ')}</p>
+      {(s.reprogramaciones?.length ?? 0) > 0 && (
+        <p className="mt-1 text-[15px] font-semibold text-sol-d">
+          Cambió de fecha: antes {formatoFechaServicio(s.reprogramaciones!.at(-1)!.de.fecha)}
+        </p>
+      )}
       <p className="mt-2 text-[15px] text-mut">
         {hogar === undefined
           ? '…'

@@ -144,4 +144,38 @@ describe('bitácora legible', () => {
       { campo: 'Motivo', antes: '—', despues: 'Pasó el plazo' },
     ])
   })
+
+  it('cambio de fecha y propina se leen en palabras, sin los datos para avisos', () => {
+    expect(etiquetaAccion({ accion: 'reprogramar', entidad: 'solicitud' })).toBe('Cambió la fecha del servicio')
+    expect(etiquetaAccion({ accion: 'dar_propina', entidad: 'solicitud' })).toBe('Dejó una propina')
+    const cambio = cambiosLegibles(
+      {
+        antes: { fecha: '2026-11-30', reprogramaciones: undefined },
+        despues: {
+          fecha: '2026-12-02',
+          reprogramaciones: [
+            {
+              de: { fecha: '2026-11-30', turno: 'manana' },
+              a: { fecha: '2026-12-02', turno: 'tarde' },
+              asignacion: 'se_mantiene',
+            },
+          ],
+          de: { fecha: '2026-11-30', turno: 'manana' },
+          asignacion: 'se_mantiene',
+        },
+      },
+      n,
+    )
+    expect(cambio.map((c) => c.campo)).toEqual(['Fecha', 'Cambio de fecha'])
+    expect(cambio[1]).toMatchObject({ antes: 'Sin cambios de fecha' })
+    expect(cambio[1]?.despues).toContain('sigue la misma persona')
+    const propina = cambiosLegibles(
+      {
+        antes: { propina: undefined },
+        despues: { propina: { montoCentavos: 3000, metodo: 'efectivo' }, propinaDada: { montoCentavos: 3000 } },
+      },
+      n,
+    )
+    expect(propina).toEqual([{ campo: 'Propina', antes: 'Sin propina', despues: 'Q 30.00 · Efectivo' }])
+  })
 })

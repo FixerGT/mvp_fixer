@@ -1,23 +1,32 @@
 'use client'
 
-import { accionSchema, type Solicitud } from '@fixer/domain'
+import { FIXO_CONFIG, accionSchema, vistaCancelacion, type Solicitud } from '@fixer/domain'
 import { useRef, useState } from 'react'
+import { useAccionCliente } from '@/features/seguimiento/hooks/use-seguimiento'
 import { Alerta } from '@/shared/ui/alerta'
 import { Boton } from '@/shared/ui/boton'
-import { CANCELAR } from '../content/textos'
-import { useAccionCliente } from '../hooks/use-seguimiento'
+import { CANCELAR, CAMBIOS } from '../content/textos'
+import { textoCancelacion, type TextoPolitica } from '../model/politica'
+import { CajaPolitica } from './caja-politica'
 
-/** Enlace secundario que abre un diálogo nativo para cancelar con motivo obligatorio. */
+/**
+ * Enlace secundario que abre un diálogo nativo para cancelar con motivo obligatorio. Antes de
+ * confirmar muestra la política: hasta cuándo es sin cargo o cuánto cuesta cancelar ahora.
+ */
 export function DialogoCancelar({ solicitud }: { solicitud: Solicitud }) {
   const dialogo = useRef<HTMLDialogElement>(null)
   const { ejecutar, enviando, error, limpiarError } = useAccionCliente(solicitud)
   const [motivo, setMotivo] = useState('')
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null)
+  const [politica, setPolitica] = useState<TextoPolitica | null>(null)
 
   function abrir() {
     setMotivo('')
     setErrorMotivo(null)
     limpiarError()
+    // La política se calcula al abrir: es lo que pasaría si confirma en este momento.
+    const ahora = new Date().toISOString()
+    setPolitica(textoCancelacion(vistaCancelacion(solicitud, 'cliente', ahora, FIXO_CONFIG), ahora, FIXO_CONFIG))
     dialogo.current?.showModal()
   }
 
@@ -39,12 +48,13 @@ export function DialogoCancelar({ solicitud }: { solicitud: Solicitud }) {
         onClick={abrir}
         className="inline-flex min-h-11 items-center justify-center px-2 text-[15px] font-semibold text-coral-d underline underline-offset-4 hover:no-underline"
       >
-        {CANCELAR.enlace}
+        {CAMBIOS.cancelar}
       </button>
 
       <dialog
         ref={dialogo}
         aria-labelledby="cancelar-titulo"
+        aria-describedby="cancelar-politica"
         className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card bg-white p-0 text-left font-ui text-ink shadow-float backdrop:bg-ink/50"
       >
         <form
@@ -58,9 +68,14 @@ export function DialogoCancelar({ solicitud }: { solicitud: Solicitud }) {
           <h2 id="cancelar-titulo" className="font-ui text-xl font-bold tracking-tight">
             {CANCELAR.titulo}
           </h2>
-          <p className="mt-1 text-[15px] text-mut">{CANCELAR.texto}</p>
+          {politica && (
+            <div className="mt-3">
+              <CajaPolitica texto={politica} id="cancelar-politica" />
+            </div>
+          )}
+          <p className="mt-4 text-[15px] text-mut">{CANCELAR.texto}</p>
 
-          <label htmlFor="motivo-cancelacion" className="mt-5 block text-[15px] font-semibold">
+          <label htmlFor="motivo-cancelacion" className="mt-2 block text-[15px] font-semibold">
             {CANCELAR.motivo}
           </label>
           <textarea
@@ -85,13 +100,9 @@ export function DialogoCancelar({ solicitud }: { solicitud: Solicitud }) {
 
           <div className="mt-6 grid gap-2 sm:grid-cols-2">
             <Boton type="submit" variante="peligro" disabled={enviando} aria-busy={enviando}>
-              {enviando ? 'Cancelando…' : CANCELAR.confirmar}
+              {enviando ? CANCELAR.enviando : politica?.conCargo ? CANCELAR.confirmarConCargo : CANCELAR.confirmar}
             </Boton>
-            <Boton
-              variante="fantasma"
-              onClick={() => dialogo.current?.close()}
-              className="sm:order-first"
-            >
+            <Boton variante="fantasma" onClick={() => dialogo.current?.close()} className="sm:order-first">
               {CANCELAR.volver}
             </Boton>
           </div>

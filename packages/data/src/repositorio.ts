@@ -1,6 +1,8 @@
 import type {
   AccionInput,
   Actor,
+  AvisoCliente,
+  CalificacionProveedor,
   Cliente,
   ClientePorEquipoInput,
   CodigosLlegada,
@@ -317,6 +319,25 @@ export interface FixerRepository {
   crearRecurrencia(input: NuevaRecurrenciaInput, actor: Actor): Promise<ResultadoRepo<Recurrencia>>
   listarRecurrencias(clienteId: string): Promise<Recurrencia[]>
   cambiarRecurrencia(id: string, cambio: CambioRecurrencia, actor: Actor): Promise<ResultadoRepo<Recurrencia>>
+
+  // ---------- autoservicio: avisos y calificación del personal ----------
+  // Cancelar, cambiar la fecha, calificar y dejar propina van por `ejecutar` (acciones
+  // `cancelar`, `reprogramar`, `evaluar` y `dar_propina`). El recibo se arma en la pantalla con
+  // `reciboDe` del dominio. Los avisos salen de la bitácora (`avisos/avisos.ts`): no se guardan
+  // aparte, solo qué leyó cada quien.
+
+  /**
+   * Avisos del cliente o de la persona del personal, del más nuevo al más viejo, con `leido`.
+   * Equipo o actor sin sesión: lista vacía.
+   */
+  listarAvisos(actor: Actor): Promise<AvisoCliente[]>
+  /** Marca avisos como leídos; `'todos'` marca los que tiene ahora. Solo los propios. */
+  marcarAvisosLeidos(ids: readonly string[] | 'todos', actor: Actor): Promise<void>
+  /**
+   * Promedio, calificaciones y servicios de una persona del personal (`calificacionDe`).
+   * Nunca quién calificó ni los comentarios.
+   */
+  calificacionProveedor(proveedorId: string): Promise<CalificacionProveedor>
 
   suscribir(cb: () => void): () => void
 }

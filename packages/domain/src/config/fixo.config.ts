@@ -1,3 +1,5 @@
+import { POLITICAS_CLIENTE, type PoliticasCliente } from './politicas'
+
 /**
  * Decisiones de negocio PENDIENTES de confirmar con FIXO.
  * Todo lo que no está definido vive aquí, para cambiarlo sin tocar reglas ni pantallas.
@@ -135,6 +137,8 @@ export interface FixoConfig {
   }
   /** Personas favoritas del cliente. */
   favoritas: { maximo: number }
+  /** Autoservicio del cliente: cancelar, cambiar la fecha, calificar y propina (`politicas.ts`). */
+  politicas: PoliticasCliente
 }
 
 export const FIXO_CONFIG: FixoConfig = {
@@ -198,4 +202,5 @@ export const FIXO_CONFIG: FixoConfig = {
   },
   recurrencia: { frecuencias: ['semanal', 'quincenal'], diasAnticipacion: 6, descuentoPorcentaje: 0 },
   favoritas: { maximo: 5 },
+  politicas: POLITICAS_CLIENTE,
 }

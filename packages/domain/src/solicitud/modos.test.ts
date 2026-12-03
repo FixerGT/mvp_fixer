@@ -264,8 +264,8 @@ describe('cambio de persona', () => {
 })
 
 describe('el flujo de siempre no cambia', () => {
-  it('el cliente con una solicitud cotizada solo acepta o cancela', () => {
+  it('el cliente con una solicitud cotizada acepta, cancela o cambia la fecha', () => {
     const s = paso(nueva(), agente, { tipo: 'cotizar', montoCentavos: 35000, detalle: 'Casa de 3' })
-    expect(accionesDisponibles(s, 'cliente', FIXO_CONFIG)).toEqual(['aceptar_cotizacion', 'cancelar'])
+    expect(accionesDisponibles(s, 'cliente', FIXO_CONFIG)).toEqual(['aceptar_cotizacion', 'cancelar', 'reprogramar'])
   })
 })

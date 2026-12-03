@@ -1,6 +1,8 @@
 import type {
   AccionInput,
   Actor,
+  AvisoCliente,
+  CalificacionProveedor,
   Cliente,
   ClientePorEquipoInput,
   CodigosLlegada,
@@ -477,6 +479,17 @@ export class HttpRepository implements FixerRepository {
   ): Promise<ResultadoRepo<Recurrencia>> {
     return { ok: false, error: NO_IMPLEMENTADO('limpiezas fijas') }
   }
+  // Autoservicio del cliente. Cancelar, cambiar la fecha, calificar y propina ya van por
+  // `ejecutar` (la API usa `aplicar()` del dominio); avisos y calificación del personal, no.
+  async listarAvisos(_actor: Actor): Promise<AvisoCliente[]> {
+    throw new ErrorHttp(NO_IMPLEMENTADO('avisos'))
+  }
+  async marcarAvisosLeidos(_ids: readonly string[] | 'todos', _actor: Actor): Promise<void> {
+    throw new ErrorHttp(NO_IMPLEMENTADO('avisos'))
+  }
+  async calificacionProveedor(_proveedorId: string): Promise<CalificacionProveedor> {
+    throw new ErrorHttp(NO_IMPLEMENTADO('calificación del personal'))
+  }
 }
 
 /** Métodos del contrato que el servidor todavía no tiene (fase 3B). Se documentan y se prueban. */
@@ -511,4 +524,7 @@ export const METODOS_NO_IMPLEMENTADOS = [
   'crearRecurrencia',
   'listarRecurrencias',
   'cambiarRecurrencia',
+  'listarAvisos',
+  'marcarAvisosLeidos',
+  'calificacionProveedor',
 ] as const satisfies readonly (keyof FixerRepository)[]

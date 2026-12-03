@@ -55,7 +55,11 @@ Teléfonos de prueba (semilla): equipo Andrea Ramírez (admin) `55550201` y Luc�
 | Ruta | Qué hace | Sesión |
 | --- | --- | --- |
 | `/proveedor/entrar` | Teléfono → código | — |
-| `/proveedor` | Servicios de hoy y próximos, «Te ofrecemos» (aceptar o «No puedo»), cambios en sus servicios y su calificación promedio | Personal |
+| `/proveedor` | Inicio del día: lo pendiente por responder con su plazo, lo que sigue hoy, aviso si está en pausa y accesos a agenda, ganancias, calificaciones y disponibilidad | Personal |
+| `/proveedor/agenda` | Hoy y los próximos días por turno, con días libres y pausa marcados | Personal |
+| `/proveedor/ganancias` | Semana y mes: servicios, lo que recibe, propinas y detalle por servicio | Personal |
+| `/proveedor/calificaciones` | Promedio, etiquetas más repetidas y últimos comentarios (sin datos del cliente) | Personal |
+| `/proveedor/disponibilidad` | Días y turnos, municipios, días libres y «Pausar trabajos» | Personal |
 | `/proveedor/trabajos` | Trabajos cerca: limpiezas «Con ofertas» de sus zonas, sin dirección; mandar o retirar oferta | Personal |
 | `/proveedor/servicio/[id]` | «Voy en camino», llegada (QR, código o sin nadie), fotos antes/después, chat y salida | Personal |
 

@@ -45,10 +45,10 @@ export default function LayoutProveedor({ children }: { children: ReactNode }) {
         }
       >
         <ProtegerProveedor>
-          <div className="mx-auto max-w-md px-4 py-6 lg:max-w-5xl">
+          <main id="contenido" className="mx-auto max-w-md px-4 py-6 lg:max-w-5xl">
             {children}
             <BotonInstalar className="mt-8" />
-          </div>
+          </main>
         </ProtegerProveedor>
       </Suspense>
     </div>

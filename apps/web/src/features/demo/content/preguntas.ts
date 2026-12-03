@@ -268,6 +268,29 @@ export const PREGUNTAS_EDGAR: readonly SeccionPreguntas[] = [
       },
     ],
   },
+  {
+    titulo: 'Día a día del personal',
+    preguntas: [
+      {
+        pregunta: '¿Qué comisión cobra Fixer en «Fixer elige»?',
+        hoy: `${C.personal.comisionRapidoPorcentaje} % del precio acordado.`,
+      },
+      { pregunta: '¿La propina es completa para la persona?', hoy: 'Sí, 100 %.' },
+      { pregunta: '¿Cuándo y cómo se le paga?' },
+      {
+        pregunta: 'Si nunca llenó su disponibilidad, ¿qué suponemos?',
+        hoy: 'Lunes a sábado, mañana y tarde, en los municipios de su ficha.',
+      },
+      {
+        pregunta: '¿Puede pausar sus trabajos cuando quiera?',
+        hoy: 'Sí; en pausa no recibe ofrecimientos. Lo ya asignado sigue en pie.',
+      },
+      {
+        pregunta: '¿Ve los comentarios de sus clientes?',
+        hoy: C.personal.verComentarios ? `Sí, los últimos ${C.personal.comentariosRecientes}, sin teléfono.` : 'No.',
+      },
+    ],
+  },
 ]
 
 /** Lo que no necesita a Edgar: ya está aplicado o propuesto. */

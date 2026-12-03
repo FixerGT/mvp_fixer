@@ -13,6 +13,7 @@ import {
   IconoAyuda,
   IconoBandeja,
   IconoBitacora,
+  IconoCasa,
   IconoPersonas,
   IconoResumen,
 } from './iconos'
@@ -54,6 +55,18 @@ const GRUPOS: Grupo[] = [
         tourMovil: 'nav-agenda-movil',
         activo: (r) => r.startsWith('/panel/equipo'),
       },
+      {
+        href: '/panel/calendario',
+        texto: 'Calendario',
+        Icono: IconoAgenda,
+        activo: (r) => r.startsWith('/panel/calendario'),
+      },
+      {
+        href: '/panel/clientes',
+        texto: 'Clientes',
+        Icono: IconoCasa,
+        activo: (r) => r.startsWith('/panel/clientes'),
+      },
     ],
   },
   {
@@ -87,6 +100,12 @@ const GRUPOS: Grupo[] = [
         texto: 'Resumen',
         Icono: IconoResumen,
         activo: (r) => r === '/panel/resumen',
+      },
+      {
+        href: '/panel/reportes',
+        texto: 'Reportes',
+        Icono: IconoResumen,
+        activo: (r) => r.startsWith('/panel/reportes'),
       },
       {
         href: '/panel/bitacora',

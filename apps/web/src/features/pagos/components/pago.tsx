@@ -94,6 +94,7 @@ export function Pago({ s, principal }: { s: Solicitud; principal: boolean }) {
           <BotonPanel
             variante={principal ? 'principal' : 'secundario'}
             disabled={revision.ocupado}
+            aria-keyshortcuts="P"
             onClick={() =>
               revision.ejecutar(
                 { tipo: 'verificar_comprobante' },

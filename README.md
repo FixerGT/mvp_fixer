@@ -64,10 +64,13 @@ Teléfonos de prueba (semilla): equipo Andrea Ramírez (admin) `55550201` y Luc�
 | Ruta | Qué hace | Sesión |
 | --- | --- | --- |
 | `/equipo/entrar` | Teléfono → código | — |
-| `/panel` | Bandeja: solicitudes, «Por confirmar» y reclamos | Agente o admin |
+| `/panel` | Bandeja: solicitudes, «Por confirmar» y reclamos. En escritorio: elegir varias y asignarlas a sus sugeridas, y atajos de teclado (`?` los muestra) | Agente o admin |
 | `/panel/resumen` | Resumen del día (destino al entrar) | Agente o admin |
-| `/panel/solicitud/[id]` | Cotizar, verificar pago y casa, asignar, evidencia y reclamos | Agente o admin |
+| `/panel/solicitud/[id]` | Cotizar, verificar pago y casa, asignar con la persona sugerida y sus motivos, evidencia y reclamos. Acciones rápidas: ficha del cliente, reenviar aviso y atajos (A, P, R, L, F) | Agente o admin |
 | `/panel/solicitudes/nueva` | Pedir a nombre de un cliente que llamó | Agente o admin |
+| `/panel/calendario` | Calendario de despacho: personas por turno (día o semana), lo que falta por asignar y asignar o reasignar con la persona sugerida | Agente o admin |
+| `/panel/clientes` · `/panel/clientes/[id]` | Directorio con búsqueda y ficha del cliente: casas, historial, gasto, calificaciones que dio, reclamos, favoritas y limpiezas fijas | Agente o admin |
+| `/panel/reportes` | Ingresos, servicios, cancelaciones, reclamos, calificación y tiempo hasta asignar, por día, semana o mes | Agente o admin |
 | `/panel/postulaciones` · `/panel/proveedores` · `/panel/equipo` | Postulaciones, personal y equipo | Agente o admin |
 | `/panel/bitacora` | Quién hizo qué y cuándo | Agente o admin |
 | `/panel/ayuda` · `/panel/ajustes` | Ayuda y recorrido del panel; ajustes y «Borrar datos de prueba» | Agente o admin (ajustes: admin) |

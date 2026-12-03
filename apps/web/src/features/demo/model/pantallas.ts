@@ -189,6 +189,30 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
         quien: 'andrea',
       },
       {
+        ruta: '/panel/calendario',
+        destino: RUTAS.calendario,
+        que: 'Calendario de despacho: quién trabaja en cada turno y qué falta por asignar.',
+        quien: 'andrea',
+      },
+      {
+        ruta: '/panel/clientes',
+        destino: RUTAS.clientes,
+        que: 'Clientes con búsqueda.',
+        quien: 'andrea',
+      },
+      {
+        ruta: '/panel/clientes/[id]',
+        destino: RUTAS.clientes,
+        que: 'Ficha del cliente: casas, historial, gasto, calificaciones y reclamos.',
+        quien: 'andrea',
+      },
+      {
+        ruta: '/panel/reportes',
+        destino: RUTAS.reportes,
+        que: 'Ingresos, servicios, cancelaciones, reclamos y tiempos.',
+        quien: 'andrea',
+      },
+      {
         ruta: '/panel/equipo',
         destino: '/panel/equipo',
         que: 'Personas del equipo y su rol.',

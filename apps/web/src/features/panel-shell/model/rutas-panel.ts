@@ -28,6 +28,26 @@ const MAPA: { prueba: (ruta: string) => boolean; meta: MetaSeccion }[] = [
     },
   },
   {
+    prueba: (r) => r.startsWith('/panel/calendario'),
+    meta: { titulo: 'Calendario', migas: [{ texto: 'Clientes' }, { texto: 'Calendario' }], acento: 'anil' },
+  },
+  {
+    prueba: (r) => r.startsWith('/panel/clientes/'),
+    meta: {
+      titulo: 'Ficha del cliente',
+      migas: [{ texto: 'Clientes' }, { texto: 'Directorio', href: '/panel/clientes' }, { texto: 'Ficha' }],
+      acento: 'anil',
+    },
+  },
+  {
+    prueba: (r) => r === '/panel/clientes',
+    meta: { titulo: 'Clientes', migas: [{ texto: 'Clientes' }, { texto: 'Directorio' }], acento: 'anil' },
+  },
+  {
+    prueba: (r) => r.startsWith('/panel/reportes'),
+    meta: { titulo: 'Reportes', migas: [{ texto: 'General' }, { texto: 'Reportes' }], acento: 'neutro' },
+  },
+  {
     prueba: (r) => r.startsWith('/panel/equipo'),
     meta: { titulo: 'Agenda', migas: [{ texto: 'Clientes' }, { texto: 'Agenda' }], acento: 'anil' },
   },

@@ -76,6 +76,7 @@ import {
   type PreferenciaHogarInput,
   type Recurrencia,
   type ReputacionBase,
+  type Disponibilidad,
   type TrabajoVisible,
   type AvisoCliente,
   type CalificacionProveedor,
@@ -148,6 +149,8 @@ export interface EstadoDemo {
   posicionesEnCamino?: Record<string, PosicionEnCamino>
   /** Calificaciones previas del personal (semilla). Si falta, `REPUTACION_SEMILLA`. */
   reputaciones?: Record<string, ReputacionBase>
+  /** Disponibilidad del personal (días, turnos, municipios, pausa). Si falta, `disponibilidadPorDefecto`. */
+  disponibilidades?: Record<string, Disponibilidad>
   /** «Limpieza de siempre» de cada casa. */
   preferenciasHogar?: PreferenciaHogar[]
   /** Favoritas por cliente. */

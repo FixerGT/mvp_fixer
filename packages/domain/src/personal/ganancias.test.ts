@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FIXO_CONFIG, type FixoConfig } from '../config/fixo.config'
 import { crearSolicitud } from '../solicitud/maquina'
 import type { Actor, Estado, Solicitud } from '../solicitud/tipos'
-import { comisionDe, gananciaDe, gananciasDe, periodoMes, periodoSemana } from './ganancias'
+import { comisionDe, gananciaDe, gananciasDe, netoDe, periodoMes, periodoSemana } from './ganancias'
 
 const AHORA = '2026-12-02T16:00:00.000Z'
 const cliente: Actor = { tipo: 'cliente', id: 'c1', nombre: 'Ana' }
@@ -76,6 +76,10 @@ describe('ganancias del personal', () => {
     expect(comisionDe({}, FIXO_CONFIG)).toBe(FIXO_CONFIG.personal.comisionRapidoPorcentaje)
     const sinComision: FixoConfig = { ...FIXO_CONFIG, personal: { ...FIXO_CONFIG.personal, comisionRapidoPorcentaje: 0 } }
     expect(gananciaDe(servicio('1'), 'p1', sinComision)?.netoCentavos).toBe(400_00)
+    expect(netoDe(400_00, {}, sinComision)).toBe(400_00)
+    expect(netoDe(400_00, { modo: 'ofertas' }, FIXO_CONFIG)).toBe(
+      Math.round((400_00 * (100 - FIXO_CONFIG.modos.ofertas.comisionPorcentaje)) / 100),
+    )
   })
 
   it('neto después de la comisión, propina completa y nada de otras personas', () => {

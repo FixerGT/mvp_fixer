@@ -12,11 +12,14 @@ export function TarjetaServicioProveedor({
   catalogo,
   proveedorId,
   mensajesNuevos = 0,
+  principal = false,
 }: {
   solicitud: Solicitud
   catalogo: ServicioCatalogo[]
   proveedorId: string
   mensajesNuevos?: number
+  /** Solo el servicio que sigue lleva el botón principal de la pantalla. */
+  principal?: boolean
 }) {
   const r = resumen(s.items, catalogo, s.hogarSnapshot)
   const hogar = useConsulta(`hogar-proveedor:${s.id}`, (repo) =>
@@ -49,7 +52,7 @@ export function TarjetaServicioProveedor({
       {mensajesNuevos > 0 && (
         <p className="mt-2 text-[15px] font-semibold text-coral-d">{CHAT.nuevos(mensajesNuevos)}</p>
       )}
-      <Link href={`/proveedor/servicio/${s.id}`} className={`mt-4 inline-flex ${claseBoton('principal', 'w-full')}`}>
+      <Link href={`/proveedor/servicio/${s.id}`} className={`mt-4 inline-flex ${claseBoton(principal ? 'principal' : 'secundario', 'w-full')}`}>
         Abrir servicio
       </Link>
     </article>

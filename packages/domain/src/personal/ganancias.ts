@@ -91,6 +91,11 @@ export function comisionDe(s: Pick<Solicitud, 'modo'>, config: FixoConfig): numb
   )
 }
 
+/** Lo que recibe la persona de un precio, después de la comisión del modo (sin propina). */
+export function netoDe(montoCentavos: Centavos, s: Pick<Solicitud, 'modo'>, config: FixoConfig): Centavos {
+  return Math.round((montoCentavos * (100 - comisionDe(s, config))) / 100)
+}
+
 /** Precio que aceptó el cliente (la cotización vigente aceptada o la última aceptada). */
 function precioAcordado(s: Solicitud): Centavos | null {
   const c =
@@ -129,7 +134,7 @@ export function gananciaDe(s: Solicitud, proveedorId: string, config: FixoConfig
   const precio = precioAcordado(s)
   if (!estado || precio == null) return null
   const comision = comisionDe(s, config)
-  const neto = Math.round((precio * (100 - comision)) / 100)
+  const neto = netoDe(precio, s, config)
   const propina = s.propina && s.propina.proveedorId === proveedorId ? s.propina.paraPersonalCentavos : 0
   return {
     ...base,

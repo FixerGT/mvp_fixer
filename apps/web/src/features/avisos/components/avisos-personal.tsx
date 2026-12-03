@@ -9,14 +9,14 @@ import { useAvisos } from '../hooks/use-avisos'
  * Lo que cambió en los servicios de la persona del personal (servicio nuevo, otra fecha, ya no
  * le toca, se canceló). Solo los no leídos; «Entendido» los quita.
  */
-export function AvisosPersonal({ proveedorId }: { proveedorId: string }) {
+export function AvisosPersonal({ proveedorId, className = '' }: { proveedorId: string; className?: string }) {
   const actor = useMemo(() => ({ tipo: 'proveedor' as const, id: proveedorId, nombre: '' }), [proveedorId])
   const { avisos, marcar } = useAvisos(actor)
   const nuevos = (avisos ?? []).filter((a) => !a.leido)
   if (nuevos.length === 0) return null
 
   return (
-    <section aria-labelledby="avisos-personal" className="rounded-card border-2 border-sol bg-sol-l/50 p-4">
+    <section aria-labelledby="avisos-personal" className={`rounded-card border-2 border-sol bg-sol-l/50 p-4 ${className}`}>
       <h2 id="avisos-personal" className="font-ui text-[18px] font-bold text-ink">
         {AVISOS.personalTitulo}
       </h2>

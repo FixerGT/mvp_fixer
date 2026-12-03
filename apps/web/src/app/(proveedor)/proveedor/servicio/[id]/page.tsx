@@ -9,8 +9,11 @@ export const metadata: Metadata = {
 
 export default function PaginaServicioProveedor() {
   return (
-    <Suspense fallback={<p className="py-8 text-center text-mut">Cargando…</p>}>
-      <VistaServicioProveedor />
-    </Suspense>
+    // En escritorio conserva el ancho del teléfono: la pantalla no cambia.
+    <div className="mx-auto max-w-md">
+      <Suspense fallback={<p className="py-8 text-center text-mut">Cargando…</p>}>
+        <VistaServicioProveedor />
+      </Suspense>
+    </div>
   )
 }

@@ -1,9 +1,9 @@
 'use client'
 
 import type { Solicitud } from '@fixer/domain'
-import { useCallback, useState } from 'react'
+import { useCallback, useContext, useState } from 'react'
 import { useAvisos } from '@/features/panel-shell/hooks/use-avisos'
-import { usePanel } from '@/features/panel-shell/hooks/use-panel'
+import { PanelContexto } from '@/features/panel-shell/hooks/use-panel'
 import { mensajeError } from '@/features/panel-shell/model/errores'
 import { repositorio } from '@/shared/lib/repositorio'
 import { resumenLote, type ResultadoLote } from '../model/lote'
@@ -12,14 +12,19 @@ import { resumenLote, type ResultadoLote } from '../model/lote'
  * Asigna varias solicitudes, cada una a su persona sugerida (la primera apta del puntaje).
  * Una por una y con la acción `asignar` del dominio: si una regla no lo permite, esa queda
  * sin asignar con su motivo y las demás siguen.
+ *
+ * La bandeja se pinta también en el servidor, fuera de <ConPanel>: por eso el contexto se lee
+ * sin exigirlo y la acción solo corre cuando ya se sabe quién usa el panel.
  */
 export function useAsignarLote() {
-  const { actor } = usePanel()
+  const panel = useContext(PanelContexto)
   const avisar = useAvisos()
   const [ocupado, setOcupado] = useState(false)
 
   const asignar = useCallback(
     async (solicitudes: readonly Pick<Solicitud, 'id' | 'codigo'>[]): Promise<ResultadoLote[]> => {
+      if (!panel) return []
+      const { actor } = panel
       setOcupado(true)
       const repo = repositorio()
       const resultados: ResultadoLote[] = []
@@ -46,7 +51,7 @@ export function useAsignarLote() {
       avisar(resumen.tipo, resumen.texto)
       return resultados
     },
-    [actor, avisar],
+    [panel, avisar],
   )
 
   return { asignar, ocupado }

@@ -120,7 +120,7 @@ test('«Fixer elige»: favorita primero; si no puede, pasa a la siguiente y acep
   await pagar(page)
 
   await verificarPagoYCasa(page, id)
-  await expect(page.getByText('Favorita del cliente')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Candidatas en orden' }).getByText('Favorita del cliente')).toBeVisible()
   await page.getByRole('button', { name: 'Ofrecer a Rosa' }).click()
   await expect(page.getByText(/Ofrecido a/)).toBeVisible({ timeout: 20_000 })
 

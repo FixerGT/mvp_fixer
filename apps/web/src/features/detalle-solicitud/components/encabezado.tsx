@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { IconoAtras } from '@/features/panel-shell/components/iconos'
 import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
 import { EstadoChip } from '@/features/panel-shell/components/ui'
+import { AccionesDetalle } from '@/features/acciones-rapidas/components/acciones-detalle'
 import { ChipPorTelefono } from '@/features/solicitud-equipo/components/chip-por-telefono'
 import { BotonWhatsApp } from '@/features/whatsapp/components/boton-whatsapp'
 import { clienteDe, useMapaClientes } from '@/features/panel-shell/hooks/use-clientes'
@@ -40,6 +41,7 @@ export function Encabezado({
           <p className="truncate text-mut">
             <a
               href={`tel:+502${normalizarTelefono(cliente.telefono)}`}
+              aria-keyshortcuts="L"
               className="text-mut tabular-nums underline-offset-2 hover:text-anil hover:underline"
             >
               {formatoTelefono(cliente.telefono)}
@@ -47,6 +49,9 @@ export function Encabezado({
           </p>
         </div>
         <BotonWhatsApp s={s} proveedor={proveedor} principal={whatsappPrincipal} />
+      </div>
+      <div className="mt-2">
+        <AccionesDetalle s={s} />
       </div>
     </header>
   )

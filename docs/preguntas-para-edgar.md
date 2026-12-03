@@ -189,6 +189,13 @@ Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo 
 5. **¿Puede pausar sus trabajos cuando quiera?** Propuesta: sí; en pausa no recibe ofrecimientos ni ve «Trabajos cerca». Lo ya asignado sigue en pie.
 6. **¿Ve los comentarios de sus clientes?** Propuesta: sí, los últimos 5, con nombre de pila y municipio, sin teléfono.
 
+## 13. Operación del equipo
+
+1. **¿Qué pesa más al sugerir a quién asignar?** Propuesta: requisitos primero (trabaja ese día, turno y municipio, y no tiene otro servicio a esa hora); luego favorita del cliente (+50), calificación (+10 por estrella) y se resta por cada servicio que ya tiene ese día (−8).
+2. **A quien aún no tiene calificaciones, ¿cuántas estrellas le contamos?** Propuesta: 3, para que entre a rotar sin pasar por encima de las mejor calificadas.
+3. **¿Quién del equipo puede ver la ficha completa del cliente?** Propuesta: agentes y administradores; sin dirección exacta en la ficha (se ve en cada solicitud y queda en la bitácora).
+4. **¿Qué reportes necesita ver cada semana?** Hoy: ingresos, servicios, cancelaciones, reclamos, calificación promedio y tiempo hasta asignar.
+
 ---
 
 **Lo que no necesita a Edgar** porque es de plataforma ya está aplicado o propuesto en el plan técnico:

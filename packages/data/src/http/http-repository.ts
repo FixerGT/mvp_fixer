@@ -45,6 +45,10 @@ import type {
   Disponibilidad,
   DisponibilidadInput,
   Ganancias,
+  CalendarioDespacho,
+  FichaCliente,
+  FiltroReporte,
+  ReporteOperacion,
 } from '@fixer/domain'
 import type {
   AccesoVerificado,
@@ -65,6 +69,7 @@ import type {
   RespuestaOfrecimientoInput,
   ResultadoRepo,
   SubirArchivoInput,
+  SugerenciaVisible,
 } from '../repositorio'
 import { blobDeDataUrl } from './data-url'
 import { EventosServidor, type CrearFuenteEventos } from './eventos'
@@ -638,6 +643,24 @@ export class HttpRepository implements FixerRepository {
   async agendaPersonal(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<AgendaPersonal>> {
     return { ok: false, error: NO_IMPLEMENTADO('agenda del personal') }
   }
+
+  // ---------- operación del equipo: la API llega en la tanda 3 ----------
+
+  async sugerenciasAsignacion(_solicitudId: string, _actor: Actor): Promise<ResultadoRepo<SugerenciaVisible[]>> {
+    return { ok: false, error: NO_IMPLEMENTADO('asignación sugerida') }
+  }
+  async calendarioDespacho(_rango: RangoFechas, _actor: Actor): Promise<ResultadoRepo<CalendarioDespacho>> {
+    return { ok: false, error: NO_IMPLEMENTADO('calendario de despacho') }
+  }
+  async fichaCliente(_clienteId: string, _actor: Actor): Promise<ResultadoRepo<FichaCliente>> {
+    return { ok: false, error: NO_IMPLEMENTADO('ficha del cliente') }
+  }
+  async reporteOperacion(_filtro: FiltroReporte, _actor: Actor): Promise<ResultadoRepo<ReporteOperacion>> {
+    return { ok: false, error: NO_IMPLEMENTADO('reportes') }
+  }
+  async reenviarAviso(_solicitudId: string, _actor: Actor): Promise<ResultadoRepo<AvisoEnBandeja>> {
+    return { ok: false, error: NO_IMPLEMENTADO('reenviar avisos') }
+  }
 }
 
 /** Métodos del contrato que el servidor todavía no tiene (tanda 3: lo nuevo de la fase 5). */
@@ -667,4 +690,10 @@ export const METODOS_NO_IMPLEMENTADOS = [
   'gananciasPersonal',
   'calificacionesPersonal',
   'agendaPersonal',
+  // operación del equipo
+  'sugerenciasAsignacion',
+  'calendarioDespacho',
+  'fichaCliente',
+  'reporteOperacion',
+  'reenviarAviso',
 ] as const satisfies readonly (keyof FixerRepository)[]

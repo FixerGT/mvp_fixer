@@ -2,10 +2,16 @@
 
 import { ETIQUETA_ESTADO, ETIQUETA_MODO, hoyEnGuatemala, modoDe, nombreMunicipio, turno, type Solicitud } from '@fixer/domain'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
+import { AyudaAtajos, BotonAtajos } from '@/features/acciones-rapidas/components/ayuda-atajos'
+import { useAsignarLote } from '@/features/acciones-rapidas/hooks/use-asignar-lote'
+import { useAtajos } from '@/features/acciones-rapidas/hooks/use-atajos'
+import { ATAJOS_BANDEJA, ATAJOS_DETALLE } from '@/features/acciones-rapidas/model/atajos'
+import { ACCIONES } from '@/features/operacion/content/textos'
 import { IconoBuscar, IconoReloj } from '@/features/panel-shell/components/iconos'
 import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
-import { EstadoChip, FilaConScroll, claseBotonPanel } from '@/features/panel-shell/components/ui'
+import { BotonPanel, EstadoChip, FilaConScroll, claseBotonPanel } from '@/features/panel-shell/components/ui'
 import { ChipPorTelefono } from '@/features/solicitud-equipo/components/chip-por-telefono'
 import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
 import { clienteDe, useMapaClientes } from '@/features/panel-shell/hooks/use-clientes'
@@ -66,6 +72,48 @@ export function ListaBandeja({
     (s) => cumpleFiltro(s, filtro) && cumpleFiltroFecha(s, fecha, hoy),
   )
 
+  // Acciones rápidas: elegir varias para asignarlas a sus sugeridas, y atajos de teclado.
+  const router = useRouter()
+  const [elegidas, setElegidas] = useState<ReadonlySet<string>>(new Set())
+  const [ayuda, setAyuda] = useState(false)
+  const lote = useAsignarLote()
+  const asignables = new Set(visibles?.filter((s) => s.estado === 'confirmada').map((s) => s.id))
+  const elegidasVisibles = visibles?.filter((s) => elegidas.has(s.id) && asignables.has(s.id)) ?? []
+
+  function alternar(id: string) {
+    setElegidas((prev) => {
+      const sig = new Set(prev)
+      if (sig.has(id)) sig.delete(id)
+      else sig.add(id)
+      return sig
+    })
+  }
+
+  function mover(delta: 1 | -1) {
+    if (!visibles?.length) return
+    const i = visibles.findIndex((s) => s.id === seleccionada)
+    const sig = visibles[i === -1 ? 0 : Math.min(visibles.length - 1, Math.max(0, i + delta))]
+    if (sig) router.push(`/panel/solicitud/${sig.id}`)
+  }
+
+  useAtajos({
+    j: () => mover(1),
+    ArrowDown: () => mover(1),
+    k: () => mover(-1),
+    ArrowUp: () => mover(-1),
+    x: () => {
+      if (seleccionada && asignables.has(seleccionada)) alternar(seleccionada)
+    },
+    '/': () => document.getElementById(idBusqueda)?.focus(),
+    '?': () => setAyuda(true),
+  })
+
+  async function asignarElegidas() {
+    const resultados = await lote.asignar(elegidasVisibles)
+    const hechas = new Set(resultados.filter((r) => r.ok).map((r) => r.codigo))
+    setElegidas(new Set(elegidasVisibles.filter((s) => !hechas.has(s.codigo)).map((s) => s.id)))
+  }
+
   const filtrosActivos =
     (filtro !== 'activas' ? 1 : 0) + (texto.trim() ? 1 : 0) + (fecha !== 'cualquiera' ? 1 : 0)
 
@@ -80,10 +128,14 @@ export function ListaBandeja({
               {filtrosActivos > 0 ? ` · ${visibles?.length ?? 0} con filtro` : ''}
             </p>
           </div>
-          <Link href="/panel/solicitudes/nueva" className={claseBotonPanel('secundario', 'min-h-11 lg:min-h-9')}>
-            <span aria-hidden>+</span>
-            Nueva solicitud
-          </Link>
+          <div className="flex items-center gap-1">
+            <BotonAtajos onClick={() => setAyuda(true)} />
+            <Link href="/panel/solicitudes/nueva" className={claseBotonPanel('secundario', 'min-h-11 lg:min-h-9')}>
+              <span aria-hidden>+</span>
+              Nueva solicitud
+            </Link>
+          </div>
+          <AyudaAtajos atajos={seleccionada ? [...ATAJOS_BANDEJA, ...ATAJOS_DETALLE] : ATAJOS_BANDEJA} abierto={ayuda} alCerrar={() => setAyuda(false)} />
         </div>
         <div role="search" className="relative">
           <label htmlFor={idBusqueda} className="sr-only">
@@ -157,6 +209,29 @@ export function ListaBandeja({
         {visibles ? `${visibles.length} solicitudes` : ''}
       </p>
 
+      {elegidasVisibles.length > 0 && (
+        <div
+          role="region"
+          aria-label={ACCIONES.titulo}
+          className="flex flex-wrap items-center gap-2 border-b border-line bg-anil-l px-4 py-2"
+        >
+          <span className="font-semibold text-anil-d" aria-live="polite">
+            {ACCIONES.elegidas(elegidasVisibles.length)}
+          </span>
+          <BotonPanel
+            variante="secundario"
+            disabled={lote.ocupado}
+            aria-busy={lote.ocupado}
+            onClick={() => void asignarElegidas()}
+          >
+            {ACCIONES.asignarSugeridas}
+          </BotonPanel>
+          <BotonPanel variante="fantasma" onClick={() => setElegidas(new Set())}>
+            {ACCIONES.quitarSeleccion}
+          </BotonPanel>
+        </div>
+      )}
+
       {!visibles ? (
         <p className="p-4 text-mut">Cargando solicitudes…</p>
       ) : visibles.length === 0 ? (
@@ -179,6 +254,9 @@ export function ListaBandeja({
               servicio={nombreServicio(servicioBaseId(s, servicios), servicios)}
               espera={haceCuanto(s.actualizadaEn, ahora)}
               nivel={nivelEspera(s, ahora)}
+              elegible={asignables.has(s.id)}
+              elegida={elegidas.has(s.id)}
+              onElegir={() => alternar(s.id)}
             />
           ))}
         </ul>
@@ -200,6 +278,9 @@ function FilaSolicitud({
   servicio,
   espera,
   nivel,
+  elegible,
+  elegida,
+  onElegir,
 }: {
   s: Solicitud
   actual: boolean
@@ -207,16 +288,29 @@ function FilaSolicitud({
   servicio: string
   espera: string
   nivel: NivelEspera
+  /** Se puede elegir para asignar en grupo (casilla solo en escritorio). */
+  elegible: boolean
+  elegida: boolean
+  onElegir: () => void
 }) {
   const zona = s.zona ?? s.hogarSnapshot.zona
   const mun = s.municipioId ?? s.hogarSnapshot.municipioId
   const lugar = `${nombreMunicipio(mun)}${zona ? `, zona ${zona}` : ''}`
   return (
-    <li className="border-b border-line">
+    <li className="relative border-b border-line">
+      {elegible && (
+        <input
+          type="checkbox"
+          checked={elegida}
+          onChange={onElegir}
+          aria-label={ACCIONES.elegir(s.codigo)}
+          className="absolute top-3 left-2.5 z-10 hidden h-4 w-4 accent-anil lg:block"
+        />
+      )}
       <Link
         href={`/panel/solicitud/${s.id}`}
         aria-current={actual ? 'page' : undefined}
-        className={`relative block px-4 py-2.5 outline-offset-[-3px] hover:bg-soft ${actual ? 'bg-anil-l hover:bg-anil-l' : ''}`}
+        className={`relative block px-4 py-2.5 outline-offset-[-3px] hover:bg-soft ${elegible ? 'lg:pl-9' : ''} ${actual ? 'bg-anil-l hover:bg-anil-l' : ''}`}
       >
         {nivel !== 'normal' && (
           <span

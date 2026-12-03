@@ -8,8 +8,9 @@ import {
   type Solicitud,
   type TipoCuenta,
 } from '@fixer/domain'
+import { METODOS_NO_IMPLEMENTADOS } from '../http/http-repository'
 import { PROVEEDORES_DEMO } from '../mock/semilla'
-import type { FixerRepository } from '../repositorio'
+import type { FixerRepository, ResultadoRepo } from '../repositorio'
 
 /**
  * Pruebas de contrato: el mismo escenario contra `MockRepository` y contra `HttpRepository`
@@ -892,5 +893,96 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       expect(JSON.stringify(avisos)).not.toContain(CODIGO)
       expect(JSON.stringify(avisos)).not.toContain('55551234')
     })
+
+    // ---------- operación del equipo ----------
+    // Lo que el servidor aún no tiene responde NO_IMPLEMENTADO y debe estar en
+    // METODOS_NO_IMPLEMENTADOS; en cuanto lo tenga, corre la misma comprobación que el mock.
+
+    it('operación del equipo: sugerida, asignar, reenviar aviso, calendario, ficha y reportes', async () => {
+      const cli = await nuevoCliente()
+      const creada = await cli.r.crearSolicitud(pedido(cli.hogar.id), cli.actor)
+      if (!creada.ok) throw new Error('no creó')
+      const id = creada.valor.id
+      const lucia = await entrar('equipo', LUCIA.telefono, 'agente')
+      for (const [r, actor, accion] of [
+        [lucia.r, lucia.actor, { tipo: 'cotizar', montoCentavos: 35000, detalle: 'Limpieza básica' }],
+        [cli.r, cli.actor, { tipo: 'aceptar_cotizacion', version: 1 }],
+        [
+          cli.r,
+          cli.actor,
+          { tipo: 'subir_comprobante', archivo: { nombre: 'pago.jpg', tipoMime: 'image/jpeg', tamanoBytes: 2048 } },
+        ],
+        [lucia.r, lucia.actor, { tipo: 'verificar_comprobante' }],
+      ] as [FixerRepository, Actor, Parameters<FixerRepository['ejecutar']>[1]][]) {
+        const x = await r.ejecutar(id, accion, actor)
+        if (!x.ok) throw new Error(`${accion.tipo}: ${x.error.codigo}`)
+      }
+      await lucia.r.verificarHogar(cli.hogar.id, { metodo: 'llamada', nota: '' }, lucia.actor)
+
+      // Asignación sugerida: atiende Mixco y trabaja el lunes en la mañana; Rosa (4.8) antes que Julia (nueva).
+      let sugerida = ROSA.id
+      await siLoTiene('sugerenciasAsignacion', lucia.r.sugerenciasAsignacion(id, lucia.actor), (lista) => {
+        expect(lista[0]?.proveedorId).toBe(ROSA.id)
+        expect(lista[0]?.apta).toBe(true)
+        expect(lista[0]?.motivos.map((m) => m.texto)).toContain('Trabaja en Mixco')
+        expect(lista.find((x) => x.proveedorId === 'p-marta')?.apta).toBe(false)
+        expect(JSON.stringify(lista)).not.toContain(ROSA.telefono)
+        sugerida = lista[0]!.proveedorId
+      })
+      const asignada = await lucia.r.ejecutar(id, { tipo: 'asignar', proveedorId: sugerida }, lucia.actor)
+      expect(asignada.ok && asignada.valor.proveedorId).toBe(ROSA.id)
+
+      await siLoTiene('reenviarAviso', lucia.r.reenviarAviso(id, lucia.actor), (aviso) => {
+        expect(aviso.tipo).toBe('persona_asignada')
+        expect(aviso.destino.telefono).toBe('••••••34')
+      })
+      const sinPermiso = await cli.r.reenviarAviso(id, cli.actor)
+      expect(sinPermiso.ok).toBe(false)
+
+      await siLoTiene(
+        'calendarioDespacho',
+        lucia.r.calendarioDespacho({ desde: DIA_SERVICIO, hasta: DIA_SERVICIO }, lucia.actor),
+        (cal) => {
+          const fila = cal.filas.find((f) => f.proveedor.id === ROSA.id)
+          const celda = fila?.celdas.find((c) => c.turno === 'manana')
+          expect(celda?.servicios.map((s) => s.id)).toEqual([id])
+          expect(cal.porAsignar).toHaveLength(0)
+        },
+      )
+      await siLoTiene('fichaCliente', lucia.r.fichaCliente(cli.actor.id, lucia.actor), (ficha) => {
+        expect(ficha.cliente.nombre).toBe('Ana Morales')
+        expect(ficha.servicios.map((s) => s.id)).toEqual([id])
+        expect(ficha.casas).toHaveLength(1)
+        expect(JSON.stringify(ficha)).not.toContain('Las Charcas')
+      })
+      await siLoTiene(
+        'reporteOperacion',
+        lucia.r.reporteOperacion({ desde: '2026-11-28', hasta: DIA_SERVICIO, agrupacion: 'dia' }, lucia.actor),
+        (rep) => {
+          expect(rep.totales.servicios).toBe(1)
+          expect(rep.totales.ingresosCentavos).toBe(35000)
+          expect(rep.totales.asignadas).toBe(1)
+          expect(rep.periodos).toHaveLength(3)
+        },
+      )
+    })
   })
+
+  /**
+   * Corre `comprobar` si el repositorio ya tiene el método. Si responde NO_IMPLEMENTADO (el
+   * servidor aún no lo tiene), el método debe estar en `METODOS_NO_IMPLEMENTADOS`.
+   */
+  async function siLoTiene<T>(
+    metodo: (typeof METODOS_NO_IMPLEMENTADOS)[number],
+    resultado: Promise<ResultadoRepo<T>>,
+    comprobar: (valor: T) => void,
+  ) {
+    const r = await resultado
+    if (!r.ok && r.error.codigo === 'NO_IMPLEMENTADO') {
+      expect([...METODOS_NO_IMPLEMENTADOS]).toContain(metodo)
+      return
+    }
+    if (!r.ok) throw new Error(`${metodo}: ${r.error.codigo}`)
+    comprobar(r.valor)
+  }
 }

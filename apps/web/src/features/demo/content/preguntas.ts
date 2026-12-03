@@ -291,6 +291,24 @@ export const PREGUNTAS_EDGAR: readonly SeccionPreguntas[] = [
       },
     ],
   },
+  {
+    titulo: 'Operación del equipo',
+    preguntas: [
+      {
+        pregunta: '¿Qué pesa más al sugerir a quién asignar?',
+        hoy: `Favorita +${C.asignacion.pesos.favorita}, +${C.asignacion.pesos.porEstrella} por estrella y −${C.asignacion.pesos.porServicioDelDia} por servicio del día.`,
+      },
+      {
+        pregunta: 'A quien aún no tiene calificaciones, ¿cuántas estrellas le contamos?',
+        hoy: `${C.asignacion.pesos.estrellasSinCalificar} estrellas.`,
+      },
+      {
+        pregunta: '¿Quién del equipo puede ver la ficha completa del cliente?',
+        hoy: 'Agentes y administradores, sin dirección exacta.',
+      },
+      { pregunta: '¿Qué reportes necesita ver cada semana?' },
+    ],
+  },
 ]
 
 /** Lo que no necesita a Edgar: ya está aplicado o propuesto. */

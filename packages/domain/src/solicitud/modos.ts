@@ -1,7 +1,6 @@
 import type { FixoConfig, ModoPedido } from '../config/fixo.config'
-import { disponibleParaServicio, type Disponibilidad } from '../personal/disponibilidad'
-import { reputacionDe, type Reputacion, type ReputacionBase } from '../personal/reputacion'
-import { buscarChoque } from '../reglas/choques'
+import type { Reputacion, ReputacionBase } from '../personal/reputacion'
+import { sugerirPersonas, type DatosSugerencia, type PesosAsignacion } from './asignacion-sugerida'
 import { sumarHoras } from '../util/tiempo'
 import type { Proveedor, Solicitud } from './tipos'
 
@@ -100,68 +99,22 @@ export interface DatosCandidatas {
   proveedores: readonly Proveedor[]
   solicitudes: readonly Solicitud[]
   reputaciones?: Readonly<Record<string, ReputacionBase>>
-  /**
-   * Disponibilidad de cada persona (la guardada o la de por defecto). Si viene, quedan fuera
-   * quienes están en pausa o no trabajan ese día, turno o municipio. Si falta, no se revisa.
-   */
-  disponibilidades?: Readonly<Record<string, Disponibilidad>>
-}
-
-/** ¿Trabaja esa persona el día, turno y municipio del servicio? Sin datos de disponibilidad, sí. */
-export function disponibleSegun(
-  disponibilidades: DatosCandidatas['disponibilidades'],
-  proveedorId: string,
-  s: Pick<Solicitud, 'fecha' | 'turno' | 'hogarSnapshot'>,
-): boolean {
-  const d = disponibilidades?.[proveedorId]
-  if (!d) return true
-  return disponibleParaServicio(d, { fecha: s.fecha, turno: s.turno, municipioId: s.hogarSnapshot.municipioId })
-}
-
-/** Personas a las que ya se les ofreció este servicio, o que el cliente pidió cambiar. */
-function yaDescartadas(s: Solicitud): Set<string> {
-  const fuera = new Set((s.ofrecimientos ?? []).filter((o) => o.resultado !== 'aceptado').map((o) => o.proveedorId))
-  if (s.cambioPersona) fuera.add(s.cambioPersona.anteriorId)
-  if (s.proveedorId) fuera.add(s.proveedorId)
-  return fuera
 }
 
 /**
- * Quién puede ir, de mejor a peor: atiende la zona, está activa, trabaja ese día y turno (y no
- * está en pausa), no tiene otro servicio a esa hora y no lo rechazó antes. Primero la favorita del cliente; luego mejor calificación y más
- * servicios hechos.
+ * Quién puede ir, de mejor a peor: el mismo orden que la asignación sugerida del equipo
+ * (`sugerirPersonas` en `asignacion-sugerida.ts`), solo con las personas aptas: activa, atiende
+ * la zona, trabaja ese día y turno, no tiene otro servicio a esa hora y no lo rechazó antes.
  */
-export function candidatasRapido(s: Solicitud, datos: DatosCandidatas): Candidata[] {
-  const fuera = yaDescartadas(s)
-  const preferida = s.personaPreferidaId ?? null
-  return datos.proveedores
-    .filter(
-      (p) =>
-        p.activo &&
-        !fuera.has(p.id) &&
-        p.municipios.includes(s.hogarSnapshot.municipioId) &&
-        disponibleSegun(datos.disponibilidades, p.id, s) &&
-        !buscarChoque(p.id, s.fecha, s.turno, datos.solicitudes, s.id),
-    )
-    .map((proveedor) => ({
-      proveedor,
-      reputacion: reputacionDe(proveedor.id, datos.solicitudes, datos.reputaciones?.[proveedor.id]),
-      favorita: proveedor.id === preferida,
-    }))
-    .sort(
-      (a, b) =>
-        Number(b.favorita) - Number(a.favorita) ||
-        (b.reputacion.promedio ?? -1) - (a.reputacion.promedio ?? -1) ||
-        b.reputacion.serviciosHechos - a.reputacion.serviciosHechos ||
-        a.proveedor.nombre.localeCompare(b.proveedor.nombre),
-    )
+export function candidatasRapido(s: Solicitud, datos: DatosSugerencia, pesos?: PesosAsignacion): Candidata[] {
+  return sugerirPersonas(s, datos, pesos).filter((c) => c.apta)
 }
 
 /** A quién ofrecer ahora, o null si no queda nadie o ya se llegó al máximo de intentos. */
-export function siguienteCandidata(s: Solicitud, datos: DatosCandidatas, config: FixoConfig): string | null {
+export function siguienteCandidata(s: Solicitud, datos: DatosSugerencia, config: FixoConfig): string | null {
   const intentos = (s.ofrecimientos ?? []).filter((o) => o.resultado !== 'aceptado').length
   if (intentos >= config.modos.rapido.maxOfrecimientos) return null
-  return candidatasRapido(s, datos)[0]?.proveedor.id ?? null
+  return candidatasRapido(s, datos, config.asignacion.pesos)[0]?.proveedor.id ?? null
 }
 
 export function nuevoOfrecimiento(

@@ -158,6 +158,23 @@ export interface FixoConfig {
     /** Días que muestra la agenda, contando hoy. */
     diasAgenda: number
   }
+  /**
+   * Asignación sugerida (panel) y orden de «Fixer elige»: los dos usan `sugerirPersonas`.
+   * Trabajar ese día, turno y municipio, y no tener otro servicio a esa hora, son requisitos:
+   * no suman puntos. PENDIENTE de Edgar: los pesos.
+   */
+  asignacion: {
+    pesos: {
+      /** Puntos por ser la favorita del cliente. */
+      favorita: number
+      /** Puntos por cada estrella del promedio (4.8 ★ × 10 = 48). */
+      porEstrella: number
+      /** Estrellas que se le cuentan a quien todavía no tiene calificaciones. */
+      estrellasSinCalificar: number
+      /** Puntos que se restan por cada servicio que ya tiene ese día. */
+      porServicioDelDia: number
+    }
+  }
 }
 
 export const FIXO_CONFIG: FixoConfig = {
@@ -228,5 +245,8 @@ export const FIXO_CONFIG: FixoConfig = {
     verComentarios: true,
     comentariosRecientes: 5,
     diasAgenda: 7,
+  },
+  asignacion: {
+    pesos: { favorita: 50, porEstrella: 10, estrellasSinCalificar: 3, porServicioDelDia: 8 },
   },
 }

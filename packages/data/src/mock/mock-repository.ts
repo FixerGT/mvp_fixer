@@ -82,6 +82,10 @@ import {
   type TrabajoVisible,
   type AvisoCliente,
   type CalificacionProveedor,
+  type CalendarioDespacho,
+  type FichaCliente,
+  type FiltroReporte,
+  type ReporteOperacion,
 } from '@fixer/domain'
 import type { ZodError } from 'zod'
 import type {
@@ -100,8 +104,11 @@ import type {
   RespuestaOfrecimientoInput,
   AgendaPersonal,
   CalificacionesPersonal,
+  RangoFechas,
+  SugerenciaVisible,
 } from '../repositorio'
 import * as modos from './modos'
+import * as operacion from './operacion'
 import * as rapido from './pedido-rapido'
 import * as acceso from './acceso'
 import * as diaADia from './personal'
@@ -1106,6 +1113,29 @@ export class MockRepository implements FixerRepository {
   }
   async agendaPersonal(proveedorId: string, actor: Actor): Promise<ResultadoRepo<AgendaPersonal>> {
     return diaADia.agendaEn(this.estadoLectura(), proveedorId, actor, this.ahora(), this.config)
+  }
+
+  // ---------- operación del equipo (lógica en ./operacion.ts) ----------
+
+  async sugerenciasAsignacion(solicitudId: string, actor: Actor): Promise<ResultadoRepo<SugerenciaVisible[]>> {
+    return operacion.sugerenciasEn(this.estadoLectura(), solicitudId, actor, this.config)
+  }
+  async calendarioDespacho(rango: RangoFechas, actor: Actor): Promise<ResultadoRepo<CalendarioDespacho>> {
+    return operacion.calendarioEn(this.estadoLectura(), rango, actor, this.config)
+  }
+  async fichaCliente(clienteId: string, actor: Actor): Promise<ResultadoRepo<FichaCliente>> {
+    return operacion.fichaClienteEn(this.estadoLectura(), clienteId, actor)
+  }
+  async reporteOperacion(filtro: FiltroReporte, actor: Actor): Promise<ResultadoRepo<ReporteOperacion>> {
+    return operacion.reporteEn(this.estadoLectura(), filtro, actor)
+  }
+  async reenviarAviso(solicitudId: string, actor: Actor): Promise<ResultadoRepo<AvisoEnBandeja>> {
+    const e = this.estadoLectura()
+    const r = operacion.reenviarAvisoEn(e, solicitudId, actor, this.ahora())
+    if (!r.ok) return r
+    const nuevo = this.conAvisos({ ...e, bitacora: [...e.bitacora, this.evento(r.evento)] }, [r.aviso])
+    this.guardar(nuevo)
+    return { ok: true, valor: nuevo.avisos!.at(-1)! }
   }
 
   async obtenerServicioParaProveedor(solicitudId: string, proveedorId: string): Promise<Solicitud | null> {

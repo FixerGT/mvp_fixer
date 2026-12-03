@@ -27,6 +27,7 @@ import {
 } from '@fixer/domain'
 import type { CandidataVisible, NuevaOfertaInput, ResultadoRepo, RespuestaOfrecimientoInput } from '../repositorio'
 import type { EstadoDemo } from './mock-repository'
+import { disponibilidadesEn, disponibleEn } from './personal'
 import { REPUTACION_SEMILLA } from './semilla'
 
 /**
@@ -68,6 +69,8 @@ export function contextoDe(
     hogarCoordenadas: hogar?.privado.coordenadas ?? null,
     hogarVerificado: hogarVerificado(hogar),
     reputaciones: reputacionesDe(e),
+    // «Fixer elige» no ofrece a quien está en pausa o no trabaja ese día, turno o municipio.
+    disponibilidades: disponibilidadesEn(e, ahora),
   }
 }
 
@@ -146,9 +149,19 @@ function proveedorDe(e: EstadoDemo, actor: Actor) {
   return e.proveedores.find((p) => p.id === actor.id && p.activo) ?? null
 }
 
+/**
+ * «Trabajos cerca» según su disponibilidad: en pausa, en un día libre o fuera de sus días,
+ * turnos o municipios no ve trabajos nuevos. Los que ya ofertó o en los que la eligieron los
+ * sigue viendo, para saber cómo van.
+ */
 export function trabajosCercaEn(e: EstadoDemo, actor: Actor, ahora: string): TrabajoVisible[] {
   const p = proveedorDe(e, actor)
-  return p ? trabajosCercaPara(p, e.solicitudes, ahora) : []
+  if (!p) return []
+  return trabajosCercaPara(p, e.solicitudes, ahora).filter((t) => {
+    if (t.misOfertas.length > 0) return true
+    const s = e.solicitudes.find((x) => x.id === t.solicitudId)
+    return s != null && (elegidaPorAsignar(s) === p.id || disponibleEn(e, p, s, ahora))
+  })
 }
 
 export function ofrecimientosEn(e: EstadoDemo, actor: Actor, ahora: string): TrabajoVisible[] {
@@ -225,14 +238,20 @@ export function ofertasEn(
   return { ok: true, valor: ofertasVisibles(s, e.proveedores, e.solicitudes, ahora, reputacionesDe(e)) }
 }
 
-export function candidatasEn(e: EstadoDemo, solicitudId: string, actor: Actor): ResultadoRepo<CandidataVisible[]> {
+export function candidatasEn(
+  e: EstadoDemo,
+  solicitudId: string,
+  actor: Actor,
+  ahora: string,
+): ResultadoRepo<CandidataVisible[]> {
   if (!esEquipo(actor)) return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo el equipo.' } }
   const s = e.solicitudes.find((x) => x.id === solicitudId)
   if (!s) return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos la solicitud.' } }
   const reputaciones = reputacionesDe(e)
+  const disponibilidades = disponibilidadesEn(e, ahora)
   return {
     ok: true,
-    valor: candidatasRapido(s, { proveedores: e.proveedores, solicitudes: e.solicitudes, reputaciones }).map((c) => ({
+    valor: candidatasRapido(s, { proveedores: e.proveedores, solicitudes: e.solicitudes, reputaciones, disponibilidades }).map((c) => ({
       perfil: perfilPublico(c.proveedor, e.solicitudes, reputaciones[c.proveedor.id]),
       favorita: c.favorita,
     })),

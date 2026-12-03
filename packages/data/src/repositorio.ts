@@ -49,6 +49,12 @@ import type {
   TrabajoVisible,
   AvisoEnBandeja,
   PropositoArchivo,
+  Agenda,
+  ComentarioVisible,
+  Disponibilidad,
+  DisponibilidadInput,
+  Ganancias,
+  Reputacion,
 } from '@fixer/domain'
 
 export type ErrorRepo =
@@ -164,6 +170,27 @@ export interface MensajeEnviado {
   /** Se ocultó un teléfono, correo o enlace: la pantalla muestra el aviso al autor. */
   ocultado: boolean
 }
+
+/** Lo que ve la persona del personal de sus calificaciones. */
+export interface CalificacionesPersonal {
+  /** Lo que ven los clientes: promedio con las calificaciones previas y servicios hechos. */
+  reputacion: Reputacion
+  /** De sus servicios en Fixer: calificaciones y etiquetas más repetidas (`calificacionDe`). */
+  calificacion: CalificacionProveedor
+  /** Últimos comentarios, con el nombre de pila del cliente y el municipio, como mucho. */
+  comentarios: ComentarioVisible[]
+}
+
+/** Un servicio en la agenda del personal: el cliente solo por su nombre de pila. */
+export interface ServicioEnAgenda {
+  fecha: string
+  turno: Solicitud['turno']
+  solicitud: Solicitud
+  cliente: string | null
+}
+
+/** Hoy y los próximos días, turno por turno, con su disponibilidad. */
+export type AgendaPersonal = Agenda<ServicioEnAgenda> & { hoy: string }
 
 /**
  * Contrato único de acceso a datos. Lo implementan:
@@ -361,6 +388,25 @@ export interface FixerRepository {
    * Nunca quién calificó ni los comentarios.
    */
   calificacionProveedor(proveedorId: string): Promise<CalificacionProveedor>
+
+  // ---------- día a día del personal ----------
+  // Disponibilidad y zonas, ganancias, calificaciones y agenda. Los cálculos viven en
+  // `@fixer/domain` (`personal/*`). Aceptar o rechazar un servicio ofrecido sigue en
+  // `responderOfrecimiento`. La API llega en la tanda 3 (`METODOS_NO_IMPLEMENTADOS`).
+
+  /**
+   * Días, turnos, municipios, días libres y pausa de una persona. Si nunca la llenó, la de por
+   * defecto. La propia persona o nuestro equipo.
+   */
+  obtenerDisponibilidad(proveedorId: string, actor: Actor): Promise<ResultadoRepo<Disponibilidad>>
+  /** Guarda la disponibilidad de quien la cambia. Solo la propia persona; queda en la bitácora. */
+  guardarDisponibilidad(input: DisponibilidadInput, actor: Actor): Promise<ResultadoRepo<Disponibilidad>>
+  /** Ganancias de la semana y del mes, y la lista por servicio. Solo la propia persona. */
+  gananciasPersonal(proveedorId: string, actor: Actor): Promise<ResultadoRepo<Ganancias>>
+  /** Promedio, etiquetas y últimos comentarios, sin datos del cliente. Solo la propia persona. */
+  calificacionesPersonal(proveedorId: string, actor: Actor): Promise<ResultadoRepo<CalificacionesPersonal>>
+  /** Agenda de hoy y los próximos días con su disponibilidad. Solo la propia persona. */
+  agendaPersonal(proveedorId: string, actor: Actor): Promise<ResultadoRepo<AgendaPersonal>>
 
   // ---------- archivos ----------
   // Las reglas (tipo, tamaño, quién ve y cuándo se borra) viven en `archivos/reglas.ts`.

@@ -1,4 +1,11 @@
-import { SERVICIOS_INICIALES, type Proveedor, type ReputacionBase, type UsuarioInterno } from '@fixer/domain'
+import {
+  SERVICIOS_INICIALES,
+  disponibilidadPorDefecto,
+  type Disponibilidad,
+  type Proveedor,
+  type ReputacionBase,
+  type UsuarioInterno,
+} from '@fixer/domain'
 import type { EstadoDemo } from './mock-repository'
 
 /** Equipo de prueba. Entra en /equipo/entrar con su teléfono ficticio 5555-02xx y un código. */
@@ -85,6 +92,31 @@ export const REPUTACION_SEMILLA: Record<string, ReputacionBase> = {
   'p-julia': { estrellas: 0, calificaciones: 0, servicios: 0 },
 }
 
+const SEMILLA_DISPONIBILIDAD = '2026-11-25T15:00:00.000Z'
+
+/**
+ * Disponibilidad distinta para que la demo la muestre. Las demás personas usan la de por
+ * defecto (lunes a sábado, los dos turnos, sus municipios).
+ *  - Julia solo trabaja en Mixco, en la mañana de martes a viernes y todo el sábado.
+ *  - Lidia está en pausa: no recibe ofrecimientos ni ve trabajos nuevos.
+ */
+export function disponibilidadesSemilla(): Record<string, Disponibilidad> {
+  return {
+    'p-julia': {
+      proveedorId: 'p-julia',
+      semana: { 0: [], 1: [], 2: ['manana'], 3: ['manana'], 4: ['manana'], 5: ['manana'], 6: ['manana', 'tarde'] },
+      municipios: ['mixco'],
+      diasLibres: [],
+      enPausa: false,
+      actualizadaEn: SEMILLA_DISPONIBILIDAD,
+    },
+    'p-lidia': {
+      ...disponibilidadPorDefecto('p-lidia', ['villa-nueva', 'san-miguel-petapa'], SEMILLA_DISPONIBILIDAD),
+      enPausa: true,
+    },
+  }
+}
+
 /** Semilla vacía para la demo: sin clientes ni solicitudes de ejemplo. */
 export function crearSemilla(): EstadoDemo {
   return {
@@ -103,5 +135,6 @@ export function crearSemilla(): EstadoDemo {
     sesiones: [],
     permisosAlta: [],
     reputaciones: REPUTACION_SEMILLA,
+    disponibilidades: disponibilidadesSemilla(),
   }
 }

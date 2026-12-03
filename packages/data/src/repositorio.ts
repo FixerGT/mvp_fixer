@@ -49,6 +49,12 @@ import type {
   TrabajoVisible,
   AvisoEnBandeja,
   PropositoArchivo,
+  CalendarioDespacho,
+  FichaCliente,
+  FiltroReporte,
+  MotivoSugerencia,
+  ReporteOperacion,
+  Reputacion,
 } from '@fixer/domain'
 
 export type ErrorRepo =
@@ -157,6 +163,20 @@ export interface ArchivoSubido {
   nombre: string
   tipoMime: string
   tamanoBytes: number
+}
+
+/** Persona sugerida para asignar (`sugerirPersonas`): puntaje y motivos. Sin teléfono. */
+export interface SugerenciaVisible {
+  proveedorId: string
+  nombre: string
+  foto: string | null
+  reputacion: Reputacion
+  favorita: boolean
+  /** Cumple los requisitos (zona, día y turno, sin choque): se le puede asignar. */
+  apta: boolean
+  puntaje: number
+  cargaDelDia: number
+  motivos: MotivoSugerencia[]
 }
 
 export interface MensajeEnviado {
@@ -377,6 +397,22 @@ export interface FixerRepository {
 
   /** Avisos que Fixer mandaría (los más nuevos primero). Solo nuestro equipo. */
   listarBandejaAvisos(): Promise<AvisoEnBandeja[]>
+
+  // ---------- operación del equipo ----------
+  // Asignación sugerida, calendario de despacho, ficha del cliente, reportes y reenviar avisos.
+  // Solo nuestro equipo (agente o admin). Los cálculos viven en `@fixer/domain`
+  // (`asignacion-sugerida.ts` y `operacion/*`). Asignar o reasignar va por `ejecutar` (`asignar`).
+
+  /** Personas para asignar, de mejor a peor, con puntaje y motivos. La primera apta es la sugerida. */
+  sugerenciasAsignacion(solicitudId: string, actor: Actor): Promise<ResultadoRepo<SugerenciaVisible[]>>
+  /** Personas por turno entre dos fechas (hasta 31 días), lo asignado y lo que falta por asignar. */
+  calendarioDespacho(rango: RangoFechas, actor: Actor): Promise<ResultadoRepo<CalendarioDespacho>>
+  /** Contacto, casas (sin dirección), historial, gasto, calificaciones, reclamos, favoritas y limpiezas fijas. */
+  fichaCliente(clienteId: string, actor: Actor): Promise<ResultadoRepo<FichaCliente>>
+  /** Ingresos, servicios, cancelaciones, reclamos, tiempo hasta asignar y calificación por periodo. */
+  reporteOperacion(filtro: FiltroReporte, actor: Actor): Promise<ResultadoRepo<ReporteOperacion>>
+  /** Vuelve a mandar al cliente el aviso del estado actual (bandeja de salida). Queda en la bitácora. */
+  reenviarAviso(solicitudId: string, actor: Actor): Promise<ResultadoRepo<AvisoEnBandeja>>
 
   /**
    * Avisa cuando cambian los datos. En el mock, al guardar (y desde otra pestaña); con la API,

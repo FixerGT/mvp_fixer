@@ -68,6 +68,7 @@ export function contextoDe(
     hogarCoordenadas: hogar?.privado.coordenadas ?? null,
     hogarVerificado: hogarVerificado(hogar),
     reputaciones: reputacionesDe(e),
+    disponibilidades: e.disponibilidades,
   }
 }
 
@@ -232,7 +233,12 @@ export function candidatasEn(e: EstadoDemo, solicitudId: string, actor: Actor): 
   const reputaciones = reputacionesDe(e)
   return {
     ok: true,
-    valor: candidatasRapido(s, { proveedores: e.proveedores, solicitudes: e.solicitudes, reputaciones }).map((c) => ({
+    valor: candidatasRapido(s, {
+      proveedores: e.proveedores,
+      solicitudes: e.solicitudes,
+      reputaciones,
+      disponibilidades: e.disponibilidades,
+    }).map((c) => ({
       perfil: perfilPublico(c.proveedor, e.solicitudes, reputaciones[c.proveedor.id]),
       favorita: c.favorita,
     })),

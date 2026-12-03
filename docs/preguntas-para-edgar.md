@@ -180,6 +180,15 @@ Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo 
 10. **Limpiezas fijas:** ¿descuento por repetir cada semana o cada 15 días? Hoy: sin descuento.
 11. **¿Cuántas favoritas puede guardar un cliente?** Propuesta: 5.
 
+## 12. Día a día del personal
+
+1. **¿Qué comisión cobra Fixer en «Fixer elige»?** Propuesta: la misma que en «Con ofertas» (15 %). La persona ve cuánto recibe en sus ganancias.
+2. **¿La propina es completa para la persona?** Propuesta: sí, 100 %.
+3. **¿Cuándo y cómo se le paga?** ¿Cada semana, cada 15 días? ¿Transferencia o efectivo?
+4. **Si nunca llenó su disponibilidad, ¿qué suponemos?** Propuesta: lunes a sábado, mañana y tarde, en los municipios de su ficha.
+5. **¿Puede pausar sus trabajos cuando quiera?** Propuesta: sí; en pausa no recibe ofrecimientos ni ve «Trabajos cerca». Lo ya asignado sigue en pie.
+6. **¿Ve los comentarios de sus clientes?** Propuesta: sí, los últimos 5, con nombre de pila y municipio, sin teléfono.
+
 ---
 
 **Lo que no necesita a Edgar** porque es de plataforma ya está aplicado o propuesto en el plan técnico:

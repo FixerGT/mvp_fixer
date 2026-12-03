@@ -77,6 +77,8 @@ import {
   type Recurrencia,
   type ReputacionBase,
   type Disponibilidad,
+  type DisponibilidadInput,
+  type Ganancias,
   type TrabajoVisible,
   type AvisoCliente,
   type CalificacionProveedor,
@@ -96,10 +98,13 @@ import type {
   CandidataVisible,
   NuevaOfertaInput,
   RespuestaOfrecimientoInput,
+  AgendaPersonal,
+  CalificacionesPersonal,
 } from '../repositorio'
 import * as modos from './modos'
 import * as rapido from './pedido-rapido'
 import * as acceso from './acceso'
+import * as diaADia from './personal'
 import { avisosEn, calificacionEn, marcarAvisosLeidosEn } from './autoservicio'
 import {
   actualizarPosicionEn,
@@ -459,6 +464,7 @@ export class MockRepository implements FixerRepository {
       hogarCoordenadas: hogar?.privado.coordenadas ?? null,
       hogarVerificado: hogarDeSolicitudVerificado(e, s.hogarId),
       reputaciones: modos.reputacionesDe(e),
+      disponibilidades: diaADia.disponibilidadesEn(e, this.ahora()),
     })
     if (!r.ok) {
       // Algunos rechazos se guardan igual (p. ej. un código incorrecto suma un intento).
@@ -1046,7 +1052,7 @@ export class MockRepository implements FixerRepository {
     return modos.ofertasEn(this.estadoLectura(), solicitudId, actor, this.ahora())
   }
   async candidatasParaOfrecer(solicitudId: string, actor: Actor): Promise<ResultadoRepo<CandidataVisible[]>> {
-    return modos.candidatasEn(this.estadoLectura(), solicitudId, actor)
+    return modos.candidatasEn(this.estadoLectura(), solicitudId, actor, this.ahora())
   }
   async perfilesPersonal(ids: string[]): Promise<PerfilPersonal[]> {
     return modos.perfilesEn(this.estadoLectura(), ids)
@@ -1082,6 +1088,24 @@ export class MockRepository implements FixerRepository {
   }
   async cambiarRecurrencia(id: string, cambio: CambioRecurrencia, actor: Actor): Promise<ResultadoRepo<Recurrencia>> {
     return this.paso(rapido.cambiarRecurrenciaEn(this.estadoLectura(), id, cambio, actor, this.ahora()))
+  }
+
+  // ---------- día a día del personal (lógica en ./personal.ts) ----------
+
+  async obtenerDisponibilidad(proveedorId: string, actor: Actor): Promise<ResultadoRepo<Disponibilidad>> {
+    return diaADia.obtenerDisponibilidadEn(this.leer(), proveedorId, actor, this.ahora())
+  }
+  async guardarDisponibilidad(input: DisponibilidadInput, actor: Actor): Promise<ResultadoRepo<Disponibilidad>> {
+    return this.paso(diaADia.guardarDisponibilidadEn(this.leer(), input, actor, this.ahora()))
+  }
+  async gananciasPersonal(proveedorId: string, actor: Actor): Promise<ResultadoRepo<Ganancias>> {
+    return diaADia.gananciasEn(this.estadoLectura(), proveedorId, actor, this.ahora(), this.config)
+  }
+  async calificacionesPersonal(proveedorId: string, actor: Actor): Promise<ResultadoRepo<CalificacionesPersonal>> {
+    return diaADia.calificacionesEn(this.estadoLectura(), proveedorId, actor, this.config)
+  }
+  async agendaPersonal(proveedorId: string, actor: Actor): Promise<ResultadoRepo<AgendaPersonal>> {
+    return diaADia.agendaEn(this.estadoLectura(), proveedorId, actor, this.ahora(), this.config)
   }
 
   async obtenerServicioParaProveedor(solicitudId: string, proveedorId: string): Promise<Solicitud | null> {

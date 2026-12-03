@@ -45,12 +45,12 @@ export function VistaServicioProveedor() {
 
   if (!solicitud || !proveedor) {
     return (
-      <main className="px-4 py-10 text-center">
+      <div className="px-4 py-10 text-center">
         <p className="text-[16px]">No encontramos este servicio.</p>
         <Link href="/proveedor" className="mt-4 inline-flex min-h-11 items-center font-semibold text-anil underline">
           Volver
         </Link>
-      </main>
+      </div>
     )
   }
 
@@ -186,7 +186,7 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
   }
 
   return (
-    <main className="mx-auto max-w-md space-y-6 px-4 py-6 font-ui text-[16px]">
+    <div className="mx-auto max-w-md space-y-6 font-ui text-[16px]">
       <Link href="/proveedor" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-anil underline">
         ← Mis servicios
       </Link>
@@ -317,6 +317,6 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
         solicitudId={s.id}
         actor={{ tipo: 'proveedor', id: proveedorId, nombre: proveedorNombre }}
       />
-    </main>
+    </div>
   )
 }

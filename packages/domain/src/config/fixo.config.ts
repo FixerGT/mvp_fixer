@@ -139,6 +139,25 @@ export interface FixoConfig {
   favoritas: { maximo: number }
   /** Autoservicio del cliente: cancelar, cambiar la fecha, calificar y propina (`politicas.ts`). */
   politicas: PoliticasCliente
+  /**
+   * Día a día del personal: ganancias, calificaciones y agenda.
+   * PENDIENTE de Edgar (preguntas §2 y §7): la comisión y el reparto.
+   */
+  personal: {
+    /**
+     * Comisión de Fixer en «Fixer elige» (% del precio acordado con el cliente). En «Con ofertas»
+     * se usa `modos.ofertas.comisionPorcentaje`. Propuesta: la misma de las ofertas.
+     */
+    comisionRapidoPorcentaje: number
+    /** Día en que empieza la semana del resumen de ganancias (0 = domingo, 1 = lunes). */
+    inicioSemana: 0 | 1
+    /** ¿Ve los últimos comentarios de sus clientes? Siempre sin nombre completo ni teléfono. */
+    verComentarios: boolean
+    /** Cuántos comentarios recientes ve. */
+    comentariosRecientes: number
+    /** Días que muestra la agenda, contando hoy. */
+    diasAgenda: number
+  }
 }
 
 export const FIXO_CONFIG: FixoConfig = {
@@ -203,4 +222,11 @@ export const FIXO_CONFIG: FixoConfig = {
   recurrencia: { frecuencias: ['semanal', 'quincenal'], diasAnticipacion: 6, descuentoPorcentaje: 0 },
   favoritas: { maximo: 5 },
   politicas: POLITICAS_CLIENTE,
+  personal: {
+    comisionRapidoPorcentaje: 15,
+    inicioSemana: 1,
+    verComentarios: true,
+    comentariosRecientes: 5,
+    diasAgenda: 7,
+  },
 }

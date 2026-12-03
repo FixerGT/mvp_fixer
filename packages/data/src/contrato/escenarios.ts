@@ -827,6 +827,52 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       expect(pago.ok && pago.valor.comprobantes[0]?.archivoId).toBe(subido.valor.archivoId)
     })
 
+    // Día a día del personal. HttpRepository todavía no lo tiene (`METODOS_NO_IMPLEMENTADOS`,
+    // llega en la tanda 3): ahí cada método responde NO_IMPLEMENTADO sin romper la pantalla.
+    it('día a día del personal: disponibilidad, agenda, ganancias y calificaciones, solo para ella', async () => {
+      const { id } = await solicitudAsignada()
+      const rosa = await entrar('proveedor', ROSA.telefono)
+      const disponibilidad = await rosa.r.obtenerDisponibilidad(ROSA.id, rosa.actor)
+      const semana = { '1': ['manana' as const], '2': ['manana' as const, 'tarde' as const] }
+      const input = { semana, municipios: ['mixco' as const], diasLibres: ['2026-12-24'], enPausa: false }
+      if (!disponibilidad.ok && disponibilidad.error.codigo === 'NO_IMPLEMENTADO') {
+        const respuestas = [
+          await rosa.r.guardarDisponibilidad(input, rosa.actor),
+          await rosa.r.agendaPersonal(ROSA.id, rosa.actor),
+          await rosa.r.gananciasPersonal(ROSA.id, rosa.actor),
+          await rosa.r.calificacionesPersonal(ROSA.id, rosa.actor),
+        ]
+        expect(respuestas.map((r) => (r.ok ? 'ok' : r.error.codigo))).toEqual(Array(4).fill('NO_IMPLEMENTADO'))
+        return
+      }
+      // Sin guardar: la de por defecto, con los municipios de su ficha.
+      expect(disponibilidad.ok && disponibilidad.valor.municipios).toEqual(['mixco', 'guatemala'])
+      const guardada = await rosa.r.guardarDisponibilidad(input, rosa.actor)
+      expect(guardada.ok && guardada.valor.diasLibres).toEqual(['2026-12-24'])
+      expect(guardada.ok && guardada.valor.semana[2]).toEqual(['manana', 'tarde'])
+
+      // Hoy es sábado 28: en la agenda está su servicio del lunes, con el nombre de pila del cliente.
+      const agenda = await rosa.r.agendaPersonal(ROSA.id, rosa.actor)
+      if (!agenda.ok) throw new Error(agenda.error.codigo)
+      expect(agenda.valor.hoy).toBe('2026-11-28')
+      const enAgenda = agenda.valor.dias.flatMap((d) => d.turnos.flatMap((t) => t.servicios))
+      expect(enAgenda.map((x) => [x.fecha, x.turno, x.solicitud.id, x.cliente])).toEqual([
+        [DIA_SERVICIO, 'manana', id, 'Ana'],
+      ])
+      expect(JSON.stringify(agenda.valor)).not.toMatch(/Morales|55551234/)
+
+      const ganancias = await rosa.r.gananciasPersonal(ROSA.id, rosa.actor)
+      expect(ganancias.ok && ganancias.valor.semana.servicios).toBe(0)
+      const calificaciones = await rosa.r.calificacionesPersonal(ROSA.id, rosa.actor)
+      expect(calificaciones.ok && calificaciones.valor.comentarios).toEqual([])
+
+      // Nadie más ve lo suyo ni cambia su disponibilidad.
+      const lucia = await entrar('equipo', LUCIA.telefono, 'agente')
+      expect((await lucia.r.gananciasPersonal(ROSA.id, lucia.actor)).ok).toBe(false)
+      expect((await lucia.r.guardarDisponibilidad(input, lucia.actor)).ok).toBe(false)
+      expect((await lucia.r.obtenerDisponibilidad(ROSA.id, lucia.actor)).ok).toBe(true)
+    })
+
     it('avisos: el código y la cotización quedan en la bandeja, sin el código ni el teléfono', async () => {
       const cli = await nuevoCliente()
       const creada = await cli.r.crearSolicitud(pedido(cli.hogar.id), cli.actor)

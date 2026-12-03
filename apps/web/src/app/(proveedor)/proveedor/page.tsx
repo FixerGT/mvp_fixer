@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
-import { TeOfrecemos } from '@/features/ofertas/components/te-ofrecemos'
-import { ListaServiciosProveedor } from '@/features/proveedor/components/lista-servicios-proveedor'
+import { InicioDelDia } from '@/features/proveedor/components/inicio-del-dia'
+import { INICIO } from '@/features/proveedor/content/textos'
 
 export const metadata: Metadata = {
   title: 'Mis servicios',
@@ -10,10 +10,9 @@ export const metadata: Metadata = {
 export default function PaginaProveedor() {
   return (
     <>
-      <h1 className="font-head text-[28px] font-bold text-ink">Hoy y próximos</h1>
+      <h1 className="font-head text-[28px] font-bold text-ink">{INICIO.titulo}</h1>
       <div className="mt-6">
-        <TeOfrecemos />
-        <ListaServiciosProveedor />
+        <InicioDelDia />
       </div>
     </>
   )

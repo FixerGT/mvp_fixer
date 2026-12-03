@@ -126,7 +126,31 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
       {
         ruta: '/proveedor',
         destino: RUTAS.personal,
-        que: 'Servicios de hoy y próximos, y lo que Fixer le ofrece.',
+        que: 'Su día: lo que Fixer le ofrece con el tiempo para responder, hoy, próximos y accesos.',
+        quien: 'rosa',
+      },
+      {
+        ruta: '/proveedor/agenda',
+        destino: RUTAS.agendaPersonal,
+        que: 'Agenda de hoy y los próximos días por turno, con días libres y pausa.',
+        quien: 'rosa',
+      },
+      {
+        ruta: '/proveedor/ganancias',
+        destino: RUTAS.ganancias,
+        que: 'Ganancias de la semana y del mes, con propinas y la lista por servicio.',
+        quien: 'rosa',
+      },
+      {
+        ruta: '/proveedor/calificaciones',
+        destino: RUTAS.calificaciones,
+        que: 'Promedio, etiquetas que más se repiten y últimos comentarios.',
+        quien: 'rosa',
+      },
+      {
+        ruta: '/proveedor/disponibilidad',
+        destino: RUTAS.disponibilidad,
+        que: 'Días, turnos, municipios, días libres y «Pausar trabajos».',
         quien: 'rosa',
       },
       {

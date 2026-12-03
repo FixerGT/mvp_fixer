@@ -1,4 +1,5 @@
 import type { FixoConfig, ModoPedido } from '../config/fixo.config'
+import { disponibleParaServicio, type Disponibilidad } from '../personal/disponibilidad'
 import { reputacionDe, type Reputacion, type ReputacionBase } from '../personal/reputacion'
 import { buscarChoque } from '../reglas/choques'
 import { sumarHoras } from '../util/tiempo'
@@ -99,6 +100,22 @@ export interface DatosCandidatas {
   proveedores: readonly Proveedor[]
   solicitudes: readonly Solicitud[]
   reputaciones?: Readonly<Record<string, ReputacionBase>>
+  /**
+   * Disponibilidad de cada persona (la guardada o la de por defecto). Si viene, quedan fuera
+   * quienes están en pausa o no trabajan ese día, turno o municipio. Si falta, no se revisa.
+   */
+  disponibilidades?: Readonly<Record<string, Disponibilidad>>
+}
+
+/** ¿Trabaja esa persona el día, turno y municipio del servicio? Sin datos de disponibilidad, sí. */
+export function disponibleSegun(
+  disponibilidades: DatosCandidatas['disponibilidades'],
+  proveedorId: string,
+  s: Pick<Solicitud, 'fecha' | 'turno' | 'hogarSnapshot'>,
+): boolean {
+  const d = disponibilidades?.[proveedorId]
+  if (!d) return true
+  return disponibleParaServicio(d, { fecha: s.fecha, turno: s.turno, municipioId: s.hogarSnapshot.municipioId })
 }
 
 /** Personas a las que ya se les ofreció este servicio, o que el cliente pidió cambiar. */
@@ -110,8 +127,8 @@ function yaDescartadas(s: Solicitud): Set<string> {
 }
 
 /**
- * Quién puede ir, de mejor a peor: atiende la zona, está activa, no tiene otro servicio a esa
- * hora y no lo rechazó antes. Primero la favorita del cliente; luego mejor calificación y más
+ * Quién puede ir, de mejor a peor: atiende la zona, está activa, trabaja ese día y turno (y no
+ * está en pausa), no tiene otro servicio a esa hora y no lo rechazó antes. Primero la favorita del cliente; luego mejor calificación y más
  * servicios hechos.
  */
 export function candidatasRapido(s: Solicitud, datos: DatosCandidatas): Candidata[] {
@@ -123,6 +140,7 @@ export function candidatasRapido(s: Solicitud, datos: DatosCandidatas): Candidat
         p.activo &&
         !fuera.has(p.id) &&
         p.municipios.includes(s.hogarSnapshot.municipioId) &&
+        disponibleSegun(datos.disponibilidades, p.id, s) &&
         !buscarChoque(p.id, s.fecha, s.turno, datos.solicitudes, s.id),
     )
     .map((proveedor) => ({

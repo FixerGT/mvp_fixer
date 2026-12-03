@@ -46,7 +46,6 @@ export const TRABAJOS = {
 export const OFRECIMIENTO = {
   titulo: 'Te ofrecemos',
   texto: 'Fixer te eligió para esta limpieza. Responde antes de que venza.',
-  vence: (cuando: string) => `Responde antes del ${cuando}`,
   aceptar: 'Aceptar',
   noPuedo: 'No puedo',
   motivo: '¿Por qué no puedes?',

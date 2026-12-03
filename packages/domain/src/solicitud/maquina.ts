@@ -1,6 +1,7 @@
 import type { ServicioCatalogo } from '../catalogo/servicios'
 import { FIXO_CONFIG, type FixoConfig } from '../config/fixo.config'
 import type { ReputacionBase } from '../personal/reputacion'
+import type { Disponibilidad } from '../personal/disponibilidad'
 import { esCalificacionBaja, revisarEtiquetas } from '../calificacion/calificacion'
 import { crearPropina, puedeDarPropina, revisarPropina } from '../pagos/propina'
 import { buscarChoque } from '../reglas/choques'
@@ -107,6 +108,11 @@ export interface Contexto {
   generarCodigosLlegada?: () => { codigo: string; qrToken: string }
   /** Calificaciones previas por persona (semilla o historial). Ordenan a quién ofrecer primero. */
   reputaciones?: Readonly<Record<string, ReputacionBase>>
+  /**
+   * Disponibilidad del personal (guardada o por defecto). Si viene, «Fixer elige» no ofrece el
+   * servicio a quien está en pausa o no trabaja ese día, turno o municipio.
+   */
+  disponibilidades?: Readonly<Record<string, Disponibilidad>>
 }
 
 /** Datos de fuera de la solicitud que algunas reglas necesitan para responder `puede()`. */
@@ -317,7 +323,12 @@ function asignarPersona(n: Solicitud, s: Solicitud, proveedorId: string, ctx: Co
 }
 
 function datosCandidatas(ctx: Contexto): DatosCandidatas {
-  return { proveedores: ctx.proveedores, solicitudes: ctx.solicitudes, reputaciones: ctx.reputaciones }
+  return {
+    proveedores: ctx.proveedores,
+    solicitudes: ctx.solicitudes,
+    reputaciones: ctx.reputaciones,
+    disponibilidades: ctx.disponibilidades,
+  }
 }
 
 /**

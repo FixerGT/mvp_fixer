@@ -42,9 +42,14 @@ import type {
   PreferenciaHogarInput,
   Recurrencia,
   TrabajoVisible,
+  Disponibilidad,
+  DisponibilidadInput,
+  Ganancias,
 } from '@fixer/domain'
 import type {
   AccesoVerificado,
+  AgendaPersonal,
+  CalificacionesPersonal,
   CandidataVisible,
   ArchivoSubido,
   CodigoEnviado,
@@ -615,6 +620,24 @@ export class HttpRepository implements FixerRepository {
   async calificacionProveedor(_proveedorId: string): Promise<CalificacionProveedor> {
     throw new ErrorHttp(NO_IMPLEMENTADO('calificación del personal'))
   }
+
+  // ---------- día a día del personal: la API llega en la tanda 3 ----------
+
+  async obtenerDisponibilidad(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<Disponibilidad>> {
+    return { ok: false, error: NO_IMPLEMENTADO('disponibilidad del personal') }
+  }
+  async guardarDisponibilidad(_input: DisponibilidadInput, _actor: Actor): Promise<ResultadoRepo<Disponibilidad>> {
+    return { ok: false, error: NO_IMPLEMENTADO('disponibilidad del personal') }
+  }
+  async gananciasPersonal(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<Ganancias>> {
+    return { ok: false, error: NO_IMPLEMENTADO('ganancias del personal') }
+  }
+  async calificacionesPersonal(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<CalificacionesPersonal>> {
+    return { ok: false, error: NO_IMPLEMENTADO('calificaciones del personal') }
+  }
+  async agendaPersonal(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<AgendaPersonal>> {
+    return { ok: false, error: NO_IMPLEMENTADO('agenda del personal') }
+  }
 }
 
 /** Métodos del contrato que el servidor todavía no tiene (tanda 3: lo nuevo de la fase 5). */
@@ -638,4 +661,10 @@ export const METODOS_NO_IMPLEMENTADOS = [
   'listarAvisos',
   'marcarAvisosLeidos',
   'calificacionProveedor',
+  // día a día del personal
+  'obtenerDisponibilidad',
+  'guardarDisponibilidad',
+  'gananciasPersonal',
+  'calificacionesPersonal',
+  'agendaPersonal',
 ] as const satisfies readonly (keyof FixerRepository)[]

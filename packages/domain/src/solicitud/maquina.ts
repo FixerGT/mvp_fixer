@@ -1,6 +1,8 @@
 import type { ServicioCatalogo } from '../catalogo/servicios'
 import { FIXO_CONFIG, type FixoConfig } from '../config/fixo.config'
 import type { ReputacionBase } from '../personal/reputacion'
+import type { Disponibilidad } from '../personal/disponibilidad'
+import type { DatosSugerencia } from './asignacion-sugerida'
 import { esCalificacionBaja, revisarEtiquetas } from '../calificacion/calificacion'
 import { crearPropina, puedeDarPropina, revisarPropina } from '../pagos/propina'
 import { buscarChoque } from '../reglas/choques'
@@ -17,7 +19,6 @@ import {
   nuevoOfrecimiento,
   respuestaOfrecimiento,
   siguienteCandidata,
-  type DatosCandidatas,
 } from './modos'
 import { estadoOferta, nuevaOferta, nuevaPublicacion, ofertasVivas, revisarNuevaOferta } from './ofertas'
 import {
@@ -107,6 +108,8 @@ export interface Contexto {
   generarCodigosLlegada?: () => { codigo: string; qrToken: string }
   /** Calificaciones previas por persona (semilla o historial). Ordenan a quién ofrecer primero. */
   reputaciones?: Readonly<Record<string, ReputacionBase>>
+  /** Disponibilidad del personal: a quién se ofrece en «Fixer elige» (`sugerirPersonas`). */
+  disponibilidades?: Readonly<Record<string, Disponibilidad>>
 }
 
 /** Datos de fuera de la solicitud que algunas reglas necesitan para responder `puede()`. */
@@ -316,8 +319,13 @@ function asignarPersona(n: Solicitud, s: Solicitud, proveedorId: string, ctx: Co
   return null
 }
 
-function datosCandidatas(ctx: Contexto): DatosCandidatas {
-  return { proveedores: ctx.proveedores, solicitudes: ctx.solicitudes, reputaciones: ctx.reputaciones }
+function datosCandidatas(ctx: Contexto): DatosSugerencia {
+  return {
+    proveedores: ctx.proveedores,
+    solicitudes: ctx.solicitudes,
+    reputaciones: ctx.reputaciones,
+    disponibilidades: ctx.disponibilidades,
+  }
 }
 
 /**

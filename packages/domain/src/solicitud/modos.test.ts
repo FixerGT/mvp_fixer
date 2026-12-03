@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SERVICIOS_INICIALES } from '../catalogo/servicios'
 import { FIXO_CONFIG, type FixoConfig } from '../config/fixo.config'
 import { sumarHoras } from '../util/tiempo'
+import { disponibilidadPorDefecto } from '../personal/disponibilidad'
 import { accionesDisponibles, aplicar, crearSolicitud, puede, type Contexto } from './maquina'
 import {
   candidatasRapido,
@@ -163,6 +164,30 @@ describe('«Fixer elige»: a quién se ofrece', () => {
       (c) => c.proveedor.id,
     )
     expect(ids).not.toContain('carmen')
+  })
+
+  it('no ofrece a quien está en pausa o no trabaja ese día, turno o municipio', () => {
+    const base = (id: string) => disponibilidadPorDefecto(id, ['guatemala'], AHORA)
+    const disponibilidades = {
+      rosa: { ...base('rosa'), enPausa: true },
+      carmen: { ...base('carmen'), semana: { ...base('carmen').semana, 1: ['tarde' as const] } }, // lunes solo tarde
+      ana: base('ana'),
+    }
+    const ids = (s: Solicitud) =>
+      candidatasRapido(s, { proveedores, solicitudes: [], reputaciones, disponibilidades }).map((c) => c.proveedor.id)
+    expect(ids(pagada())).toEqual(['ana']) // lunes 30 en la mañana
+    expect(ids(pagada({ turno: 'tarde' }))).toEqual(['carmen', 'ana'])
+    // Un día libre puntual también la saca.
+    const conDiaLibre = { ...disponibilidades, ana: { ...base('ana'), diasLibres: [FECHA] } }
+    expect(candidatasRapido(pagada(), { proveedores, solicitudes: [], reputaciones, disponibilidades: conDiaLibre })).toEqual([])
+    // Sin datos de disponibilidad no se filtra (p. ej. la API todavía no los manda).
+    expect(ids(pagada()).length).toBeLessThan(candidatasRapido(pagada(), { proveedores, solicitudes: [], reputaciones }).length)
+    // Y aplicar() tampoco se la ofrece: con nadie disponible, vuelve al equipo.
+    const r = aplicar(pagada(), { tipo: 'ofrecer_servicio' }, ctx(agente, { disponibilidades: conDiaLibre }))
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.error.codigo).toBe('SIN_CANDIDATAS')
+    const ofrecida = paso(pagada(), agente, { tipo: 'ofrecer_servicio' }, { disponibilidades })
+    expect(ofrecida.ofrecimiento?.proveedorId).toBe('ana')
   })
 
   it('el equipo ofrece a la mejor; si rechaza, pasa sola a la siguiente; quien acepta queda asignada', () => {

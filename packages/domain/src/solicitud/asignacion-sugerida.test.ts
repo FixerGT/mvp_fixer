@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FIXO_CONFIG } from '../config/fixo.config'
 import { disponibilidadPorDefecto, type Disponibilidad } from '../personal/disponibilidad'
-import { personaSugerida, sugerirPersonas, textoSugerencia } from './asignacion-sugerida'
+import { elegibleParaAsignar, personaSugerida, sugerirPersonas, textoSugerencia } from './asignacion-sugerida'
 import { crearSolicitud } from './maquina'
 import { candidatasRapido, siguienteCandidata } from './modos'
 import type { Actor, Proveedor, Solicitud } from './tipos'
@@ -150,6 +150,8 @@ describe('asignación sugerida', () => {
 
     const fueraDeZona = { rosa: { ...base('rosa'), municipios: ['guatemala' as const] } }
     expect(textos(s, 'rosa', { disponibilidades: fueraDeZona })).toContain('No atiende Mixco')
+    // Fuera de su disponibilidad se puede asignar igual a mano; fuera de zona o inactiva, no.
+    expect(r.filter(elegibleParaAsignar).map((x) => x.proveedor.id)).toEqual(['carmen', 'rosa', 'julia'])
   })
 
   it('sin disponibilidad guardada: lunes a sábado (el domingo no)', () => {

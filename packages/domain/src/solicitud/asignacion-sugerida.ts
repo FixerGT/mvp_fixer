@@ -37,6 +37,12 @@ export interface MotivoSugerencia {
   efecto: EfectoMotivo
   /** Lo que suma o resta al puntaje (0 si es un requisito). */
   puntos: number
+  /**
+   * Solo en `impide`: qué requisito falta. `activa`, `zona` y `horario` (choque) también los
+   * rechaza la acción `asignar`; `disponibilidad` (día, turno, pausa o zona que eligió la persona)
+   * no: el equipo puede asignar igual si lo habló con ella.
+   */
+  requisito?: 'activa' | 'zona' | 'disponibilidad' | 'horario'
 }
 
 export interface Sugerencia extends Candidata {
@@ -90,21 +96,20 @@ function sugerencia(
   pesos: PesosAsignacion,
 ): Sugerencia {
   const motivos: MotivoSugerencia[] = []
-  const impide = (texto: string) => motivos.push({ texto, efecto: 'impide', puntos: 0 })
+  const impide = (texto: string, requisito: NonNullable<MotivoSugerencia['requisito']>) =>
+    motivos.push({ texto, efecto: 'impide', puntos: 0, requisito })
   const municipio = s.hogarSnapshot.municipioId
   const nombreMun = nombreMunicipio(municipio)
   const disp = disponibilidadDe(proveedor, datos)
 
-  if (!proveedor.activo) impide('No está activa')
-  if (proveedor.municipios.includes(municipio) && cubreMunicipio(disp, municipio)) {
-    motivos.push({ texto: `Trabaja en ${nombreMun}`, efecto: 'a_favor', puntos: 0 })
-  } else {
-    impide(`No atiende ${nombreMun}`)
-  }
+  if (!proveedor.activo) impide('No está activa', 'activa')
+  if (!proveedor.municipios.includes(municipio)) impide(`No atiende ${nombreMun}`, 'zona')
+  else if (!cubreMunicipio(disp, municipio)) impide(`No atiende ${nombreMun}`, 'disponibilidad')
+  else motivos.push({ texto: `Trabaja en ${nombreMun}`, efecto: 'a_favor', puntos: 0 })
   const sinTurno = motivoSinTurno(disp, s)
-  if (sinTurno) impide(sinTurno)
+  if (sinTurno) impide(sinTurno, 'disponibilidad')
   const choque = buscarChoque(proveedor.id, s.fecha, s.turno, datos.solicitudes, s.id)
-  if (choque) impide(`Ya tiene ${choque.codigo} en ese turno`)
+  if (choque) impide(`Ya tiene ${choque.codigo} en ese turno`, 'horario')
 
   const favorita = proveedor.id === (s.personaPreferidaId ?? null)
   if (favorita) motivos.push({ texto: 'Favorita del cliente', efecto: 'a_favor', puntos: pesos.favorita })
@@ -174,6 +179,14 @@ export function sugerirPersonas(
     .filter((p) => !fuera.has(p.id))
     .map((p) => sugerencia(s, p, datos, pesos))
     .sort(compararSugerencias)
+}
+
+/**
+ * ¿Se puede elegir al asignar a mano? Si es apta, o si solo le falta la disponibilidad (el equipo
+ * puede haberlo hablado con ella). Zona, choque e inactiva los rechaza `asignar` de todas formas.
+ */
+export function elegibleParaAsignar(x: Pick<Sugerencia, 'motivos'>): boolean {
+  return x.motivos.every((m) => m.efecto !== 'impide' || m.requisito === 'disponibilidad')
 }
 
 /** La mejor persona apta, o null si nadie cumple los requisitos. */

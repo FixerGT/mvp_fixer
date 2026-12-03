@@ -2,9 +2,13 @@ import type {
   Actor,
   AltaPorEquipo,
   Hogar,
+  Mensaje,
   MunicipioId,
+  Postulacion,
+  PropositoArchivo,
   ServicioCatalogo,
   Solicitud,
+  TipoAvisoWhatsApp,
   TipoCuenta,
   VerificacionHogar,
 } from '@fixer/domain'
@@ -215,6 +219,127 @@ export const permisosAlta = pgTable('permisos_alta', {
   usado: boolean('usado').notNull().default(false),
 })
 
+// ---------- postulaciones ----------
+
+export const postulaciones = pgTable(
+  'postulaciones',
+  {
+    id: text('id').primaryKey(),
+    /** Código que ve la persona al postularse (PO-261129-ABCD). */
+    referencia: text('referencia').notNull().unique(),
+    etapa: text('etapa').notNull(),
+    telefono: text('telefono').notNull(),
+    creadaEn: text('creada_en').notNull(),
+    actualizadaEn: text('actualizada_en').notNull(),
+    /** La postulación completa del dominio (notas e historial incluidos). */
+    datos: jsonb('datos').$type<Postulacion>().notNull(),
+  },
+  (t) => [index('postulaciones_etapa_idx').on(t.etapa, t.creadaEn)],
+)
+
+// ---------- chat del servicio: sin la bitácora, con retención ----------
+
+export const mensajes = pgTable(
+  'mensajes',
+  {
+    id: text('id').primaryKey(),
+    solicitudId: text('solicitud_id')
+      .notNull()
+      .references(() => solicitudes.id),
+    /** Persona asignada cuando se escribió (la que sigue asignada solo ve los suyos). */
+    proveedorId: text('proveedor_id').notNull(),
+    enviadoEn: text('enviado_en').notNull(),
+    /** El mensaje del dominio, con el texto ya revisado (contactos ocultos) y quién lo leyó. */
+    datos: jsonb('datos').$type<Mensaje>().notNull(),
+  },
+  (t) => [
+    index('mensajes_solicitud_idx').on(t.solicitudId, t.enviadoEn),
+    index('mensajes_proveedor_idx').on(t.proveedorId),
+  ],
+)
+
+/** Último estado del chat que quedó en la bitácora («se abrió», «se cerró»), por solicitud. */
+export const chats = pgTable('chats', {
+  solicitudId: text('solicitud_id')
+    .primaryKey()
+    .references(() => solicitudes.id),
+  estado: text('estado', { enum: ['sin_asignar', 'abierto', 'cerrado'] }).notNull(),
+  proveedorId: text('proveedor_id'),
+})
+
+// ---------- «Voy en camino»: solo la última ubicación, se borra al llegar ----------
+
+export const posicionesEnCamino = pgTable('posiciones_en_camino', {
+  solicitudId: text('solicitud_id')
+    .primaryKey()
+    .references(() => solicitudes.id),
+  lat: doublePrecision('lat').notNull(),
+  lng: doublePrecision('lng').notNull(),
+  precisionM: doublePrecision('precision_m').notNull(),
+  en: text('en').notNull(),
+})
+
+// ---------- archivos: en la base solo la referencia; el contenido vive en el almacén ----------
+
+export const archivos = pgTable(
+  'archivos',
+  {
+    id: text('id').primaryKey(),
+    /** Dónde está en el almacén (disco o S3). Nunca sale hacia afuera. */
+    clave: text('clave').notNull().unique(),
+    proposito: text('proposito').$type<PropositoArchivo>().notNull(),
+    tipoMime: text('tipo_mime').notNull(),
+    tamanoBytes: integer('tamano_bytes').notNull(),
+    nombre: text('nombre').notNull(),
+    /** Quién lo subió. null = una postulación sin cuenta. */
+    subidoPor: jsonb('subido_por').$type<Pick<Actor, 'tipo' | 'id'>>(),
+    solicitudId: text('solicitud_id'),
+    /** Cuándo quedó ligado a su solicitud o postulación. Sin esto, se borra a las 24 h. */
+    vinculadoEn: text('vinculado_en'),
+    creadoEn: text('creado_en').notNull(),
+    /** Se borró del almacén (retención). La fila queda como constancia, sin contenido. */
+    borradoEn: text('borrado_en'),
+  },
+  (t) => [
+    index('archivos_solicitud_idx').on(t.solicitudId),
+    index('archivos_creado_idx').on(t.creadoEn),
+  ],
+)
+
+// ---------- avisos: bandeja de salida (WhatsApp simulado) ----------
+
+export const avisos = pgTable(
+  'avisos',
+  {
+    secuencia: bigint('secuencia', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    id: text('id').notNull().unique(),
+    creadoEn: text('creado_en').notNull(),
+    tipo: text('tipo').$type<TipoAvisoWhatsApp>().notNull(),
+    canal: text('canal', { enum: ['whatsapp'] }).notNull(),
+    estado: text('estado', { enum: ['bandeja', 'enviado', 'fallo'] }).notNull(),
+    destinoTipo: text('destino_tipo', { enum: ['cliente', 'proveedor', 'telefono'] }).notNull(),
+    /** Cuenta a la que va. El teléfono real se busca al enviar; aquí solo queda oculto. */
+    destinoId: text('destino_id'),
+    telefonoOculto: text('telefono_oculto').notNull(),
+    solicitudId: text('solicitud_id'),
+    texto: text('texto').notNull(),
+    enlace: text('enlace'),
+  },
+  (t) => [index('avisos_creado_idx').on(t.creadoEn)],
+)
+
+// ---------- límites por IP (la IP va como hash) ----------
+
+export const limites = pgTable(
+  'limites',
+  {
+    clave: text('clave').primaryKey(),
+    conteo: integer('conteo').notNull(),
+    expiraEn: text('expira_en').notNull(),
+  },
+  (t) => [index('limites_expira_idx').on(t.expiraEn)],
+)
+
 export const esquema = {
   servicios,
   usuarios,
@@ -229,4 +354,11 @@ export const esquema = {
   sesiones,
   permisosAlta,
   secuenciaSolicitud,
+  postulaciones,
+  mensajes,
+  chats,
+  posicionesEnCamino,
+  archivos,
+  avisos,
+  limites,
 }

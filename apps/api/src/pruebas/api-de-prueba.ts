@@ -5,6 +5,7 @@ import { configDePrueba, type ConfigApi } from '../config'
 import { deCliente } from '../db/conexion'
 import { sembrar } from '../db/semilla'
 import type { EnviadorCodigos } from '../acceso/enviador'
+import type { Dependencias } from '../servicios/base'
 
 /**
  * API en proceso para pruebas: PGlite en memoria, migrada y con semilla una sola vez por archivo;
@@ -40,7 +41,13 @@ export interface ApiDePrueba {
 }
 
 export async function apiDePrueba(
-  op: { reloj?: () => string; codigo?: string; config?: Partial<ConfigApi> } = {},
+  op: {
+    reloj?: () => string
+    codigo?: string
+    config?: Partial<ConfigApi>
+    /** Otras dependencias (p. ej. la hora real de los enlaces). */
+    deps?: Partial<Omit<Dependencias, 'config' | 'conexion'>>
+  } = {},
 ): Promise<ApiDePrueba> {
   const cliente = (await (await baseMigrada()).clone()) as PGlite
   const conexion = deCliente(cliente)
@@ -64,6 +71,7 @@ export async function apiDePrueba(
       registro: (l) => registro.push(l),
       ...(op.reloj ? { reloj: op.reloj } : {}),
       ...(op.codigo ? { generarCodigo: () => op.codigo! } : {}),
+      ...op.deps,
     },
   )
 
@@ -86,7 +94,7 @@ export async function apiDePrueba(
     return {
       fetch: f,
       cookies,
-      repo: new HttpRepository({ baseUrl: URL_API, fetch: f, intervaloMs: 0 }),
+      repo: new HttpRepository({ baseUrl: URL_API, fetch: f, intervaloMs: 0, eventos: false }),
     }
   }
 

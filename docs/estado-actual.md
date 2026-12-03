@@ -7,6 +7,30 @@ Fase 1 cerrada: los e2e están en verde en Chromium 1440 y Pixel 7 390, incluido
 
 ---
 
+## Fase 3B — Contrato completo en `http` (2 dic, rama `feat/backend-3b`)
+
+En `http` la web funciona igual que en `mock`: ya no queda ningún método `NO_IMPLEMENTADO`. Todo pasa por las reglas de `@fixer/domain`, en una transacción con su evento de bitácora.
+
+- **Chat:** tablas `chats` y `mensajes`; abre, cierra y reasigna con `sincronizarChat`, oculta teléfonos, correos y enlaces, límite por minuto y borrado de mensajes vencidos (`chat_mensajes_borrados`).
+- **«Voy en camino»:** `posiciones_en_camino`, una fila por servicio, sin historial; se borra al llegar o al terminar. La bitácora no guarda coordenadas.
+- **Por teléfono:** `crearClientePorEquipo`, `crearSolicitudPorEquipo` y `completarCuentaCliente`, con idempotencia.
+- **Postulaciones:** tabla `postulaciones` con CV como archivo; aprobar crea a la persona del personal en la misma transacción.
+- **Archivos:** interfaz `Almacen` con disco (desarrollo, `apps/api/.archivos`), memoria (pruebas) y S3 compatible (`@aws-sdk/client-s3` 3.1170.0). Al subir: tipo real por los primeros bytes, tamaño y sin metadatos (EXIF, XMP, ubicación). La base guarda solo la referencia (`archivos`). Descarga solo con enlace que vence (HMAC en disco; firmado en S3) y permiso por actor: foto (cliente dueño, persona asignada, equipo), comprobante (cliente dueño, equipo), CV y DPI (equipo). Un archivo sirve para una sola acción. Retención: `pnpm --filter @fixer/api tarea:retencion` (archivos vencidos, sueltos de más de 24 h, chat, sesiones, códigos, avisos de más de 30 días y límites).
+- **Eventos en vivo:** `GET /v1/eventos` (SSE, cookie de sesión). Solo avisa «algo cambió» a quien le toca; `HttpRepository` vuelve a leer, reconecta con espera creciente y, sin conexión, consulta cada 15 s. **Límite:** en serverless cada instancia solo avisa lo suyo; ahí manda la consulta periódica.
+- **Avisos:** interfaz `Notificador`; hoy `bandeja` (tabla `avisos`, teléfono oculto, el código nunca se guarda). El equipo la ve en Bitácora. `FIXER_AVISOS=whatsapp` queda reservado y falla al arrancar hasta que exista el adaptador.
+- **Endurecer:** límite por IP con hash (acceso 60/h, público 30/h), salud con `select 1` (503 si falla), entrada para Vercel (`apps/api/vercel.json`, `api/index.js`, `src/vercel.ts`) y para Node (`start`), migración versionada `0002_fase_3b`.
+- **Modo de pruebas** (`FIXER_MODO_PRUEBAS=1`, solo en desarrollo): hora por cabecera `X-Fixer-Reloj`, `/v1/pruebas/reiniciar`, `/estado` y `/coordenadas-casa`. Lo usa la suite e2e en `http`.
+- **Web (módulos propios):** `features/archivos` (subir comprobante y CV; «Ver archivo» con enlace que vence) y `features/avisos` (bandeja en Bitácora). Las fotos del servicio las sube `HttpRepository` antes de mandar la acción.
+
+**Decisiones abiertas (para ti o Edgar):**
+
+1. Proveedor de almacenamiento: R2, B2, Supabase Storage o S3. El código sirve para cualquiera con API S3.
+2. WhatsApp Cloud API: cuenta de Meta, plantillas aprobadas y número. Falta solo el adaptador del `Notificador`.
+3. Dónde vive la API: Vercel (SSE limitado, sin disco) o un servicio Node siempre encendido (Render, Railway, VPS), donde SSE llega a todos.
+4. Retención: días por defecto del dominio; se cambian con `FIXER_RETENCION_*`. Falta programar el cron.
+
+---
+
 ## Fase 3A — Backend real (30 nov, rama `feat/backend`)
 
 API propia en `apps/api` (Hono + Drizzle + Zod) sobre Postgres; en local y en pruebas, PGlite. La web elige `mock` (por defecto) o `http` con `NEXT_PUBLIC_FIXER_DATOS`. Cómo correrlo: README, «Backend local».
@@ -15,7 +39,7 @@ API propia en `apps/api` (Hono + Drizzle + Zod) sobre Postgres; en local y en pr
 
 **En el servidor (mismas reglas de `@fixer/domain`):** acceso completo (pedir y verificar código, alta de cliente, cerrar sesión, sesión actual), clientes y casas (`vistaHogar` por actor y momento; el equipo deja `vio_direccion`), catálogo de servicios, personal y equipo (cambios solo de admin, con bitácora), crear y consultar solicitudes (cliente, personal asignado y equipo), acciones con `aplicar()` + evento en una sola transacción, códigos de llegada solo al cliente dueño, verificación de la casa y bitácora. Vencimiento de la ventana de 24 h al leer (como el mock). El actor sale de la cookie; el que llega en los argumentos se ignora. Nuevas reglas del dominio: `participaEnSolicitud` (dueño, asignada o equipo) y `vistaSeguimientoPorEnlace` (el enlace `/s/[token]` no lleva ubicaciones ni fotos).
 
-**`NO_IMPLEMENTADO` en `HttpRepository` (fase 3B):**
+**`NO_IMPLEMENTADO` en `HttpRepository` (fase 3B, ya hecho; ver arriba):**
 
 | Métodos | Plan 3B |
 | --- | --- |

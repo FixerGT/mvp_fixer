@@ -1,18 +1,54 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Cookie, Locator, Page } from '@playwright/test'
 import { USUARIOS_DEMO } from '@fixer/data'
 
 const CLAVES_NAVEGADOR = ['fixer-demo-v3', 'fixer-panel-sidebar', 'fx-intro']
+
+/**
+ * `mock` (por defecto): los datos viven en el navegador. `http` (playwright.http.config.ts): la web
+ * habla con la API, que corre en modo de pruebas (base en memoria, hora por cabecera y rutas
+ * /v1/pruebas/* para volver a la semilla y leer el estado guardado).
+ */
+export const MODO_E2E: 'mock' | 'http' = process.env.FIXER_E2E_MODO === 'http' ? 'http' : 'mock'
+export const API_E2E = process.env.FIXER_E2E_API_URL ?? 'http://127.0.0.1:3612'
+const COOKIE_SESION = 'fixer_sesion'
+
+/** Lo que guardó Fixer, sin filtros: en el mock, `localStorage`; con la API, /v1/pruebas/estado. */
+export interface EstadoGuardado {
+  solicitudes?: Array<{
+    id: string
+    codigo: string
+    verificacion: { qrToken?: string; llegada?: { ubicacion?: { distanciaM: number | null } } }
+  }>
+  posicionesEnCamino?: Record<string, unknown>
+  bitacora?: Array<{ accion: string; entidadId: string; despues: unknown }>
+}
+
+export async function estadoGuardado(page: Page): Promise<EstadoGuardado> {
+  if (MODO_E2E === 'http') {
+    const r = await page.request.get(`${API_E2E}/v1/pruebas/estado`)
+    if (!r.ok()) throw new Error(`Sin estado de la API: ${r.status()}`)
+    return ((await r.json()) as { valor: EstadoGuardado }).valor
+  }
+  return page.evaluate(
+    () => JSON.parse(localStorage.getItem('fixer-demo-v3') ?? '{}') as EstadoGuardado,
+  )
+}
 
 /*
  * Sesiones guardadas por página. Cada teléfono puede pedir 3 códigos por hora (según el reloj
  * del mock, que en las pruebas está fijo), así que los flujos largos entran una sola vez por
  * cuenta y después solo cambian la sesión guardada.
  */
-const sesiones = new WeakMap<Page, Map<string, string>>()
+const sesiones = new WeakMap<Page, Map<string, { local: string; cookie: Cookie | null }>>()
 
 /** Vacía datos de cuenta y mock; conserva preferencias del panel. */
 export async function limpiarAlmacen(page: Page) {
   sesiones.delete(page)
+  if (MODO_E2E === 'http') {
+    const r = await page.request.post(`${API_E2E}/v1/pruebas/reiniciar`, { data: {} })
+    if (!r.ok()) throw new Error(`No se pudo reiniciar la API: ${r.status()}`)
+    await page.context().clearCookies()
+  }
   await page.goto('/')
   await page.evaluate((keep) => {
     delete (globalThis as { __FIXER_RELOJ?: () => string }).__FIXER_RELOJ
@@ -102,19 +138,33 @@ function sesionesDe(page: Page) {
 }
 
 async function recordarSesion(page: Page, telefono: string) {
-  const crudo = await page.evaluate(() => localStorage.getItem('fixer-sesion'))
+  // Con la API, entrar tarda un viaje de red: se espera a que la sesión quede guardada.
+  // Si la página navega mientras tanto, se vuelve a intentar.
+  let crudo: string | null = null
+  const limite = Date.now() + 30_000
+  while (!crudo && Date.now() < limite) {
+    crudo = await page.evaluate(() => localStorage.getItem('fixer-sesion')).catch(() => null)
+    if (!crudo) await page.waitForTimeout(200)
+  }
   if (!crudo) throw new Error(`Sin sesión después de entrar con ${telefono}`)
-  sesionesDe(page).set(telefono, crudo)
+  // Con la API, la sesión de verdad es la cookie httpOnly: se guarda también para retomarla.
+  const cookie =
+    MODO_E2E === 'http'
+      ? ((await page.context().cookies()).find((c) => c.name === COOKIE_SESION) ?? null)
+      : null
+  if (MODO_E2E === 'http' && !cookie) throw new Error(`Sin cookie después de entrar con ${telefono}`)
+  sesionesDe(page).set(telefono, { local: crudo, cookie })
 }
 
 /** Si ya hay sesión guardada de ese teléfono, la vuelve a poner y abre `destino`. */
 async function retomarSesion(page: Page, telefono: string, destino: string) {
-  const crudo = sesionesDe(page).get(telefono)
-  if (!crudo) return false
+  const guardada = sesionesDe(page).get(telefono)
+  if (!guardada) return false
+  if (guardada.cookie) await page.context().addCookies([guardada.cookie])
   await page.evaluate((s) => {
     localStorage.setItem('fixer-sesion', s)
     window.dispatchEvent(new Event('fixer-sesion-cambio'))
-  }, crudo)
+  }, guardada.local)
   await page.goto(destino)
   return true
 }
@@ -149,7 +199,8 @@ export async function entrarEquipo(page: Page, telefono = TELEFONO_EQUIPO) {
 export async function entrarProveedor(page: Page, telefono: string) {
   if (await retomarSesion(page, telefono, '/proveedor')) return
   await entrarConCodigo(page, '/proveedor/entrar', telefono)
-  await page.waitForURL('**/proveedor**')
+  // '**/proveedor**' también acepta /proveedor/entrar: se espera a salir de la entrada.
+  await page.waitForURL((u) => u.pathname.startsWith('/proveedor') && !u.pathname.startsWith('/proveedor/entrar'))
   await recordarSesion(page, telefono)
 }
 
@@ -168,6 +219,7 @@ export async function entrarCliente(
 
 /** Quita la sesión del navegador sin cerrarla en el mock: se puede retomar después. */
 export async function cerrarSesion(page: Page) {
+  if (MODO_E2E === 'http') await page.context().clearCookies({ name: COOKIE_SESION })
   await page.evaluate(() => {
     localStorage.removeItem('fixer-sesion')
     window.dispatchEvent(new Event('fixer-sesion-cambio'))

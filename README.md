@@ -116,6 +116,8 @@ pnpm dev:api                                # API en http://127.0.0.1:3510 (migr
 pnpm --filter @fixer/api db:migrar          # solo migraciones
 pnpm --filter @fixer/api db:semilla         # migraciones + semilla (catálogo, equipo y personal de prueba)
 pnpm --filter @fixer/api db:generar         # nueva migración después de cambiar src/db/esquema.ts
+pnpm --filter @fixer/api tarea:retencion    # borra fotos, DPI, chat y avisos vencidos (cron diario)
+pnpm --filter @fixer/api build && pnpm --filter @fixer/api start   # servicio Node (dist/servidor.js)
 ```
 
 **Web contra la API** (en `apps/web/.env.local`; el mismo host en las dos URLs, porque la cookie de sesión es `SameSite=Lax`):
@@ -128,19 +130,29 @@ NEXT_PUBLIC_FIXER_MOCK=1          # para ver el código en pantalla (si la API l
 
 y en `apps/api/.env`: `FIXER_CODIGO_EN_PANTALLA=1` con `FIXER_TELEFONOS_PRUEBA=5555*`. Después, `pnpm dev:http` levanta web y API. En desarrollo la API también imprime el código en su consola (solo los 2 últimos dígitos del teléfono).
 
-- **Variables:** todas en `apps/api/.env.example` (entorno, puerto, `DATABASE_URL`, `FIXER_PEPPER`, orígenes, código en pantalla, migrar y sembrar al arrancar).
+- **Variables:** todas en `apps/api/.env.example` (entorno, puerto, `DATABASE_URL`, `FIXER_PEPPER`, orígenes, código en pantalla, migrar y sembrar al arrancar, archivos, retención, avisos, límite por IP, eventos en vivo y modo de pruebas).
+- **Contrato completo:** en `http` funcionan los mismos métodos que en el mock: chat (oculta teléfonos y enlaces, abre y cierra según el estado y borra mensajes vencidos), «Voy en camino» (solo la última posición; se borra al llegar), el panel que pide por teléfono, postulaciones (aprobar crea a la persona del personal) y la bandeja de avisos.
+- **Archivos:** fotos, comprobantes, CV y DPI se suben a `/v1/archivos`. El servidor revisa el tipo real y el tamaño y quita los metadatos (EXIF y ubicación). Se guardan en disco (`apps/api/.archivos`, no se sube) o en un almacén compatible con S3 (R2, B2, S3, MinIO) con `FIXER_S3_*`. La base solo guarda la referencia; se abren con enlaces que vencen y solo si a esa persona le toca verlos.
+- **Eventos en vivo:** `GET /v1/eventos` (SSE con la cookie de sesión) avisa que algo cambió; la web vuelve a leer. Si se corta, reconecta y mientras tanto consulta cada 15 s. En funciones serverless cada instancia solo avisa de lo que pasa en ella: ahí manda la consulta periódica (pon `FIXER_SSE_DURACION_MAX_SEG` por debajo del tiempo máximo de la función).
+- **Avisos:** cada aviso (código de acceso, cotización lista, persona asignada, en camino…) queda en una bandeja que el equipo ve en Bitácora, con el teléfono oculto. El adaptador de WhatsApp Cloud API tiene su lugar (`servicios/avisos.ts`) pero todavía no está.
 - **Seguridad del acceso:** el código se guarda como HMAC con `FIXER_PEPPER`; la sesión es un token aleatorio en una cookie httpOnly (Secure y `__Host-` fuera de desarrollo) y en la base solo su hash. Los límites (6 dígitos, 10 min, 5 intentos, 3 códigos por hora, 30 días) son los de `@fixer/domain` y se aplican en el servidor. La bitácora no se puede editar ni borrar: lo impide un trigger en la base.
 - **Pruebas:** `pnpm --filter @fixer/api test` corre las pruebas de la API y las de contrato (el mismo escenario contra `MockRepository` y contra `HttpRepository`), con PGlite en memoria.
-- **Salida a la nube, sin reescribir:** crea la base en Neon o Supabase (como Postgres plano) o en un VPS, pon `DATABASE_URL`, `FIXER_ENTORNO=piloto|produccion`, `FIXER_PEPPER` y `FIXER_ORIGENES`, corre `db:migrar` y despliega: `pnpm --filter @fixer/api build && node apps/api/dist/servidor.js` en un VPS (detrás de un proxy con HTTPS). Para funciones de Vercel se monta la misma app de Hono (`crearApp`) con su adaptador: falta ese archivo de entrada y probarlo, no las rutas. Lo que falta del servidor y el plan: `docs/estado-actual.md`.
+- **Límites y salud:** límite por IP (con hash, nunca en claro) en el acceso y en las postulaciones; detrás de un proxy activa `FIXER_CONFIAR_PROXY=1`. `GET /v1/salud` revisa la base y responde 503 si no contesta.
+- **Salida a la nube, sin reescribir:** crea la base en Neon o Supabase (como Postgres plano) o en un VPS, pon `DATABASE_URL`, `FIXER_ENTORNO=piloto|produccion`, `FIXER_PEPPER`, `FIXER_ORIGENES` y el almacén S3, corre `db:migrar` y despliega:
+  - **Node (VPS o contenedor):** `pnpm --filter @fixer/api build && pnpm --filter @fixer/api start`, detrás de un proxy con HTTPS.
+  - **Vercel:** proyecto con raíz `apps/api` (`vercel.json` y `api/index.js` ya están). No migra al arrancar: corre `db:migrar` en el despliegue. La retención va en un cron externo o en un Cron Job de Vercel.
+
+  Lo que falta y las decisiones abiertas: `docs/estado-actual.md`.
 
 ## Checks
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
-pnpm --filter @fixer/web test:e2e   # Playwright: Chromium 1440 px y Pixel 7 390 px
+pnpm --filter @fixer/web test:e2e        # Playwright con el mock: Chromium 1440 px y Pixel 7 390 px
+pnpm --filter @fixer/web test:e2e:http   # la misma suite contra la API (web 3611, API 3612)
 ```
 
-Las pruebas de navegador levantan su propio Next en `127.0.0.1:3455` con el modo de prueba encendido. La primera vez instala el navegador con `pnpm --filter @fixer/web exec playwright install chromium-headless-shell`. Si `typecheck` falla por `.next/dev/types`, borra `apps/web/.next`.
+Las pruebas de navegador levantan su propio Next en `127.0.0.1:3455` con el modo de prueba encendido (cámbialo con `FIXER_E2E_PUERTO`). En `http` también levantan la API en modo de pruebas (`FIXER_MODO_PRUEBAS=1`, solo en desarrollo): base y archivos en memoria, la hora que fija cada prueba y `/v1/pruebas/*` para volver a la semilla. No corras las dos suites a la vez en la misma carpeta: Next no deja dos `next dev` sobre el mismo `.next`. La primera vez instala el navegador con `pnpm --filter @fixer/web exec playwright install chromium-headless-shell`. Si `typecheck` falla por `.next/dev/types`, borra `apps/web/.next`.
 
 ## Estructura
 

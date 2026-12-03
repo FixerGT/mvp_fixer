@@ -1,5 +1,4 @@
 import { hogarDePrueba } from '@fixer/data/contrato'
-import { METODOS_NO_IMPLEMENTADOS } from '@fixer/data'
 import type { Actor, TipoCuenta } from '@fixer/domain'
 import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -248,23 +247,5 @@ describe('nada sensible donde no corresponde', () => {
     expect(cuerpo.error.codigo).toBe('ERROR_SERVIDOR')
     expect(JSON.stringify(cuerpo)).not.toMatch(/pglite|postgres|stack|at /i)
     api = await apiDePrueba() // para que afterEach cierre algo abierto
-  })
-})
-
-describe('HttpRepository: lo que falta responde NO_IMPLEMENTADO', () => {
-  it('cada método pendiente lo dice claro', async () => {
-    const repo = api.navegador().repo as unknown as Record<
-      string,
-      (...a: unknown[]) => Promise<unknown>
-    >
-    for (const m of METODOS_NO_IMPLEMENTADOS) {
-      const r = await repo[m]!('x', 'y', FALSO_ADMIN).then(
-        (v) => v,
-        (e: { error?: { codigo: string } }) => ({ ok: false, error: e.error }),
-      )
-      expect((r as { ok: boolean; error: { codigo: string } }).error.codigo, m).toBe(
-        'NO_IMPLEMENTADO',
-      )
-    }
   })
 })

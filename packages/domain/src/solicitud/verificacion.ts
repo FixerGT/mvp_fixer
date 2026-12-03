@@ -13,7 +13,10 @@ export interface FotoServicio {
   momento: 'fachada' | 'antes' | 'despues'
   tomadaEn: string
   tipoMime: 'image/jpeg' | 'image/webp'
+  /** Lo que se muestra: data URL en el mock; enlace que vence con la API (vacío si ya se borró). */
   miniatura: string
+  /** Referencia a la foto en el almacén de archivos (con la API). */
+  archivoId?: string | null
 }
 
 /**

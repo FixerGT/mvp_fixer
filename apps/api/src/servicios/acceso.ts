@@ -1,5 +1,6 @@
 import type { AccesoVerificado, CodigoEnviado, CuentaAcceso } from '@fixer/data'
 import {
+  avisoCodigoAcceso,
   comprobarCodigo,
   crearCuentaSchema,
   crearPermisoAlta,
@@ -133,6 +134,11 @@ export async function solicitarCodigo(
       expiraEn: emitido.expiraEn,
       intentos: 0,
       usado: false,
+    })
+    // El código «sale» por WhatsApp: en la bandeja de salida queda el aviso, con el código oculto.
+    await deps.notificador.enviar(tx, [avisoCodigoAcceso(telefono)], {
+      ahora,
+      generarId: deps.generarId,
     })
     // Limpieza: lo de hace más de un día ya no sirve ni para el límite por hora.
     const ayer = new Date(new Date(ahora).getTime() - 24 * HORA_MS).toISOString()

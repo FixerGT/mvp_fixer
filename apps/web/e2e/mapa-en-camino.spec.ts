@@ -13,6 +13,7 @@ import {
   TELEFONO_ROSA,
   cerrarSesion,
   crearCliente,
+  estadoGuardado,
   entrarCliente,
   entrarProveedor,
   fijarReloj,
@@ -88,18 +89,12 @@ test('el cliente fija su casa con un pin; Rosa va en camino, el cliente ve en cu
   await expect(page.getByText(/Mínimo 3/i)).toBeVisible({ timeout: 20_000 })
 
   // Sin historial: la última ubicación se borró al llegar y la bitácora no tiene coordenadas.
-  const guardado = await page.evaluate((solicitudId) => {
-    const e = JSON.parse(localStorage.getItem('fixer-demo-v3') ?? '{}') as {
-      posicionesEnCamino?: Record<string, unknown>
-      bitacora?: Array<{ accion: string; entidadId: string; despues: unknown }>
-      solicitudes?: Array<{ id: string; verificacion: { llegada?: { ubicacion?: { distanciaM: number | null } } } }>
-    }
-    return {
-      posiciones: Object.keys(e.posicionesEnCamino ?? {}),
-      salio: (e.bitacora ?? []).filter((b) => b.entidadId === solicitudId && b.accion === 'salio_hacia_casa'),
-      distancia: e.solicitudes?.find((s) => s.id === solicitudId)?.verificacion.llegada?.ubicacion?.distanciaM,
-    }
-  }, id)
+  const e = await estadoGuardado(page)
+  const guardado = {
+    posiciones: Object.keys(e.posicionesEnCamino ?? {}),
+    salio: (e.bitacora ?? []).filter((b) => b.entidadId === id && b.accion === 'salio_hacia_casa'),
+    distancia: e.solicitudes?.find((s) => s.id === id)?.verificacion.llegada?.ubicacion?.distanciaM,
+  }
   expect(guardado.posiciones).toEqual([])
   expect(guardado.salio).toHaveLength(1)
   expect(JSON.stringify(guardado.salio)).not.toMatch(/lat|lng/)

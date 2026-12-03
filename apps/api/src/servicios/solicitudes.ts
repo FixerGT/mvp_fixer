@@ -2,6 +2,7 @@ import type { FiltroSolicitudes, RangoFechas } from '@fixer/data'
 import {
   accionSchema,
   aplicar,
+  avisosDeAccion,
   codigosLlegadaPara,
   crearSolicitud as crearSolicitudDominio,
   hogarVerificado,
@@ -17,8 +18,10 @@ import {
   type Solicitud,
 } from '@fixer/domain'
 import { and, asc, desc, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm'
+import { z } from 'zod'
 import { tokenAleatorio } from '../acceso/secretos'
 import type { Ejecutor } from '../db/conexion'
+import { cambioDeSolicitud } from '../eventos/difusor'
 import {
   clientes,
   hogares,
@@ -28,6 +31,9 @@ import {
   servicios,
   solicitudes,
 } from '../db/esquema'
+import { archivoSuelto, marcarVinculados } from './archivos'
+import { chatAlDia, chatsAlDia } from './chat'
+import { borrarSiTermino } from './en-camino'
 import {
   datosInvalidos,
   esEquipo,
@@ -50,7 +56,7 @@ import { proveedorDeFila } from './mapeo'
 
 const SISTEMA: Actor = { tipo: 'sistema', id: 'sistema', nombre: 'Sistema' }
 
-function filaDeSolicitud(s: Solicitud): typeof solicitudes.$inferInsert {
+export function filaDeSolicitud(s: Solicitud): typeof solicitudes.$inferInsert {
   return {
     id: s.id,
     codigo: s.codigo,
@@ -67,12 +73,12 @@ function filaDeSolicitud(s: Solicitud): typeof solicitudes.$inferInsert {
   }
 }
 
-async function guardarSolicitud(db: Ejecutor, s: Solicitud) {
+export async function guardarSolicitud(db: Ejecutor, s: Solicitud) {
   const { id: _, ...cambios } = filaDeSolicitud(s)
   await db.update(solicitudes).set(cambios).where(eq(solicitudes.id, s.id))
 }
 
-async function catalogo(db: Ejecutor) {
+export async function catalogo(db: Ejecutor) {
   const filas = await db
     .select({ datos: servicios.datos })
     .from(servicios)
@@ -95,6 +101,7 @@ export async function alDia(deps: Dependencias): Promise<void> {
     candidatas.map((c) => c.datos),
     ahora,
   ).map((s) => s.id)
+  const cambiaron: Solicitud[] = []
   for (const id of ids) {
     await db.transaction(async (tx) => {
       const [f] = await tx
@@ -118,8 +125,13 @@ export async function alDia(deps: Dependencias): Promise<void> {
       if (!r.ok) return
       await guardarSolicitud(tx, r.valor.solicitud)
       await registrarEvento(tx, deps.generarId(), r.valor.evento)
+      await chatAlDia(tx, deps, r.valor.solicitud)
+      cambiaron.push(r.valor.solicitud)
     })
   }
+  // Chats que se cierran por plazo y mensajes que pasaron la retención.
+  cambiaron.push(...(await chatsAlDia(deps)))
+  for (const s of cambiaron) deps.difusor.publicar(cambioDeSolicitud(s))
 }
 
 export async function crearSolicitud(
@@ -180,7 +192,7 @@ export async function crearSolicitud(
 }
 
 /** Siguiente número del código visible (FX-0001), con la secuencia de la base. */
-async function siguienteNumero(db: Ejecutor): Promise<number> {
+export async function siguienteNumero(db: Ejecutor): Promise<number> {
   // PGlite y node-postgres devuelven `{ rows }`; el tipo genérico de Drizzle no lo sabe.
   const r = (await db.execute(
     sql`select nextval('solicitud_codigo_seq')::int as n`,
@@ -188,7 +200,7 @@ async function siguienteNumero(db: Ejecutor): Promise<number> {
   return Number(r.rows[0]?.n)
 }
 
-async function leerSolicitud(db: Ejecutor, id: string): Promise<Solicitud | null> {
+export async function leerSolicitud(db: Ejecutor, id: string): Promise<Solicitud | null> {
   const [f] = await db
     .select({ datos: solicitudes.datos })
     .from(solicitudes)
@@ -300,7 +312,64 @@ export async function obtenerServicioParaProveedor(
   return s && s.proveedorId === proveedorId ? s : null
 }
 
-/** Ejecuta una acción de la máquina de estados con `aplicar()` y guarda solicitud + evento juntos. */
+type AccionValidada = z.output<typeof accionSchema>
+
+/**
+ * Las fotos y el comprobante llegan como referencia a un archivo ya subido. Se revisa que sea
+ * del propósito, del servicio y de quien lo subió, y se toman el tipo y el tamaño reales. La
+ * miniatura nunca se guarda: al leer, se pone un enlace que vence.
+ */
+async function conArchivos(
+  tx: Ejecutor,
+  accion: AccionValidada,
+  s: Solicitud,
+  actor: Actor,
+): Promise<Resultado<{ accion: AccionValidada; archivoIds: string[] }>> {
+  if (accion.tipo === 'registrar_llegada' || accion.tipo === 'subir_foto') {
+    const { foto } = accion
+    if (!foto.archivoId) {
+      const mensaje = 'No pudimos guardar la foto. Tómala otra vez.'
+      return falla('DATOS_INVALIDOS', mensaje, { foto: mensaje })
+    }
+    const f = await archivoSuelto(tx, foto.archivoId, {
+      proposito: 'foto_servicio',
+      solicitudId: s.id,
+      actor,
+    })
+    if (!f.ok) return f
+    const tipoMime = f.valor.tipoMime === 'image/webp' ? 'image/webp' : 'image/jpeg'
+    return ok({
+      accion: { ...accion, foto: { ...foto, tipoMime, miniatura: '' } },
+      archivoIds: [foto.archivoId],
+    })
+  }
+  if (accion.tipo === 'subir_comprobante' && accion.archivo.archivoId) {
+    const { archivo } = accion
+    const f = await archivoSuelto(tx, archivo.archivoId!, {
+      proposito: 'comprobante',
+      solicitudId: s.id,
+      actor,
+    })
+    if (!f.ok) return f
+    return ok({
+      accion: {
+        ...accion,
+        archivo: {
+          ...archivo,
+          tipoMime: f.valor.tipoMime as typeof archivo.tipoMime,
+          tamanoBytes: f.valor.tamanoBytes,
+        },
+      },
+      archivoIds: [archivo.archivoId!],
+    })
+  }
+  return ok({ accion, archivoIds: [] })
+}
+
+/**
+ * Ejecuta una acción de la máquina de estados con `aplicar()` y guarda, en una sola transacción,
+ * la solicitud, su evento, los archivos que usa, el chat al día, el «en camino» y los avisos.
+ */
 export async function ejecutar(
   deps: Dependencias,
   actor: Actor,
@@ -313,7 +382,7 @@ export async function ejecutar(
   if (p.data.tipo === 'vencer_ventana') return SIN_PERMISO
   const ahora = deps.reloj()
 
-  return deps.conexion.db.transaction(async (tx) => {
+  const r = await deps.conexion.db.transaction(async (tx) => {
     const [f] = await tx
       .select({ datos: solicitudes.datos })
       .from(solicitudes)
@@ -325,13 +394,17 @@ export async function ejecutar(
     if (!participaEnSolicitud(s, actor))
       return falla('NO_ENCONTRADA', 'No encontramos la solicitud.')
 
+    const conArch = await conArchivos(tx, p.data, s, actor)
+    if (!conArch.ok) return conArch
+    const { accion, archivoIds } = conArch.valor
+
     const hogar = await hogarCompleto(tx, s.hogarId)
     const delDia = await tx
       .select({ datos: solicitudes.datos })
       .from(solicitudes)
       .where(eq(solicitudes.fecha, s.fecha))
     const listaProveedores = (await tx.select().from(proveedores)).map(proveedorDeFila)
-    const r = aplicar(s, p.data, {
+    const r = aplicar(s, accion, {
       actor,
       ahora,
       config: deps.fixo,
@@ -347,13 +420,30 @@ export async function ejecutar(
       if (persistir) {
         await guardarSolicitud(tx, persistir.solicitud)
         await registrarEvento(tx, deps.generarId(), persistir.evento)
+        return { ok: false as const, error, cambio: { antes: s, despues: persistir.solicitud } }
       }
       return { ok: false as const, error }
     }
-    await guardarSolicitud(tx, r.valor.solicitud)
+    const nueva = r.valor.solicitud
+    await guardarSolicitud(tx, nueva)
     await registrarEvento(tx, deps.generarId(), r.valor.evento)
-    return ok(sinSecretos(r.valor.solicitud))
+    await marcarVinculados(tx, archivoIds, ahora)
+    await chatAlDia(tx, deps, nueva)
+    await borrarSiTermino(tx, nueva)
+    const personal = nueva.proveedorId
+      ? (listaProveedores.find((x) => x.id === nueva.proveedorId)?.nombre ?? null)
+      : null
+    await deps.notificador.enviar(tx, avisosDeAccion(accion.tipo, s, nueva, personal), {
+      ahora,
+      generarId: deps.generarId,
+    })
+    return { ok: true as const, valor: sinSecretos(nueva), cambio: { antes: s, despues: nueva } }
   })
+
+  if ('cambio' in r && r.cambio) {
+    deps.difusor.publicar(cambioDeSolicitud(r.cambio.despues, 'solicitud', r.cambio.antes))
+  }
+  return r.ok ? ok(r.valor) : { ok: false, error: r.error }
 }
 
 /** Código de 4 dígitos y QR: solo al cliente dueño, el día del servicio (regla del dominio). */

@@ -47,6 +47,8 @@ import type {
   PreferenciaHogarInput,
   Recurrencia,
   TrabajoVisible,
+  AvisoEnBandeja,
+  PropositoArchivo,
 } from '@fixer/domain'
 
 export type ErrorRepo =
@@ -57,8 +59,10 @@ export type ErrorRepo =
   | { codigo: 'NO_ENCONTRADA'; mensaje: string }
   /** Solo `HttpRepository`: no hay sesión o venció. Hay que volver a entrar con el código. */
   | { codigo: 'SIN_SESION'; mensaje: string }
-  /** Solo `HttpRepository`: el servidor todavía no tiene este método (ver docs/estado-actual.md). */
+  /** Solo `HttpRepository`: el servidor no tiene esa ruta (p. ej. una API más vieja que la web). */
   | { codigo: 'NO_IMPLEMENTADO'; mensaje: string }
+  /** Solo `HttpRepository`: demasiadas peticiones desde la misma conexión. Hay que esperar. */
+  | { codigo: 'DEMASIADAS_PETICIONES'; mensaje: string }
   /** Solo `HttpRepository`: falló la red o el servidor. Se puede reintentar. */
   | { codigo: 'ERROR_SERVIDOR'; mensaje: string }
 
@@ -134,6 +138,25 @@ export interface RespuestaOfrecimientoInput {
 export interface CandidataVisible {
   perfil: PerfilPersonal
   favorita: boolean
+}
+
+/** Archivo para subir: foto del servicio, comprobante de pago o documento de una postulación. */
+export interface SubirArchivoInput {
+  proposito: PropositoArchivo
+  /** El contenido (en el navegador, el `File` elegido). */
+  archivo: Blob
+  /** Nombre original, solo para mostrarlo. */
+  nombre: string
+  /** Servicio al que pertenece (fotos y comprobantes). */
+  solicitudId?: string | null
+}
+
+/** Referencia al archivo guardado. La pantalla la manda en la acción (`archivoId`). */
+export interface ArchivoSubido {
+  archivoId: string
+  nombre: string
+  tipoMime: string
+  tamanoBytes: number
 }
 
 export interface MensajeEnviado {
@@ -339,5 +362,25 @@ export interface FixerRepository {
    */
   calificacionProveedor(proveedorId: string): Promise<CalificacionProveedor>
 
+  // ---------- archivos ----------
+  // Las reglas (tipo, tamaño, quién ve y cuándo se borra) viven en `archivos/reglas.ts`.
+  // El mock revisa tipo y tamaño y guarda solo los metadatos (las fotos, como miniatura en la
+  // solicitud). `HttpRepository` sube el contenido a la API; en la base queda solo la referencia y
+  // las fotos se leen con enlaces que vencen.
+
+  /** Sube un archivo y devuelve su referencia. Fotos y comprobantes llevan `solicitudId`. */
+  subirArchivo(input: SubirArchivoInput): Promise<ResultadoRepo<ArchivoSubido>>
+  /** Enlace que vence para abrir el archivo, si a este actor le toca verlo. null si no. */
+  enlaceArchivo(archivoId: string): Promise<string | null>
+
+  // ---------- avisos (WhatsApp simulado: bandeja de salida) ----------
+
+  /** Avisos que Fixer mandaría (los más nuevos primero). Solo nuestro equipo. */
+  listarBandejaAvisos(): Promise<AvisoEnBandeja[]>
+
+  /**
+   * Avisa cuando cambian los datos. En el mock, al guardar (y desde otra pestaña); con la API,
+   * por eventos del servidor (SSE) y, si se cortan, con consultas periódicas.
+   */
   suscribir(cb: () => void): () => void
 }

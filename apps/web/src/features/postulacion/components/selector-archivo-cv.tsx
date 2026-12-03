@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useRef } from 'react'
+import { useSubirArchivo } from '@/features/archivos/hooks/use-subir-archivo'
 import { Boton } from '@/shared/ui/boton'
 import { MensajeError } from '@/features/solicitud/components/controles'
 import { formatoTamano } from '@/features/seguimiento/model/seguimiento'
@@ -23,6 +24,7 @@ export function SelectorArchivoCv({
   alError: (mensaje: string | null) => void
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const { subir, subiendo } = useSubirArchivo()
   const idAyuda = useId()
   const descritoPor = error ? `${idAyuda} ${id}-error` : idAyuda
 
@@ -36,7 +38,7 @@ export function SelectorArchivoCv({
     if (inputRef.current) inputRef.current.value = ''
   }
 
-  function alArchivo(file: File | null) {
+  async function alArchivo(file: File | null) {
     if (!file) return
     const tipos = new Set([
       'image/jpeg',
@@ -59,10 +61,20 @@ export function SelectorArchivoCv({
       return
     }
     alError(null)
+    // Se sube al elegirlo; la postulación lleva solo la referencia. Si lo cambias, el anterior
+    // se borra solo al día siguiente porque no quedó en ninguna postulación.
+    const subido = await subir({ proposito: 'cv', archivo: file, nombre: file.name })
+    if (!subido.ok) {
+      alError(subido.mensaje)
+      alCambiar(null)
+      if (inputRef.current) inputRef.current.value = ''
+      return
+    }
     alCambiar({
       nombreArchivo: file.name,
       tipoMime: file.type as NonNullable<NuevaPostulacionInput['cv']>['tipoMime'],
       tamanoBytes: file.size,
+      archivoId: subido.archivo.archivoId,
     })
   }
 
@@ -76,11 +88,18 @@ export function SelectorArchivoCv({
         tabIndex={-1}
         className="sr-only"
         aria-describedby={descritoPor}
-        onChange={(e) => alArchivo(e.target.files?.[0] ?? null)}
+        onChange={(e) => void alArchivo(e.target.files?.[0] ?? null)}
       />
       {!valor ? (
-        <Boton type="button" variante="secundario" onClick={elegir} className="w-full sm:w-auto">
-          Elegir archivo
+        <Boton
+          type="button"
+          variante="secundario"
+          onClick={elegir}
+          disabled={subiendo}
+          aria-busy={subiendo}
+          className="w-full sm:w-auto"
+        >
+          {subiendo ? 'Subiendo…' : 'Elegir archivo'}
         </Boton>
       ) : (
         <div className="flex flex-col gap-2 rounded-control border border-line bg-soft/50 p-3 sm:flex-row sm:items-center sm:justify-between">

@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { crearCliente, entrarConCodigo, TELEFONO_EQUIPO } from '../e2e/utils'
+import { crearCliente, entrarConCodigo, limpiarAlmacen, TELEFONO_EQUIPO } from '../e2e/utils'
 
 // Modo http: los datos viven en la API (PGlite en memoria), no en el navegador.
+
+test.beforeEach(async ({ page }) => {
+  await limpiarAlmacen(page)
+})
 
 test('cliente nuevo entra con código, crea su cuenta y ve Mi hogar', async ({ page, context }) => {
   await crearCliente(page, { nombre: 'Ana Morales', telefono: '55551234' })

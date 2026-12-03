@@ -17,15 +17,19 @@ import { useEffect, useRef, useState } from 'react'
  */
 export const MODO_DATOS: 'mock' | 'http' = process.env.NEXT_PUBLIC_FIXER_DATOS === 'http' ? 'http' : 'mock'
 
-/** Cada cuánto se vuelve a consultar en modo `http` (ms). Más adelante, eventos del servidor. */
+/** Respaldo en modo `http` si no llegan eventos del servidor (SSE): cada cuánto se consulta (ms). */
 const INTERVALO_HTTP_MS = Number(process.env.NEXT_PUBLIC_FIXER_INTERVALO_MS ?? 15_000)
 
 let instancia: MockRepository | null = null
 let instanciaHttp: HttpRepository | null = null
 
-function relojE2E(): string {
+function relojFijado(): string | null {
   const f = (globalThis as { __FIXER_RELOJ?: () => string }).__FIXER_RELOJ
-  return typeof f === 'function' ? f() : new Date().toISOString()
+  return typeof f === 'function' ? f() : null
+}
+
+function relojE2E(): string {
+  return relojFijado() ?? new Date().toISOString()
 }
 
 export function repositorio(): FixerRepository & { reiniciar(): void } {
@@ -33,6 +37,8 @@ export function repositorio(): FixerRepository & { reiniciar(): void } {
     instanciaHttp ??= new HttpRepository({
       baseUrl: process.env.NEXT_PUBLIC_FIXER_API_URL ?? 'http://127.0.0.1:3510',
       intervaloMs: Number.isFinite(INTERVALO_HTTP_MS) ? INTERVALO_HTTP_MS : 15_000,
+      // Solo las pruebas e2e fijan la hora; la API la acepta únicamente en modo de pruebas.
+      reloj: relojFijado,
     })
     return instanciaHttp
   }

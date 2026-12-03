@@ -1,4 +1,5 @@
-// Empaqueta la API para Node (VPS o cualquier servicio Node): `dist/servidor.js` y `dist/db.js`.
+// Empaqueta la API: `dist/servidor.js` (servicio Node: VPS o contenedor), `dist/vercel.js`
+// (funciones de Vercel), `dist/db.js` (migraciones y semilla) y `dist/tareas.js` (retención).
 // Los paquetes del monorepo (@fixer/*) van dentro porque son TypeScript; el resto de dependencias
 // se instalan como siempre (pnpm) y no se empaquetan. Las migraciones se leen de `apps/api/drizzle`.
 import { readFileSync } from 'node:fs'
@@ -8,7 +9,12 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
 const externas = Object.keys(pkg.dependencies).filter((d) => !d.startsWith('@fixer/'))
 
 await build({
-  entryPoints: { servidor: 'src/servidor.ts', db: 'src/db/cli.ts' },
+  entryPoints: {
+    servidor: 'src/servidor.ts',
+    vercel: 'src/vercel.ts',
+    db: 'src/db/cli.ts',
+    tareas: 'src/tareas/cli.ts',
+  },
   outdir: 'dist',
   bundle: true,
   platform: 'node',
@@ -18,4 +24,4 @@ await build({
   external: externas,
   logLevel: 'warning',
 })
-console.info('[api] dist/servidor.js y dist/db.js listos')
+console.info('[api] dist/servidor.js, dist/vercel.js, dist/db.js y dist/tareas.js listos')

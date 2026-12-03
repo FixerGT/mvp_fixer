@@ -22,7 +22,13 @@ const fotoSchema = z.object({
   momento: z.enum(['fachada', 'antes', 'despues']),
   tomadaEn: z.string().min(1),
   tipoMime: z.enum(['image/jpeg', 'image/webp']),
+  /**
+   * Lo que se muestra. En el mock, la miniatura en data URL; con la API va vacía al guardar
+   * (la foto vive en el almacén de archivos) y al leer trae un enlace que vence.
+   */
   miniatura: z.string().max(100_000),
+  /** Referencia a la foto guardada en el almacén de archivos (solo con la API). */
+  archivoId: z.string().min(1).max(64).nullish(),
 })
 
 /** Lo que manda el cliente al pedir un servicio. */
@@ -70,6 +76,8 @@ export const archivoComprobanteSchema = z.object({
     .int()
     .positive()
     .max(MAX_COMPROBANTE_BYTES, 'El archivo pesa más de 5 MB'),
+  /** Referencia al archivo subido (`subirArchivo`). En el mock no se guarda el contenido. */
+  archivoId: z.string().min(1).max(64).nullish(),
 })
 
 const motivo = texto(300).min(3, 'Escribe el motivo')

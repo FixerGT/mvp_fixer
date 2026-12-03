@@ -27,6 +27,7 @@ import { formatoTamano } from '@/features/seguimiento/model/seguimiento'
 import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
 import { EtapaChip } from './etapa-chip'
 import { ETIQUETA_ACCION, destinosDesde } from '../model/acciones'
+import { EnlaceArchivo } from '@/features/archivos/components/enlace-archivo'
 
 export function DetallePostulacion({
   postulacion,
@@ -145,6 +146,11 @@ export function DetallePostulacion({
             <p className="text-[13.5px]">
               {p.cv.nombreArchivo} · {p.cv.tipoMime} · {formatoTamano(p.cv.tamanoBytes)}
             </p>
+            {p.cv.archivoId && (
+              <p className="mt-1 text-[13.5px]">
+                <EnlaceArchivo archivoId={p.cv.archivoId} etiqueta="Ver CV" />
+              </p>
+            )}
           </Seccion>
         )}
 

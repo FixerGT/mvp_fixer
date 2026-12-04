@@ -98,7 +98,11 @@ export async function listarBandejaAvisos(deps: Dependencias, actor: Actor): Pro
     .from(avisos)
     .orderBy(desc(avisos.secuencia))
     .limit(MAX_AVISOS_PANEL)
-  return filas.map((f) => ({
+  return filas.map(avisoDeFila)
+}
+
+export function avisoDeFila(f: typeof avisos.$inferSelect): AvisoEnBandeja {
+  return {
     id: f.id,
     creadoEn: f.creadoEn,
     tipo: f.tipo,
@@ -108,5 +112,5 @@ export async function listarBandejaAvisos(deps: Dependencias, actor: Actor): Pro
     solicitudId: f.solicitudId,
     texto: f.texto,
     enlace: f.enlace,
-  }))
+  }
 }

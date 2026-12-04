@@ -8,7 +8,6 @@ import {
   type Solicitud,
   type TipoCuenta,
 } from '@fixer/domain'
-import { METODOS_NO_IMPLEMENTADOS } from '../http/http-repository'
 import { PROVEEDORES_DEMO } from '../mock/semilla'
 import type { FixerRepository, ResultadoRepo } from '../repositorio'
 
@@ -147,20 +146,33 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
     }
   }
 
-  const pedido = (hogarId: string, idempotencyKey = '0b9d2a52-3c1e-4f0a-8d7b-6e5f4a3b2c1d') => ({
+  const pedido = (
+    hogarId: string,
+    idempotencyKey = '0b9d2a52-3c1e-4f0a-8d7b-6e5f4a3b2c1d',
+    fecha = DIA_SERVICIO,
+  ) => ({
     idempotencyKey,
     hogarId,
     items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
-    fecha: DIA_SERVICIO,
+    fecha,
     turno: 'manana' as const,
     metodoPago: 'transferencia' as const,
     aceptaPrivacidad: true as const,
   })
 
+  /** Espera un resultado correcto y devuelve su valor; si falla, la prueba falla con el código. */
+  async function bueno<T>(r: Promise<ResultadoRepo<T>>): Promise<T> {
+    const x = await r
+    if (!x.ok) throw new Error(`${x.error.codigo}: ${x.error.mensaje}`)
+    return x.valor
+  }
+
   /** Cliente con solicitud asignada a Rosa: cotizada, aceptada, pagada y con la casa verificada. */
-  async function solicitudAsignada() {
-    const cli = await nuevoCliente()
-    const creada = await cli.r.crearSolicitud(pedido(cli.hogar.id), cli.actor)
+  async function solicitudAsignada(
+    op: { telefono?: string; nombre?: string; fecha?: string; clave?: string } = {},
+  ) {
+    const cli = await nuevoCliente(op.telefono, op.nombre)
+    const creada = await cli.r.crearSolicitud(pedido(cli.hogar.id, op.clave, op.fecha), cli.actor)
     if (!creada.ok) throw new Error(creada.error.codigo)
     const id = creada.valor.id
     const lucia = await entrar('equipo', LUCIA.telefono, 'agente')
@@ -828,24 +840,12 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       expect(pago.ok && pago.valor.comprobantes[0]?.archivoId).toBe(subido.valor.archivoId)
     })
 
-    // Día a día del personal. HttpRepository todavía no lo tiene (`METODOS_NO_IMPLEMENTADOS`,
-    // llega en la tanda 3): ahí cada método responde NO_IMPLEMENTADO sin romper la pantalla.
     it('día a día del personal: disponibilidad, agenda, ganancias y calificaciones, solo para ella', async () => {
       const { id } = await solicitudAsignada()
       const rosa = await entrar('proveedor', ROSA.telefono)
       const disponibilidad = await rosa.r.obtenerDisponibilidad(ROSA.id, rosa.actor)
       const semana = { '1': ['manana' as const], '2': ['manana' as const, 'tarde' as const] }
       const input = { semana, municipios: ['mixco' as const], diasLibres: ['2026-12-24'], enPausa: false }
-      if (!disponibilidad.ok && disponibilidad.error.codigo === 'NO_IMPLEMENTADO') {
-        const respuestas = [
-          await rosa.r.guardarDisponibilidad(input, rosa.actor),
-          await rosa.r.agendaPersonal(ROSA.id, rosa.actor),
-          await rosa.r.gananciasPersonal(ROSA.id, rosa.actor),
-          await rosa.r.calificacionesPersonal(ROSA.id, rosa.actor),
-        ]
-        expect(respuestas.map((r) => (r.ok ? 'ok' : r.error.codigo))).toEqual(Array(4).fill('NO_IMPLEMENTADO'))
-        return
-      }
       // Sin guardar: la de por defecto, con los municipios de su ficha.
       expect(disponibilidad.ok && disponibilidad.valor.municipios).toEqual(['mixco', 'guatemala'])
       const guardada = await rosa.r.guardarDisponibilidad(input, rosa.actor)
@@ -895,8 +895,6 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
     })
 
     // ---------- operación del equipo ----------
-    // Lo que el servidor aún no tiene responde NO_IMPLEMENTADO y debe estar en
-    // METODOS_NO_IMPLEMENTADOS; en cuanto lo tenga, corre la misma comprobación que el mock.
 
     it('operación del equipo: sugerida, asignar, reenviar aviso, calendario, ficha y reportes', async () => {
       const cli = await nuevoCliente()
@@ -920,69 +918,46 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       await lucia.r.verificarHogar(cli.hogar.id, { metodo: 'llamada', nota: '' }, lucia.actor)
 
       // Asignación sugerida: atiende Mixco y trabaja el lunes en la mañana; Rosa (4.8) antes que Julia (nueva).
-      let sugerida = ROSA.id
-      await siLoTiene('sugerenciasAsignacion', lucia.r.sugerenciasAsignacion(id, lucia.actor), (lista) => {
-        expect(lista[0]?.proveedorId).toBe(ROSA.id)
-        expect(lista[0]?.apta).toBe(true)
-        expect(lista[0]?.motivos.map((m) => m.texto)).toContain('Trabaja en Mixco')
-        expect(lista.find((x) => x.proveedorId === 'p-marta')?.apta).toBe(false)
-        expect(JSON.stringify(lista)).not.toContain(ROSA.telefono)
-        sugerida = lista[0]!.proveedorId
-      })
-      const asignada = await lucia.r.ejecutar(id, { tipo: 'asignar', proveedorId: sugerida }, lucia.actor)
+      const lista = await bueno(lucia.r.sugerenciasAsignacion(id, lucia.actor))
+      expect(lista[0]?.proveedorId).toBe(ROSA.id)
+      expect(lista[0]?.apta).toBe(true)
+      expect(lista[0]?.motivos.map((m) => m.texto)).toContain('Trabaja en Mixco')
+      expect(lista.find((x) => x.proveedorId === 'p-marta')?.apta).toBe(false)
+      expect(JSON.stringify(lista)).not.toContain(ROSA.telefono)
+      expect((await cli.r.sugerenciasAsignacion(id, cli.actor)).ok).toBe(false)
+      const asignada = await lucia.r.ejecutar(id, { tipo: 'asignar', proveedorId: lista[0]!.proveedorId }, lucia.actor)
       expect(asignada.ok && asignada.valor.proveedorId).toBe(ROSA.id)
 
-      await siLoTiene('reenviarAviso', lucia.r.reenviarAviso(id, lucia.actor), (aviso) => {
-        expect(aviso.tipo).toBe('persona_asignada')
-        expect(aviso.destino.telefono).toBe('••••••34')
-      })
+      const aviso = await bueno(lucia.r.reenviarAviso(id, lucia.actor))
+      expect(aviso.tipo).toBe('persona_asignada')
+      expect(aviso.destino.telefono).toBe('••••••34')
       const sinPermiso = await cli.r.reenviarAviso(id, cli.actor)
       expect(sinPermiso.ok).toBe(false)
 
-      await siLoTiene(
-        'calendarioDespacho',
-        lucia.r.calendarioDespacho({ desde: DIA_SERVICIO, hasta: DIA_SERVICIO }, lucia.actor),
-        (cal) => {
-          const fila = cal.filas.find((f) => f.proveedor.id === ROSA.id)
-          const celda = fila?.celdas.find((c) => c.turno === 'manana')
-          expect(celda?.servicios.map((s) => s.id)).toEqual([id])
-          expect(cal.porAsignar).toHaveLength(0)
-        },
-      )
-      await siLoTiene('fichaCliente', lucia.r.fichaCliente(cli.actor.id, lucia.actor), (ficha) => {
-        expect(ficha.cliente.nombre).toBe('Ana Morales')
-        expect(ficha.servicios.map((s) => s.id)).toEqual([id])
-        expect(ficha.casas).toHaveLength(1)
-        expect(JSON.stringify(ficha)).not.toContain('Las Charcas')
-      })
-      await siLoTiene(
-        'reporteOperacion',
+      const cal = await bueno(lucia.r.calendarioDespacho({ desde: DIA_SERVICIO, hasta: DIA_SERVICIO }, lucia.actor))
+      const fila = cal.filas.find((f) => f.proveedor.id === ROSA.id)
+      const celda = fila?.celdas.find((c) => c.turno === 'manana')
+      expect(celda?.servicios.map((s) => s.id)).toEqual([id])
+      expect(cal.porAsignar).toHaveLength(0)
+      expect((await cli.r.calendarioDespacho({ desde: DIA_SERVICIO, hasta: DIA_SERVICIO }, cli.actor)).ok).toBe(false)
+      const largo = await lucia.r.calendarioDespacho({ desde: '2026-11-01', hasta: '2026-12-31' }, lucia.actor)
+      expect(!largo.ok && largo.error.codigo).toBe('DATOS_INVALIDOS')
+
+      const ficha = await bueno(lucia.r.fichaCliente(cli.actor.id, lucia.actor))
+      expect(ficha.cliente.nombre).toBe('Ana Morales')
+      expect(ficha.servicios.map((s) => s.id)).toEqual([id])
+      expect(ficha.casas).toHaveLength(1)
+      expect(JSON.stringify(ficha)).not.toContain('Las Charcas')
+      expect((await cli.r.fichaCliente(cli.actor.id, cli.actor)).ok).toBe(false)
+
+      const rep = await bueno(
         lucia.r.reporteOperacion({ desde: '2026-11-28', hasta: DIA_SERVICIO, agrupacion: 'dia' }, lucia.actor),
-        (rep) => {
-          expect(rep.totales.servicios).toBe(1)
-          expect(rep.totales.ingresosCentavos).toBe(35000)
-          expect(rep.totales.asignadas).toBe(1)
-          expect(rep.periodos).toHaveLength(3)
-        },
       )
+      expect(rep.totales.servicios).toBe(1)
+      expect(rep.totales.ingresosCentavos).toBe(35000)
+      expect(rep.totales.asignadas).toBe(1)
+      expect(rep.periodos).toHaveLength(3)
+      expect((await cli.r.reporteOperacion({ desde: '2026-11-28', hasta: DIA_SERVICIO, agrupacion: 'dia' }, cli.actor)).ok).toBe(false)
     })
   })
-
-  /**
-   * Corre `comprobar` si el repositorio ya tiene el método. Si responde NO_IMPLEMENTADO (el
-   * servidor aún no lo tiene), el método debe estar en `METODOS_NO_IMPLEMENTADOS`.
-   */
-  async function siLoTiene<T>(
-    metodo: (typeof METODOS_NO_IMPLEMENTADOS)[number],
-    resultado: Promise<ResultadoRepo<T>>,
-    comprobar: (valor: T) => void,
-  ) {
-    const r = await resultado
-    if (!r.ok && r.error.codigo === 'NO_IMPLEMENTADO') {
-      expect([...METODOS_NO_IMPLEMENTADOS]).toContain(metodo)
-      return
-    }
-    if (!r.ok) throw new Error(`${metodo}: ${r.error.codigo}`)
-    comprobar(r.valor)
-  }
 }

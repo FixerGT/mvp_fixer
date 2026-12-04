@@ -1,11 +1,16 @@
 import type {
   Actor,
   AltaPorEquipo,
+  Disponibilidad,
+  Favorita,
   Hogar,
   Mensaje,
   MunicipioId,
   Postulacion,
+  PreferenciaHogar,
   PropositoArchivo,
+  Recurrencia,
+  ReputacionBase,
   ServicioCatalogo,
   Solicitud,
   TipoAvisoWhatsApp,
@@ -21,6 +26,7 @@ import {
   jsonb,
   pgSequence,
   pgTable,
+  primaryKey,
   text,
 } from 'drizzle-orm/pg-core'
 
@@ -328,6 +334,81 @@ export const avisos = pgTable(
   (t) => [index('avisos_creado_idx').on(t.creadoEn)],
 )
 
+// ---------- personal: calificaciones previas y disponibilidad ----------
+
+/** Calificaciones previas del personal (semilla). Las nuevas se suman encima (`reputacionDe`). */
+export const reputaciones = pgTable('reputaciones', {
+  proveedorId: text('proveedor_id').primaryKey(),
+  datos: jsonb('datos').$type<ReputacionBase>().notNull(),
+})
+
+/** Días, turnos, municipios, días libres y pausa. Sin fila = la de por defecto del dominio. */
+export const disponibilidades = pgTable('disponibilidades', {
+  proveedorId: text('proveedor_id').primaryKey(),
+  datos: jsonb('datos').$type<Disponibilidad>().notNull(),
+})
+
+// ---------- pedir en 1 toque ----------
+
+/** «Limpieza de siempre» de cada casa (una fila por casa). */
+export const preferenciasHogar = pgTable(
+  'preferencias_hogar',
+  {
+    hogarId: text('hogar_id')
+      .primaryKey()
+      .references(() => hogares.id),
+    clienteId: text('cliente_id')
+      .notNull()
+      .references(() => clientes.id),
+    datos: jsonb('datos').$type<PreferenciaHogar>().notNull(),
+  },
+  (t) => [index('preferencias_hogar_cliente_idx').on(t.clienteId)],
+)
+
+export const favoritas = pgTable(
+  'favoritas',
+  {
+    clienteId: text('cliente_id')
+      .notNull()
+      .references(() => clientes.id),
+    proveedorId: text('proveedor_id').notNull(),
+    datos: jsonb('datos').$type<Favorita>().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.clienteId, t.proveedorId] })],
+)
+
+/** Limpiezas fijas. Cada visita genera su solicitud unos días antes (al leer). */
+export const recurrencias = pgTable(
+  'recurrencias',
+  {
+    id: text('id').primaryKey(),
+    clienteId: text('cliente_id')
+      .notNull()
+      .references(() => clientes.id),
+    hogarId: text('hogar_id')
+      .notNull()
+      .references(() => hogares.id),
+    estado: text('estado').notNull(),
+    proximaFecha: text('proxima_fecha').notNull(),
+    datos: jsonb('datos').$type<Recurrencia>().notNull(),
+  },
+  (t) => [index('recurrencias_cliente_idx').on(t.clienteId)],
+)
+
+// ---------- avisos del cliente: solo qué leyó cada quien (los avisos salen de la bitácora) ----------
+
+export const avisosLeidos = pgTable(
+  'avisos_leidos',
+  {
+    /** `cliente:<id>` o `proveedor:<id>`. */
+    cuenta: text('cuenta').notNull(),
+    /** Id del evento de la bitácora que originó el aviso. */
+    avisoId: text('aviso_id').notNull(),
+    leidoEn: text('leido_en').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.cuenta, t.avisoId] })],
+)
+
 // ---------- límites por IP (la IP va como hash) ----------
 
 export const limites = pgTable(
@@ -360,5 +441,11 @@ export const esquema = {
   posicionesEnCamino,
   archivos,
   avisos,
+  reputaciones,
+  disponibilidades,
+  preferenciasHogar,
+  favoritas,
+  recurrencias,
+  avisosLeidos,
   limites,
 }

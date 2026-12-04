@@ -191,7 +191,7 @@ export function recurrenciasAlDia(
   e: EstadoDemo,
   ahora: string,
   config: FixoConfig,
-  deps: { id: () => string; token: () => string },
+  deps: { id: () => string; token: () => string; codigo?: () => string },
 ): PasoRapido<null> | null {
   const hoy = hoyEnGuatemala(new Date(ahora))
   let estado = e
@@ -209,7 +209,7 @@ export function recurrenciasAlDia(
       const actor: Actor = { tipo: 'sistema', id: 'sistema', nombre: 'Limpieza fija' }
       const { solicitud, evento: ev } = crearSolicitud(
         { ...solicitudDeVisita(r, fecha), idempotencyKey: `${r.id}-${fecha}`, aceptaPrivacidad: true },
-        { id: deps.id(), codigo: `FX-${String(contador).padStart(4, '0')}`, token: deps.token() },
+        { id: deps.id(), codigo: deps.codigo?.() ?? `FX-${String(contador).padStart(4, '0')}`, token: deps.token() },
         { actor, ahora, clienteId: r.clienteId, hogarSnapshot: snapshotDeHogar(hogar), config, recurrenciaId: r.id },
       )
       solicitudes = [...solicitudes, solicitud]

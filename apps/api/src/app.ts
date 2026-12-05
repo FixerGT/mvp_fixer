@@ -17,10 +17,15 @@ import * as archivos from './servicios/archivos'
 import * as avisos from './servicios/avisos'
 import { falla, SIN_SESION, type Dependencias, type Resultado } from './servicios/base'
 import * as catalogo from './servicios/catalogo'
+import * as autoservicio from './servicios/autoservicio'
 import * as chat from './servicios/chat'
 import * as enCamino from './servicios/en-camino'
 import * as hogares from './servicios/hogares'
 import { dentroDelLimite, type TipoLimite } from './servicios/limites'
+import * as modos from './servicios/modos'
+import * as operacion from './servicios/operacion'
+import * as pedidoRapido from './servicios/pedido-rapido'
+import * as personal from './servicios/personal'
 import * as porEquipo from './servicios/por-equipo'
 import * as postulaciones from './servicios/postulaciones'
 import * as pruebas from './servicios/pruebas'
@@ -657,6 +662,189 @@ export function crearApp(deps: Dependencias) {
       : responder(c, falla('NO_ENCONTRADA', 'No encontramos el archivo.'))
   })
 
+  // ---------- «Fixer elige» y «Con ofertas» ----------
+
+  app.get('/v1/trabajos-cerca', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return valor(c, await modos.trabajosCerca(deps, actor))
+  })
+  app.get('/v1/ofrecimientos', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return valor(c, await modos.ofrecimientos(deps, actor))
+  })
+  app.post('/v1/solicitudes/:id/ofertas', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await modos.ofertar(deps, actor, c.req.param('id'), await cuerpo(c)))
+  })
+  app.post('/v1/solicitudes/:id/ofertas/:ofertaId/retirar', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(
+      c,
+      await modos.retirarOferta(deps, actor, c.req.param('id'), c.req.param('ofertaId')),
+    )
+  })
+  app.get('/v1/solicitudes/:id/ofertas', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await modos.ofertas(deps, actor, c.req.param('id')))
+  })
+  app.post('/v1/solicitudes/:id/ofrecimiento', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(
+      c,
+      await modos.responderOfrecimiento(deps, actor, c.req.param('id'), await cuerpo(c)),
+    )
+  })
+  app.get('/v1/solicitudes/:id/candidatas', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await modos.candidatas(deps, actor, c.req.param('id')))
+  })
+  app.get('/v1/personal/perfiles', async (c) => {
+    if (!actorDe(c)) return sinSesion(c)
+    const ids = (c.req.query('ids') ?? '').split(',').filter(Boolean)
+    return valor(c, await modos.perfiles(deps, ids))
+  })
+
+  // ---------- pedir en 1 toque ----------
+
+  app.get('/v1/clientes/:id/preferencias-hogar', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return valor(c, await pedidoRapido.preferencias(deps, actor, c.req.param('id')))
+  })
+  app.put('/v1/hogares/:id/preferencia', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(
+      c,
+      await pedidoRapido.guardarPreferencia(deps, actor, c.req.param('id'), await cuerpo(c)),
+    )
+  })
+  app.get('/v1/clientes/:id/favoritas', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return valor(c, await pedidoRapido.favoritas(deps, actor, c.req.param('id')))
+  })
+  app.post('/v1/favoritas/:proveedorId', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await pedidoRapido.marcarFavorita(deps, actor, c.req.param('proveedorId')))
+  })
+  app.post('/v1/favoritas/:proveedorId/quitar', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await pedidoRapido.quitarFavorita(deps, actor, c.req.param('proveedorId')))
+  })
+  app.post('/v1/recurrencias', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await pedidoRapido.crearRecurrencia(deps, actor, await cuerpo(c)))
+  })
+  app.get('/v1/clientes/:id/recurrencias', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return valor(c, await pedidoRapido.recurrencias(deps, actor, c.req.param('id')))
+  })
+  app.post('/v1/recurrencias/:id/cambio', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(
+      c,
+      await pedidoRapido.cambiarRecurrencia(deps, actor, c.req.param('id'), await cuerpo(c)),
+    )
+  })
+
+  // ---------- autoservicio: avisos propios y calificación del personal ----------
+
+  app.get('/v1/mis-avisos', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return valor(c, await autoservicio.listarAvisos(deps, actor))
+  })
+  app.post('/v1/mis-avisos/leidos', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    const entrada = (await cuerpo(c)) as { ids?: unknown } | undefined
+    const ids = entrada?.ids
+    if (ids !== 'todos' && !(Array.isArray(ids) && ids.every((i) => typeof i === 'string')))
+      return responder(c, falla('DATOS_INVALIDOS', 'Revisa los avisos.'))
+    await autoservicio.marcarAvisosLeidos(deps, actor, ids as string[] | 'todos')
+    return valor(c, null)
+  })
+  app.get('/v1/proveedores/:id/calificacion', async (c) => {
+    if (!actorDe(c)) return sinSesion(c)
+    return valor(c, await autoservicio.calificacionProveedor(deps, c.req.param('id')))
+  })
+
+  // ---------- día a día del personal ----------
+
+  app.get('/v1/proveedores/:id/disponibilidad', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await personal.obtenerDisponibilidad(deps, actor, c.req.param('id')))
+  })
+  app.put('/v1/proveedores/:id/disponibilidad', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(
+      c,
+      await personal.guardarDisponibilidad(deps, actor, c.req.param('id'), await cuerpo(c)),
+    )
+  })
+  app.get('/v1/proveedores/:id/ganancias', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await personal.ganancias(deps, actor, c.req.param('id')))
+  })
+  app.get('/v1/proveedores/:id/calificaciones', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await personal.calificaciones(deps, actor, c.req.param('id')))
+  })
+  app.get('/v1/proveedores/:id/agenda', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await personal.agenda(deps, actor, c.req.param('id')))
+  })
+
+  // ---------- operación del equipo ----------
+
+  app.get('/v1/solicitudes/:id/sugerencias', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await operacion.sugerencias(deps, actor, c.req.param('id')))
+  })
+  app.get('/v1/despacho/calendario', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    const q = rangoSchema.safeParse(c.req.query())
+    if (!q.success) return responder(c, falla('DATOS_INVALIDOS', 'Revisa las fechas.'))
+    return responder(c, await operacion.calendario(deps, actor, q.data))
+  })
+  app.get('/v1/clientes/:id/ficha', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await operacion.ficha(deps, actor, c.req.param('id')))
+  })
+  app.get('/v1/reportes/operacion', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    const q = reporteSchema.safeParse(c.req.query())
+    if (!q.success) return responder(c, falla('DATOS_INVALIDOS', 'Revisa las fechas del reporte.'))
+    return responder(c, await operacion.reporte(deps, actor, q.data))
+  })
+  app.post('/v1/solicitudes/:id/reenviar-aviso', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await operacion.reenviarAviso(deps, actor, c.req.param('id')))
+  })
+
   // ---------- solo pruebas de navegador (FIXER_MODO_PRUEBAS, solo en desarrollo) ----------
 
   if (config.modoPruebas) {
@@ -686,6 +874,8 @@ const rangoSchema = z.object({
   desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   hasta: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 })
+
+const reporteSchema = rangoSchema.extend({ agrupacion: z.enum(['dia', 'semana', 'mes']) })
 
 const idDistinto = falla('DATOS_INVALIDOS', 'El id no coincide con la ruta.')
 

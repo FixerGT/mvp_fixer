@@ -6,6 +6,7 @@ import {
   codigosLlegadaPara,
   crearSolicitud as crearSolicitudDominio,
   hogarVerificado,
+  normalizarPedido,
   nuevaSolicitudConCatalogo,
   participaEnSolicitud,
   pendientesDeVencer,
@@ -28,11 +29,19 @@ import {
   hogaresPrivado,
   idempotencia,
   proveedores,
-  servicios,
   solicitudes,
 } from '../db/esquema'
 import { archivoSuelto, marcarVinculados } from './archivos'
 import { chatAlDia, chatsAlDia } from './chat'
+import {
+  cargarEstado,
+  catalogo,
+  disponibilidadesDe,
+  filaDeSolicitud,
+  guardarSolicitud,
+  modosAlDia,
+  siguienteNumero,
+} from './estado'
 import { borrarSiTermino } from './en-camino'
 import {
   datosInvalidos,
@@ -45,7 +54,6 @@ import {
   type Resultado,
 } from './base'
 import { hogarCompleto, patron } from './hogares'
-import { proveedorDeFila } from './mapeo'
 
 /**
  * Solicitudes. Toda transición pasa por `aplicar()` del dominio (que decide si es válida y arma el
@@ -56,35 +64,7 @@ import { proveedorDeFila } from './mapeo'
 
 const SISTEMA: Actor = { tipo: 'sistema', id: 'sistema', nombre: 'Sistema' }
 
-export function filaDeSolicitud(s: Solicitud): typeof solicitudes.$inferInsert {
-  return {
-    id: s.id,
-    codigo: s.codigo,
-    token: s.token,
-    estado: s.estado,
-    clienteId: s.clienteId,
-    hogarId: s.hogarId,
-    proveedorId: s.proveedorId,
-    fecha: s.fecha,
-    turno: s.turno,
-    creadaEn: s.creadaEn,
-    actualizadaEn: s.actualizadaEn,
-    datos: s,
-  }
-}
-
-export async function guardarSolicitud(db: Ejecutor, s: Solicitud) {
-  const { id: _, ...cambios } = filaDeSolicitud(s)
-  await db.update(solicitudes).set(cambios).where(eq(solicitudes.id, s.id))
-}
-
-export async function catalogo(db: Ejecutor) {
-  const filas = await db
-    .select({ datos: servicios.datos })
-    .from(servicios)
-    .orderBy(asc(servicios.orden))
-  return filas.map((f) => f.datos)
-}
+export { catalogo, filaDeSolicitud, guardarSolicitud, siguienteNumero }
 
 /**
  * Vencimiento perezoso de la ventana de 24 h: al leer, las solicitudes «Por confirmar» cuya
@@ -129,6 +109,8 @@ export async function alDia(deps: Dependencias): Promise<void> {
       cambiaron.push(r.valor.solicitud)
     })
   }
+  // «Fixer elige», «Con ofertas» y limpiezas fijas.
+  await modosAlDia(deps)
   // Chats que se cierran por plazo y mensajes que pasaron la retención.
   cambiaron.push(...(await chatsAlDia(deps)))
   for (const s of cambiaron) deps.difusor.publicar(cambioDeSolicitud(s))
@@ -163,6 +145,17 @@ export async function crearSolicitud(
       if (s) return ok(sinSecretos(s.datos))
     }
 
+    // Modo, favorita y precio sugerido, según lo que Edgar habilitó (igual que el mock).
+    const pedido = normalizarPedido(p.data, deps.fixo)
+    if (!pedido.ok) return falla('DATOS_INVALIDOS', pedido.mensaje)
+    const [favorita] = pedido.valor.personaPreferidaId
+      ? await tx
+          .select({ id: proveedores.id })
+          .from(proveedores)
+          .where(and(eq(proveedores.id, pedido.valor.personaPreferidaId), eq(proveedores.activo, true)))
+      : []
+    const datos = { ...p.data, ...pedido.valor, personaPreferidaId: favorita?.id ?? null }
+
     const n = await siguienteNumero(tx)
     const hogarSnapshot = {
       tipo: hogar.tipo,
@@ -174,13 +167,13 @@ export async function crearSolicitud(
       zona: hogar.ubicacion.zona,
     }
     const { solicitud, evento } = crearSolicitudDominio(
-      p.data,
+      datos,
       {
         id: deps.generarId(),
         codigo: `FX-${String(n).padStart(4, '0')}`,
         token: tokenAleatorio(18),
       },
-      { actor, ahora, clienteId: actor.id, hogarSnapshot },
+      { actor, ahora, clienteId: actor.id, hogarSnapshot, config: deps.fixo },
     )
     await tx.insert(solicitudes).values(filaDeSolicitud(solicitud))
     await tx
@@ -189,15 +182,6 @@ export async function crearSolicitud(
     await registrarEvento(tx, deps.generarId(), evento)
     return ok(sinSecretos(solicitud))
   })
-}
-
-/** Siguiente número del código visible (FX-0001), con la secuencia de la base. */
-export async function siguienteNumero(db: Ejecutor): Promise<number> {
-  // PGlite y node-postgres devuelven `{ rows }`; el tipo genérico de Drizzle no lo sabe.
-  const r = (await db.execute(
-    sql`select nextval('solicitud_codigo_seq')::int as n`,
-  )) as unknown as { rows: { n: number }[] }
-  return Number(r.rows[0]?.n)
 }
 
 export async function leerSolicitud(db: Ejecutor, id: string): Promise<Solicitud | null> {
@@ -399,20 +383,21 @@ export async function ejecutar(
     const { accion, archivoIds } = conArch.valor
 
     const hogar = await hogarCompleto(tx, s.hogarId)
-    const delDia = await tx
-      .select({ datos: solicitudes.datos })
-      .from(solicitudes)
-      .where(eq(solicitudes.fecha, s.fecha))
-    const listaProveedores = (await tx.select().from(proveedores)).map(proveedorDeFila)
+    // Todo el estado que las reglas consultan: choques en la fecha vieja y en la nueva
+    // (`reprogramar`), reputación y disponibilidad (a quién se ofrece), servicios y casas.
+    const estado = await cargarEstado(tx)
+    const listaProveedores = estado.proveedores
     const r = aplicar(s, accion, {
       actor,
       ahora,
       config: deps.fixo,
-      solicitudes: delDia.map((x) => x.datos),
+      solicitudes: estado.solicitudes,
       proveedores: listaProveedores,
-      servicios: await catalogo(tx),
+      servicios: estado.servicios,
       hogarCoordenadas: hogar?.privado.coordenadas ?? null,
       hogarVerificado: hogarVerificado(hogar),
+      reputaciones: estado.reputaciones,
+      disponibilidades: disponibilidadesDe(estado, ahora),
     })
     if (!r.ok) {
       // Algunos rechazos se guardan igual (p. ej. un código incorrecto suma un intento).

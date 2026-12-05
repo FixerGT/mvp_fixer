@@ -123,12 +123,6 @@ export class ErrorHttp extends Error {
 
 type Metodo = 'GET' | 'POST' | 'PUT'
 
-/** Lo nuevo de la fase 5 que el servidor aún no tiene (`METODOS_NO_IMPLEMENTADOS`). */
-const NO_IMPLEMENTADO = (que: string): ErrorRepo => ({
-  codigo: 'NO_IMPLEMENTADO',
-  mensaje: `Todavía no está listo en el servidor: ${que}. Llega en la siguiente entrega.`,
-})
-
 const SIN_RED: ErrorRepo = {
   codigo: 'ERROR_SERVIDOR',
   mensaje: 'No pudimos conectar con Fixer. Revisa tu conexión e intenta de nuevo.',
@@ -535,165 +529,135 @@ export class HttpRepository implements FixerRepository {
     return this.leer<AvisoEnBandeja[]>('/v1/avisos', [])
   }
 
-  // ---------- «Fixer elige» y «Con ofertas»: la API llega en una tanda posterior ----------
+  // ---------- «Fixer elige» y «Con ofertas» ----------
 
-  async listarTrabajosCerca(_actor: Actor): Promise<TrabajoVisible[]> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('trabajos cerca'))
+  listarTrabajosCerca(_actor: Actor): Promise<TrabajoVisible[]> {
+    return this.leer<TrabajoVisible[]>('/v1/trabajos-cerca', [])
   }
-  async listarOfrecimientos(_actor: Actor): Promise<TrabajoVisible[]> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('servicios ofrecidos'))
+  listarOfrecimientos(_actor: Actor): Promise<TrabajoVisible[]> {
+    return this.leer<TrabajoVisible[]>('/v1/ofrecimientos', [])
   }
-  async ofertar(
-    _solicitudId: string,
-    _input: NuevaOfertaInput,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<TrabajoVisible>> {
-    return { ok: false, error: NO_IMPLEMENTADO('ofertas') }
+  ofertar(solicitudId: string, input: NuevaOfertaInput, _actor: Actor) {
+    return this.cambiar<TrabajoVisible>('POST', `/v1/solicitudes/${q(solicitudId)}/ofertas`, input)
   }
-  async retirarOferta(
-    _solicitudId: string,
-    _ofertaId: string,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<TrabajoVisible>> {
-    return { ok: false, error: NO_IMPLEMENTADO('ofertas') }
+  retirarOferta(solicitudId: string, ofertaId: string, _actor: Actor) {
+    return this.cambiar<TrabajoVisible>(
+      'POST',
+      `/v1/solicitudes/${q(solicitudId)}/ofertas/${q(ofertaId)}/retirar`,
+      {},
+    )
   }
-  async responderOfrecimiento(
-    _solicitudId: string,
-    _input: RespuestaOfrecimientoInput,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<{ asignada: boolean }>> {
-    return { ok: false, error: NO_IMPLEMENTADO('servicios ofrecidos') }
+  responderOfrecimiento(solicitudId: string, input: RespuestaOfrecimientoInput, _actor: Actor) {
+    return this.cambiar<{ asignada: boolean }>(
+      'POST',
+      `/v1/solicitudes/${q(solicitudId)}/ofrecimiento`,
+      input,
+    )
   }
-  async listarOfertas(_solicitudId: string, _actor: Actor): Promise<ResultadoRepo<OfertaVisible[]>> {
-    return { ok: false, error: NO_IMPLEMENTADO('ofertas') }
+  listarOfertas(solicitudId: string, _actor: Actor) {
+    return this.pedir<OfertaVisible[]>('GET', `/v1/solicitudes/${q(solicitudId)}/ofertas`)
   }
-  async candidatasParaOfrecer(
-    _solicitudId: string,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<CandidataVisible[]>> {
-    return { ok: false, error: NO_IMPLEMENTADO('servicios ofrecidos') }
+  candidatasParaOfrecer(solicitudId: string, _actor: Actor) {
+    return this.pedir<CandidataVisible[]>('GET', `/v1/solicitudes/${q(solicitudId)}/candidatas`)
   }
-  async perfilesPersonal(_ids: string[]): Promise<PerfilPersonal[]> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('perfil del personal'))
+  perfilesPersonal(ids: string[]): Promise<PerfilPersonal[]> {
+    if (!ids.length) return Promise.resolve([])
+    return this.leer<PerfilPersonal[]>(`/v1/personal/perfiles?ids=${q(ids.join(','))}`, [])
   }
 
-  // ---------- pedir en 1 toque: la API llega en una tanda posterior ----------
+  // ---------- pedir en 1 toque ----------
 
-  async listarPreferenciasHogar(_clienteId: string): Promise<PreferenciaHogar[]> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('limpieza de siempre'))
+  listarPreferenciasHogar(clienteId: string): Promise<PreferenciaHogar[]> {
+    return this.leer<PreferenciaHogar[]>(`/v1/clientes/${q(clienteId)}/preferencias-hogar`, [])
   }
-  async guardarPreferenciaHogar(
-    _hogarId: string,
-    _input: PreferenciaHogarInput,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<PreferenciaHogar>> {
-    return { ok: false, error: NO_IMPLEMENTADO('limpieza de siempre') }
+  guardarPreferenciaHogar(hogarId: string, input: PreferenciaHogarInput, _actor: Actor) {
+    return this.cambiar<PreferenciaHogar>('PUT', `/v1/hogares/${q(hogarId)}/preferencia`, input)
   }
-  async listarFavoritas(_clienteId: string): Promise<Favorita[]> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('favoritas'))
+  listarFavoritas(clienteId: string): Promise<Favorita[]> {
+    return this.leer<Favorita[]>(`/v1/clientes/${q(clienteId)}/favoritas`, [])
   }
-  async marcarFavorita(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<Favorita[]>> {
-    return { ok: false, error: NO_IMPLEMENTADO('favoritas') }
+  marcarFavorita(proveedorId: string, _actor: Actor) {
+    return this.cambiar<Favorita[]>('POST', `/v1/favoritas/${q(proveedorId)}`, {})
   }
-  async quitarFavorita(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<Favorita[]>> {
-    return { ok: false, error: NO_IMPLEMENTADO('favoritas') }
+  quitarFavorita(proveedorId: string, _actor: Actor) {
+    return this.cambiar<Favorita[]>('POST', `/v1/favoritas/${q(proveedorId)}/quitar`, {})
   }
-  async crearRecurrencia(
-    _input: NuevaRecurrenciaInput,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<Recurrencia>> {
-    return { ok: false, error: NO_IMPLEMENTADO('limpiezas fijas') }
+  crearRecurrencia(input: NuevaRecurrenciaInput, _actor: Actor) {
+    return this.cambiar<Recurrencia>('POST', '/v1/recurrencias', input)
   }
-  async listarRecurrencias(_clienteId: string): Promise<Recurrencia[]> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('limpiezas fijas'))
+  listarRecurrencias(clienteId: string): Promise<Recurrencia[]> {
+    return this.leer<Recurrencia[]>(`/v1/clientes/${q(clienteId)}/recurrencias`, [])
   }
-  async cambiarRecurrencia(
-    _id: string,
-    _cambio: CambioRecurrencia,
-    _actor: Actor,
-  ): Promise<ResultadoRepo<Recurrencia>> {
-    return { ok: false, error: NO_IMPLEMENTADO('limpiezas fijas') }
-  }
-  // Autoservicio del cliente. Cancelar, cambiar la fecha, calificar y propina ya van por
-  // `ejecutar` (la API usa `aplicar()` del dominio); avisos y calificación del personal, no.
-  async listarAvisos(_actor: Actor): Promise<AvisoCliente[]> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('avisos'))
-  }
-  async marcarAvisosLeidos(_ids: readonly string[] | 'todos', _actor: Actor): Promise<void> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('avisos'))
-  }
-  async calificacionProveedor(_proveedorId: string): Promise<CalificacionProveedor> {
-    throw new ErrorHttp(NO_IMPLEMENTADO('calificación del personal'))
+  cambiarRecurrencia(id: string, cambio: CambioRecurrencia, _actor: Actor) {
+    return this.cambiar<Recurrencia>('POST', `/v1/recurrencias/${q(id)}/cambio`, { cambio })
   }
 
-  // ---------- día a día del personal: la API llega en la tanda 3 ----------
+  // ---------- autoservicio: avisos y calificación del personal ----------
+  // Cancelar, cambiar la fecha, calificar y propina ya van por `ejecutar`.
 
-  async obtenerDisponibilidad(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<Disponibilidad>> {
-    return { ok: false, error: NO_IMPLEMENTADO('disponibilidad del personal') }
+  listarAvisos(_actor: Actor): Promise<AvisoCliente[]> {
+    return this.leer<AvisoCliente[]>('/v1/mis-avisos', [])
   }
-  async guardarDisponibilidad(_input: DisponibilidadInput, _actor: Actor): Promise<ResultadoRepo<Disponibilidad>> {
-    return { ok: false, error: NO_IMPLEMENTADO('disponibilidad del personal') }
+  async marcarAvisosLeidos(ids: readonly string[] | 'todos', _actor: Actor): Promise<void> {
+    await this.cambiar<null>('POST', '/v1/mis-avisos/leidos', { ids })
   }
-  async gananciasPersonal(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<Ganancias>> {
-    return { ok: false, error: NO_IMPLEMENTADO('ganancias del personal') }
-  }
-  async calificacionesPersonal(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<CalificacionesPersonal>> {
-    return { ok: false, error: NO_IMPLEMENTADO('calificaciones del personal') }
-  }
-  async agendaPersonal(_proveedorId: string, _actor: Actor): Promise<ResultadoRepo<AgendaPersonal>> {
-    return { ok: false, error: NO_IMPLEMENTADO('agenda del personal') }
+  calificacionProveedor(proveedorId: string): Promise<CalificacionProveedor> {
+    return this.leer<CalificacionProveedor>(
+      `/v1/proveedores/${q(proveedorId)}/calificacion`,
+      { proveedorId, promedio: null, calificaciones: 0, servicios: 0, etiquetas: [] },
+    )
   }
 
-  // ---------- operación del equipo: la API llega en la tanda 3 ----------
+  // ---------- día a día del personal ----------
 
-  async sugerenciasAsignacion(_solicitudId: string, _actor: Actor): Promise<ResultadoRepo<SugerenciaVisible[]>> {
-    return { ok: false, error: NO_IMPLEMENTADO('asignación sugerida') }
+  obtenerDisponibilidad(proveedorId: string, _actor: Actor) {
+    return this.pedir<Disponibilidad>('GET', `/v1/proveedores/${q(proveedorId)}/disponibilidad`)
   }
-  async calendarioDespacho(_rango: RangoFechas, _actor: Actor): Promise<ResultadoRepo<CalendarioDespacho>> {
-    return { ok: false, error: NO_IMPLEMENTADO('calendario de despacho') }
+  guardarDisponibilidad(input: DisponibilidadInput, actor: Actor) {
+    return this.cambiar<Disponibilidad>(
+      'PUT',
+      `/v1/proveedores/${q(actor.id)}/disponibilidad`,
+      input,
+    )
   }
-  async fichaCliente(_clienteId: string, _actor: Actor): Promise<ResultadoRepo<FichaCliente>> {
-    return { ok: false, error: NO_IMPLEMENTADO('ficha del cliente') }
+  gananciasPersonal(proveedorId: string, _actor: Actor) {
+    return this.pedir<Ganancias>('GET', `/v1/proveedores/${q(proveedorId)}/ganancias`)
   }
-  async reporteOperacion(_filtro: FiltroReporte, _actor: Actor): Promise<ResultadoRepo<ReporteOperacion>> {
-    return { ok: false, error: NO_IMPLEMENTADO('reportes') }
+  calificacionesPersonal(proveedorId: string, _actor: Actor) {
+    return this.pedir<CalificacionesPersonal>(
+      'GET',
+      `/v1/proveedores/${q(proveedorId)}/calificaciones`,
+    )
   }
-  async reenviarAviso(_solicitudId: string, _actor: Actor): Promise<ResultadoRepo<AvisoEnBandeja>> {
-    return { ok: false, error: NO_IMPLEMENTADO('reenviar avisos') }
+  agendaPersonal(proveedorId: string, _actor: Actor) {
+    return this.pedir<AgendaPersonal>('GET', `/v1/proveedores/${q(proveedorId)}/agenda`)
+  }
+
+  // ---------- operación del equipo ----------
+
+  sugerenciasAsignacion(solicitudId: string, _actor: Actor) {
+    return this.pedir<SugerenciaVisible[]>('GET', `/v1/solicitudes/${q(solicitudId)}/sugerencias`)
+  }
+  calendarioDespacho(rango: RangoFechas, _actor: Actor) {
+    const p = new URLSearchParams({ desde: rango.desde, hasta: rango.hasta })
+    return this.pedir<CalendarioDespacho>('GET', `/v1/despacho/calendario?${p}`)
+  }
+  fichaCliente(clienteId: string, _actor: Actor) {
+    return this.pedir<FichaCliente>('GET', `/v1/clientes/${q(clienteId)}/ficha`)
+  }
+  reporteOperacion(filtro: FiltroReporte, _actor: Actor) {
+    const p = new URLSearchParams({
+      desde: filtro.desde,
+      hasta: filtro.hasta,
+      agrupacion: filtro.agrupacion,
+    })
+    return this.pedir<ReporteOperacion>('GET', `/v1/reportes/operacion?${p}`)
+  }
+  reenviarAviso(solicitudId: string, _actor: Actor) {
+    return this.cambiar<AvisoEnBandeja>(
+      'POST',
+      `/v1/solicitudes/${q(solicitudId)}/reenviar-aviso`,
+      {},
+    )
   }
 }
-
-/** Métodos del contrato que el servidor todavía no tiene (tanda 3: lo nuevo de la fase 5). */
-export const METODOS_NO_IMPLEMENTADOS = [
-  'listarTrabajosCerca',
-  'listarOfrecimientos',
-  'ofertar',
-  'retirarOferta',
-  'responderOfrecimiento',
-  'listarOfertas',
-  'candidatasParaOfrecer',
-  'perfilesPersonal',
-  'listarPreferenciasHogar',
-  'guardarPreferenciaHogar',
-  'listarFavoritas',
-  'marcarFavorita',
-  'quitarFavorita',
-  'crearRecurrencia',
-  'listarRecurrencias',
-  'cambiarRecurrencia',
-  'listarAvisos',
-  'marcarAvisosLeidos',
-  'calificacionProveedor',
-  // día a día del personal
-  'obtenerDisponibilidad',
-  'guardarDisponibilidad',
-  'gananciasPersonal',
-  'calificacionesPersonal',
-  'agendaPersonal',
-  // operación del equipo
-  'sugerenciasAsignacion',
-  'calendarioDespacho',
-  'fichaCliente',
-  'reporteOperacion',
-  'reenviarAviso',
-] as const satisfies readonly (keyof FixerRepository)[]

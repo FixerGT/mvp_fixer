@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Solicitud' }
 export default function PaginaSolicitud() {
   // data-detalle: en móvil, la bandeja se oculta y queda solo el detalle.
   return (
-    <div data-detalle className="min-h-full">
+    <div data-detalle className="flex h-full min-h-0 flex-col">
       <Suspense fallback={<Cargando texto="Cargando solicitud…" />}>
         <ConPanel>
           <DetalleSolicitud />

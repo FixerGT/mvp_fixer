@@ -7,6 +7,7 @@ import {
   haceCuanto,
   nivelEspera,
   normalizarBusqueda,
+  requiereAtencionVerificacion,
 } from './bandeja'
 
 const ahora = new Date('2026-11-28T18:00:00Z')
@@ -49,5 +50,14 @@ describe('bandeja', () => {
 
   it('formatea la fecha de servicio corta', () => {
     expect(fechaCorta('2026-12-03')).toMatch(/3 dic/)
+  })
+
+  it('marca atención cuando la llegada tiene baja confianza', () => {
+    const s = {
+      ...sol('en_curso', 1),
+      verificacion: { llegada: { confianza: 'baja' } },
+    } as Solicitud
+    expect(requiereAtencionVerificacion(s)).toBe(true)
+    expect(nivelEspera(s, ahora)).toBe('atencion')
   })
 })

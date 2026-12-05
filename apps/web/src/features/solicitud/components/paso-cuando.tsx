@@ -1,50 +1,39 @@
 'use client'
 
-import { FECHA_RE, TURNOS, formatoFechaServicio, type TurnoId } from '@fixer/domain'
+import { FECHA_RE, FIXO_CONFIG, TURNOS, formatoFechaServicio, type Hogar, type TurnoId } from '@fixer/domain'
 import Link from 'next/link'
 import { PRIVACIDAD } from '../content/textos'
-import {
-  fechaMinima,
-  formatearTelefonoEntrada,
-  idCampo,
-  type Borrador,
-  type Errores,
-} from '../model/borrador'
+import { fechaMinima, idCampo, type Borrador, type Errores } from '../model/borrador'
 import { Campo, MensajeError, TarjetaRadio, claseEntrada } from './controles'
 
 export function PasoCuando({
   borrador,
   errores,
   hoy,
+  hogar,
   actualizar,
+  mostrarQuienAbre = true,
 }: {
   borrador: Borrador
   errores: Errores
-  /** Hoy en Guatemala, 'YYYY-MM-DD'. */
   hoy: string
+  hogar: Hogar | null
   actualizar: (cambio: (b: Borrador) => Borrador) => void
+  /** «Quién abre» le habla al cliente; el equipo lo coordina en la llamada. */
+  mostrarQuienAbre?: boolean
 }) {
   const idTurno = idCampo('turno')
-  const idPrivacidad = idCampo('aceptaPrivacidad')
+  const idPago = idCampo('metodoPago')
   const minima = fechaMinima(hoy)
   const fechaValida = FECHA_RE.test(borrador.fecha) && borrador.fecha >= minima
 
   return (
-    <div className="grid gap-4">
-      <section
-        aria-labelledby="titulo-cuando"
-        className="grid gap-5 rounded-card border border-line bg-white p-5"
-      >
+    <div className="grid gap-8">
+      <section className="grid gap-5" aria-labelledby="titulo-cuando">
         <h2 id="titulo-cuando" className="font-ui text-lg font-bold tracking-tight">
           Fecha y turno
         </h2>
-
-        <Campo
-          id={idCampo('fecha')}
-          etiqueta="Fecha preferida"
-          ayuda="Desde mañana."
-          error={errores.fecha}
-        >
+        <Campo id={idCampo('fecha')} etiqueta="Fecha preferida" ayuda="Desde mañana." error={errores.fecha}>
           {(p) => (
             <>
               <input
@@ -63,7 +52,6 @@ export function PasoCuando({
             </>
           )}
         </Campo>
-
         <fieldset>
           <legend className="mb-1.5 text-[15px] font-semibold text-ink">Turno</legend>
           <div className="grid grid-cols-2 gap-3">
@@ -79,103 +67,114 @@ export function PasoCuando({
                 errorId={`${idTurno}-error`}
                 compacta
               >
-                <span className="block text-[17px] font-bold text-ink">{t.nombre}</span>
-                <span className="block text-[15px] whitespace-nowrap tabular-nums text-mut">
+                <span className="block font-bold">{t.nombre}</span>
+                <span className="text-[13px] text-mut">
                   {t.inicio}–{t.fin}
                 </span>
               </TarjetaRadio>
             ))}
           </div>
-          <MensajeError id={idTurno} error={errores.turno} />
         </fieldset>
       </section>
 
-      <section
-        aria-labelledby="titulo-quien"
-        className="grid gap-5 rounded-card border border-line bg-white p-5"
-      >
-        <h2 id="titulo-quien" className="font-ui text-lg font-bold tracking-tight">
-          Tus datos
+      {mostrarQuienAbre && (
+      <section className="grid gap-4" aria-labelledby="quien-abre">
+        <h2 id="quien-abre" className="font-ui text-lg font-bold tracking-tight">
+          Quién abre
         </h2>
-
-        <Campo id={idCampo('cliente.nombre')} etiqueta="Nombre" error={errores['cliente.nombre']}>
-          {(p) => (
-            <input
-              {...p}
-              type="text"
-              value={borrador.nombre}
-              onChange={(e) => actualizar((b) => ({ ...b, nombre: e.target.value }))}
-              autoComplete="name"
-              maxLength={80}
-              className={claseEntrada}
-            />
-          )}
-        </Campo>
-
-        <Campo
-          id={idCampo('cliente.telefono')}
-          etiqueta="WhatsApp"
-          ayuda="8 dígitos. Te confirmamos el precio por aquí."
-          error={errores['cliente.telefono']}
-        >
-          {(p) => (
-            <div className="flex items-stretch">
-              <span className="flex items-center rounded-l-control border border-r-0 border-line bg-soft px-3 text-base font-semibold text-mut">
-                +502
-              </span>
-              <input
-                {...p}
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
-                placeholder="5555 1234"
-                value={borrador.telefono}
-                onChange={(e) =>
-                  actualizar((b) => ({ ...b, telefono: formatearTelefonoEntrada(e.target.value) }))
-                }
-                className={`${claseEntrada} rounded-l-none tabular-nums`}
-              />
-            </div>
-          )}
-        </Campo>
-
-        <div>
-          <div
-            className={`flex gap-3 rounded-control border p-4 ${errores.aceptaPrivacidad ? 'border-coral-d/60 bg-coral-l/30' : 'border-line bg-soft'}`}
+        {(
+          [
+            ['yo', 'Yo'],
+            ['confianza', 'Alguien de confianza'],
+            ['nadie', 'Nadie (instrucciones de acceso)'],
+          ] as const
+        ).map(([valor, etiqueta]) => (
+          <TarjetaRadio
+            key={valor}
+            nombre="quien-abre"
+            valor={valor}
+            marcada={borrador.quienAbre === valor}
+            onElegir={() => actualizar((b) => ({ ...b, quienAbre: valor }))}
+            errorId={`${idCampo('quien-abre')}-error`}
           >
-            <input
-              id={idPrivacidad}
-              type="checkbox"
-              checked={borrador.aceptaPrivacidad}
-              onChange={(e) => actualizar((b) => ({ ...b, aceptaPrivacidad: e.target.checked }))}
-              aria-invalid={Boolean(errores.aceptaPrivacidad)}
-              aria-describedby={[
-                `${idPrivacidad}-detalle`,
-                errores.aceptaPrivacidad ? `${idPrivacidad}-error` : null,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer accent-anil"
-            />
-            <div className="text-[15px]">
-              <label htmlFor={idPrivacidad} className="cursor-pointer font-semibold text-ink">
-                {PRIVACIDAD.etiqueta}
-              </label>
-              <p id={`${idPrivacidad}-detalle`} className="mt-1 text-sm leading-snug text-mut">
-                {PRIVACIDAD.detalle}{' '}
-                <Link
-                  href="/privacidad"
-                  target="_blank"
-                  className="inline-block py-1 font-semibold text-anil underline underline-offset-2"
-                >
-                  {PRIVACIDAD.enlace}
-                </Link>
-              </p>
-            </div>
-          </div>
-          <MensajeError id={idPrivacidad} error={errores.aceptaPrivacidad} />
-        </div>
+            <span className="font-semibold">{etiqueta}</span>
+          </TarjetaRadio>
+        ))}
+        {borrador.quienAbre === 'confianza' && hogar && hogar.privado.personasDeConfianza.length > 0 && (
+          <select
+            value={borrador.personaConfianzaId}
+            onChange={(e) => actualizar((b) => ({ ...b, personaConfianzaId: e.target.value }))}
+            className={claseEntrada}
+          >
+            <option value="">Elige quién abre</option>
+            {hogar.privado.personasDeConfianza.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre}
+              </option>
+            ))}
+          </select>
+        )}
+        {borrador.quienAbre === 'nadie' && hogar && (
+          <p className="rounded-card bg-soft p-4 text-[14px] text-mut">
+            {hogar.privado.acceso.instrucciones || 'Agrega instrucciones de acceso en Mi hogar.'}
+          </p>
+        )}
       </section>
+      )}
+
+      <fieldset>
+        <legend className="mb-3 text-[15px] font-semibold text-ink">Forma de pago</legend>
+        <div className="grid gap-2">
+          {FIXO_CONFIG.metodosPago.map((m, i) => (
+            <TarjetaRadio
+              key={m}
+              id={i === 0 ? idPago : undefined}
+              nombre="pago"
+              valor={m}
+              marcada={borrador.metodoPago === m}
+              onElegir={() => actualizar((b) => ({ ...b, metodoPago: m }))}
+              errorId={`${idPago}-error`}
+            >
+              <span className="capitalize font-semibold">{m === 'tarjeta' ? 'Tarjeta' : m}</span>
+            </TarjetaRadio>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  )
+}
+
+export function PasoRevisa({
+  borrador,
+  errores,
+  actualizar,
+}: {
+  borrador: Borrador
+  errores: Errores
+  actualizar: (cambio: (b: Borrador) => Borrador) => void
+}) {
+  const idPrivacidad = idCampo('aceptaPrivacidad')
+  return (
+    <div className="space-y-4 rounded-card border border-line bg-white p-5">
+      <p className="text-[15px] text-mut">
+        Revisa el resumen a la derecha. Si todo está bien, acepta el aviso de privacidad y envía.
+      </p>
+      <label className="flex min-h-12 cursor-pointer items-start gap-3">
+        <input
+          id={idPrivacidad}
+          type="checkbox"
+          checked={borrador.aceptaPrivacidad}
+          onChange={(e) => actualizar((b) => ({ ...b, aceptaPrivacidad: e.target.checked }))}
+          className="mt-1 size-4 rounded border-line"
+        />
+        <span className="text-[15px]">
+          {PRIVACIDAD.etiqueta}{' '}
+          <Link href="/privacidad" className="font-semibold text-anil underline underline-offset-2">
+            {PRIVACIDAD.enlace}
+          </Link>
+        </span>
+      </label>
+      <MensajeError id={idPrivacidad} error={errores.aceptaPrivacidad} />
     </div>
   )
 }

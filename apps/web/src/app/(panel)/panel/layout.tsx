@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { RequiereSesionEquipo } from '@/features/acceso/components/requiere-sesion'
 import { PanelShell } from '@/features/panel-shell/components/panel-shell'
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 }
 
 export default function PanelLayout({ children }: LayoutProps<'/panel'>) {
-  return <PanelShell>{children}</PanelShell>
+  return (
+    <RequiereSesionEquipo>
+      <PanelShell>{children}</PanelShell>
+    </RequiereSesionEquipo>
+  )
 }

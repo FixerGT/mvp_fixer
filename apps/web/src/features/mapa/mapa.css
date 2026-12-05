@@ -1,0 +1,53 @@
+/* Marcadores del mapa. Se importan solo con el mapa (carga diferida). */
+
+.fixer-pin-casa {
+  width: 36px;
+  height: 44px;
+  filter: drop-shadow(0 3px 4px rgb(23 21 94 / 0.35));
+}
+
+.fixer-pin-casa:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.fixer-punto-personal {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--coral);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--coral-d);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fixer-punto-personal {
+    animation: fixer-pulso 2s ease-out infinite;
+  }
+}
+
+@keyframes fixer-pulso {
+  0% {
+    box-shadow: 0 0 0 2px var(--coral-d), 0 0 0 0 rgb(255 90 71 / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 2px var(--coral-d), 0 0 0 16px rgb(255 90 71 / 0);
+  }
+}
+
+/* La atribución de OpenStreetMap debe verse completa y legible. */
+.maplibregl-ctrl-attrib {
+  font-size: 11px;
+}
+
+/* Controles de acercar, alejar y brújula: 44 px para tocarlos con el dedo. */
+.maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+
+.maplibregl-ctrl-group button:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: -3px;
+}

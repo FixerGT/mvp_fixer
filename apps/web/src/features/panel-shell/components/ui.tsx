@@ -4,19 +4,22 @@ import type { Estado } from '@fixer/domain'
 import { ETIQUETA_ESTADO } from '@fixer/domain'
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
-/* Piezas de interfaz del panel: más compactas que las del sitio, para trabajar todo el día. */
+/*
+ * Piezas de interfaz del panel: más compactas que las del sitio, para trabajar todo el día.
+ * En pantallas táctiles (menos de 1024 px) los controles miden al menos 44 px.
+ */
 
 type VarianteBoton = 'principal' | 'secundario' | 'peligro' | 'fantasma'
 
 const baseBoton =
-  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full text-[13.5px] font-semibold whitespace-nowrap [&_svg]:shrink-0 ' +
+  'inline-flex h-11 shrink-0 items-center lg:h-9 gap-1.5 rounded-full text-[13.5px] font-semibold whitespace-nowrap [&_svg]:shrink-0 ' +
   'transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-60'
 
 /** normal: botón con texto · icono: cuadrado, solo ícono · bloque: ocupa el ancho, alineado a la izquierda. */
 type FormaBoton = 'normal' | 'icono' | 'bloque'
 const formasBoton: Record<FormaBoton, string> = {
   normal: 'justify-center px-4',
-  icono: 'w-9 justify-center px-0',
+  icono: 'w-11 justify-center px-0 lg:w-9',
   bloque: 'w-full justify-start px-3',
 }
 
@@ -51,7 +54,7 @@ export function BotonPanel({
 }
 
 export const claseCampo =
-  'w-full rounded-control border border-line bg-white px-3 py-2 text-[13.5px] text-ink placeholder:text-mut/70 ' +
+  'min-h-11 w-full rounded-control border border-line bg-white px-3 py-2 text-[13.5px] lg:min-h-9 text-ink placeholder:text-mut/70 ' +
   'focus-visible:border-anil aria-invalid:border-coral-d'
 
 export const claseEtiqueta = 'mb-1 block text-[12.5px] font-semibold text-mut'
@@ -101,13 +104,14 @@ export function ErrorEnLinea({ children }: { children: ReactNode }) {
   )
 }
 
-const COLOR_ESTADO: Record<Estado, string> = {
+export const COLOR_ESTADO: Record<Estado, string> = {
   solicitada: 'bg-sol-l text-sol-d',
   cotizada: 'bg-anil-l text-anil-d',
   confirmada: 'bg-cielo text-anil ring-1 ring-anil/30 ring-inset',
   asignada: 'bg-white text-anil ring-1 ring-anil ring-inset',
   en_curso: 'bg-anil text-white',
   finalizada: 'bg-coral-l text-coral-d',
+  en_disputa: 'bg-coral-d text-white',
   cerrada: 'bg-ok-l text-ok',
   cancelada: 'bg-soft text-mut',
 }
@@ -178,6 +182,33 @@ export function Dialogo({
 /** Fila de botones al pie de un diálogo o formulario. */
 export function PieAcciones({ children }: { children: ReactNode }) {
   return <div className="mt-4 flex flex-wrap justify-end gap-2">{children}</div>
+}
+
+/** Fila horizontal con scroll y degradado al borde derecho. */
+export function FilaConScroll({
+  children,
+  'aria-label': ariaLabel,
+  role,
+}: {
+  children: ReactNode
+  'aria-label'?: string
+  role?: string
+}) {
+  return (
+    <div className="relative -mx-4 min-w-0">
+      <div
+        role={role}
+        aria-label={ariaLabel}
+        className="flex gap-1.5 overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {children}
+      </div>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"
+      />
+    </div>
+  )
 }
 
 export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {

@@ -12,6 +12,8 @@ import {
   type Solicitud,
 } from '@fixer/domain'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useSubirArchivo } from '@/features/archivos/hooks/use-subir-archivo'
+import { MODO_DATOS } from '@/shared/lib/repositorio'
 import { Alerta } from '@/shared/ui/alerta'
 import { Boton } from '@/shared/ui/boton'
 import { BotonCopiar } from '@/shared/ui/boton-copiar'
@@ -24,6 +26,8 @@ type ArchivoComprobante = ReturnType<typeof archivoComprobanteSchema.parse>
 interface Elegido extends ArchivoComprobante {
   /** URL local (blob:) solo para la vista previa. Se libera al cambiar o enviar. */
   url: string
+  /** El archivo elegido: se sube al enviar y la acción lleva solo la referencia. */
+  archivo: File
 }
 
 export function TarjetaPago({
@@ -79,7 +83,9 @@ function SubirComprobante({
 }) {
   const t = FIXO_CONFIG.transferencia
   const monto = cotizacionVigente(s)?.montoCentavos
-  const { ejecutar, enviando, error } = useAccionCliente(s)
+  const { ejecutar, enviando: ejecutando, error } = useAccionCliente(s)
+  const { subir, subiendo } = useSubirArchivo()
+  const enviando = ejecutando || subiendo
   const [elegido, setElegido] = useState<Elegido | null>(null)
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -121,7 +127,7 @@ function SubirComprobante({
     }
     const url = URL.createObjectURL(archivo)
     urlActual.current = url
-    setElegido({ ...r.data, url })
+    setElegido({ ...r.data, url, archivo })
   }
 
   async function enviar() {
@@ -130,12 +136,23 @@ function SubirComprobante({
       input.current?.focus()
       return
     }
+    const subido = await subir({
+      proposito: 'comprobante',
+      archivo: elegido.archivo,
+      nombre: elegido.nombre,
+      solicitudId: s.id,
+    })
+    if (!subido.ok) {
+      setErrorArchivo(subido.mensaje)
+      return
+    }
     const ok = await ejecutar({
       tipo: 'subir_comprobante',
       archivo: {
         nombre: elegido.nombre,
         tipoMime: elegido.tipoMime,
         tamanoBytes: elegido.tamanoBytes,
+        archivoId: subido.archivo.archivoId,
       },
     })
     if (ok) {
@@ -210,7 +227,7 @@ function SubirComprobante({
             {errorArchivo}
           </p>
         )}
-        <p className="mt-1.5 text-[13px] text-mut">{PAGO.demo}</p>
+        {MODO_DATOS === 'mock' && <p className="mt-1.5 text-[13px] text-mut">{PAGO.demo}</p>}
       </div>
 
       {elegido && <VistaPrevia elegido={elegido} />}

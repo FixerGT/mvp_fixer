@@ -34,29 +34,32 @@ type Plantilla = (
 
 const PLANTILLAS: Record<Estado, Plantilla> = {
   solicitada: (s, d) =>
-    `Hola ${primerNombre(s.cliente.nombre)}, te saluda ${primerNombre(d.agente)} de Fixer. ` +
+    `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, te saluda ${primerNombre(d.agente)} de Fixer. ` +
     `Recibimos tu solicitud ${s.codigo} para ${cuando(s)}. ` +
     `En breve te enviamos la cotización. Puedes verla aquí: ${d.enlace}`,
   cotizada: (s, d) =>
-    `Hola ${primerNombre(s.cliente.nombre)}, la cotización de tu solicitud ${s.codigo} es de ${d.monto}. ` +
+    `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, la cotización de tu solicitud ${s.codigo} es de ${d.monto}. ` +
     `Si estás de acuerdo, acéptala aquí: ${d.enlace} o respóndenos por este chat.`,
   confirmada: (s, d) =>
-    `Hola ${primerNombre(s.cliente.nombre)}, tu servicio ${s.codigo} por ${d.monto} quedó confirmado para ${cuando(s)}. ` +
+    `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, tu servicio ${s.codigo} por ${d.monto} quedó confirmado para ${cuando(s)}. ` +
     `Para reservar tu turno, envíanos el comprobante de la transferencia aquí: ${d.enlace}`,
   asignada: (s, d) =>
-    `Hola ${primerNombre(s.cliente.nombre)}, ${d.proveedor ? `${primerNombre(d.proveedor)} llegará` : 'nuestro equipo llegará'} ` +
+    `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, ${d.proveedor ? `${primerNombre(d.proveedor)} llegará` : 'nuestro equipo llegará'} ` +
     `a tu casa ${cuando(s)} para tu servicio ${s.codigo}. Detalles: ${d.enlace}`,
   en_curso: (s, d) =>
-    `Hola ${primerNombre(s.cliente.nombre)}, tu servicio ${s.codigo} ya empezó. ` +
+    `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, tu servicio ${s.codigo} ya empezó. ` +
     `Si necesitas algo, escríbenos por aquí. Seguimiento: ${d.enlace}`,
   finalizada: (s, d) =>
-    `Hola ${primerNombre(s.cliente.nombre)}, terminamos tu servicio ${s.codigo}. ` +
-    `¿Todo quedó bien? Cuéntanos y califícanos aquí: ${d.enlace}`,
+    `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, terminamos tu servicio ${s.codigo}. ` +
+    `¿Todo quedó bien? Confírmalo aquí: ${d.enlace}`,
+  en_disputa: (s, d) =>
+    `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, recibimos tu reclamo sobre ${s.codigo}. ` +
+    `Nuestro equipo lo revisa. Detalles: ${d.enlace}`,
   cerrada: (s, d) =>
-    `Hola ${primerNombre(s.cliente.nombre)}, gracias por confiar en Fixer. ` +
+    `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, gracias por confiar en Fixer. ` +
     `Tu servicio ${s.codigo} quedó cerrado. Puedes ver el resumen aquí: ${d.enlace}`,
   cancelada: (s, d) =>
-    `Hola ${primerNombre(s.cliente.nombre)}, tu solicitud ${s.codigo} quedó cancelada. ` +
+    `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, tu solicitud ${s.codigo} quedó cancelada. ` +
     `Si quieres reprogramarla, respóndenos por este chat. Detalles: ${d.enlace}`,
 }
 

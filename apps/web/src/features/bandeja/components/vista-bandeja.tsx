@@ -1,7 +1,9 @@
 'use client'
 
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { Suspense, type ReactNode } from 'react'
+import { Vacio } from '@/shared/ui/vacio'
+import { FILTROS, type Filtro } from '../model/bandeja'
 import { ListaBandeja } from './lista-bandeja'
 
 /**
@@ -11,29 +13,39 @@ import { ListaBandeja } from './lista-bandeja'
  */
 export function VistaBandeja({ children }: { children: ReactNode }) {
   return (
-    <div className="group/bandeja lg:grid lg:h-full lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
-      <div className="lg:h-full lg:overflow-hidden lg:border-r lg:border-line max-lg:group-has-[[data-detalle]]/bandeja:hidden">
-        <Suspense fallback={<p className="p-4 text-mut">Cargando bandeja…</p>}>
-          <ListaConSeleccion />
-        </Suspense>
+    <div className="group/bandeja flex h-full min-h-0 flex-col overflow-hidden">
+      <div className="h-1 shrink-0 bg-anil" aria-hidden />
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
+        <div className="flex min-h-0 min-w-0 flex-col lg:h-full lg:overflow-hidden lg:border-r lg:border-line max-lg:group-has-[[data-detalle]]/bandeja:hidden">
+          <Suspense fallback={<p className="p-4 text-mut">Cargando bandeja…</p>}>
+            <ListaConSeleccion />
+          </Suspense>
+        </div>
+        <div
+          className="min-h-0 min-w-0 lg:h-full lg:overflow-y-auto"
+          data-tour="detalle-solicitud"
+        >
+          {children}
+        </div>
       </div>
-      <div className="min-w-0 lg:h-full lg:overflow-y-auto">{children}</div>
     </div>
   )
 }
 
 function ListaConSeleccion() {
   const { id } = useParams<{ id?: string }>()
-  return <ListaBandeja seleccionada={id} esTitulo={!id} />
+  const estado = useSearchParams().get('estado')
+  const filtroUrl = FILTROS.find((f): f is Filtro => f === estado)
+  return <ListaBandeja seleccionada={id} esTitulo={!id} filtroUrl={filtroUrl} />
 }
 
 export function SinSeleccion() {
   return (
-    <div className="grid h-full place-items-center p-8 text-center text-mut max-lg:hidden">
-      <div>
-        <p className="text-[15px] font-semibold text-ink">Elige una solicitud</p>
-        <p className="mt-1">Su detalle, historial y siguiente paso aparecen aquí.</p>
-      </div>
+    <div className="grid h-full place-items-center max-lg:hidden">
+      <Vacio
+        titulo="Elige una solicitud"
+        texto="Su detalle, historial y siguiente paso aparecen aquí."
+      />
     </div>
   )
 }

@@ -1,20 +1,12 @@
 import type { Metadata } from 'next'
-import { PaginaLegal } from '@/features/landing/components/pagina-legal'
+import { DocumentoLegal } from '@/features/legal/components/documento-legal'
+import { TERMINOS_FIXER } from '@/features/legal/content/terminos'
 
 export const metadata: Metadata = {
   title: 'Términos',
-  description: 'Términos de uso de Fixer. Versión en revisión con FIXO.',
+  description: 'Términos y condiciones de uso de Fixer.',
 }
 
 export default function Terminos() {
-  return (
-    <PaginaLegal
-      titulo="Términos de uso"
-      puntos={[
-        'Te confirmamos el precio antes de agendar el servicio.',
-        'Pagas por transferencia y subes el comprobante. No aceptamos efectivo.',
-        'Puedes cancelar antes de que empiece el servicio. Fixer confirma la política final al agendar.',
-      ]}
-    />
-  )
+  return <DocumentoLegal doc={TERMINOS_FIXER} />
 }

@@ -1,0 +1,52 @@
+/* Movimiento del recorrido /demo. Solo si la persona no pidió menos movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  .demo-entra {
+    animation: demo-entra 320ms var(--ease-out) both;
+  }
+
+  .demo-marco {
+    transition:
+      box-shadow 260ms var(--ease-out),
+      outline-color 260ms var(--ease-out),
+      transform 260ms var(--ease-out);
+  }
+
+  .demo-hoja[open] {
+    animation: demo-hoja 280ms var(--ease-out) both;
+  }
+
+  .demo-hoja[open]::backdrop {
+    animation: demo-velo 280ms var(--ease-out) both;
+  }
+}
+
+@keyframes demo-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes demo-hoja {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes demo-velo {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

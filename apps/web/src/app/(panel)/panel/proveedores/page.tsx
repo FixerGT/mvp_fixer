@@ -7,7 +7,9 @@ export const metadata: Metadata = { title: 'Proveedores' }
 export default function PaginaProveedores() {
   return (
     <ConPanel>
-      <Proveedores />
+      <div className="h-full min-h-0">
+        <Proveedores />
+      </div>
     </ConPanel>
   )
 }

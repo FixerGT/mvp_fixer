@@ -1,0 +1,153 @@
+import type { TurnoId } from '../catalogo/turnos'
+import type { FixoConfig } from '../config/fixo.config'
+import { buscarChoque } from '../reglas/choques'
+import { hoyEnGuatemala, sumarDias, sumarHoras } from '../util/tiempo'
+import { inicioServicio } from './cancelacion'
+import type { CodigoError, Resultado } from './maquina'
+import type { Actor, Estado, Proveedor, Solicitud, TipoActor } from './tipos'
+
+/**
+ * Cambiar la fecha desde el servicio, según `FIXO_CONFIG.politicas.reprogramacion`.
+ *
+ *  - Se puede antes de que la persona salga hacia la casa (no en camino, no en curso).
+ *  - El cliente tiene `maximas` cambios y hasta `horasAntes` del turno; el equipo, sin límite.
+ *  - La nueva fecha va de mañana a `diasMaximos` días.
+ *  - Si había persona asignada, se revisa su disponibilidad en la nueva fecha: si está libre,
+ *    sigue asignada; si no, se libera y la solicitud vuelve a «confirmada» para asignar otra.
+ */
+
+export type AsignacionTrasCambio = 'se_mantiene' | 'se_libera' | 'sin_asignar'
+
+export interface Reprogramacion {
+  de: { fecha: string; turno: TurnoId }
+  a: { fecha: string; turno: TurnoId }
+  por: Actor
+  en: string
+  motivo: string
+  asignacion: AsignacionTrasCambio
+  /** Quién estaba asignada antes del cambio (para avisarle). */
+  proveedorAnteriorId: string | null
+}
+
+export const ESTADOS_REPROGRAMABLES: readonly Estado[] = [
+  'solicitada',
+  'cotizada',
+  'confirmada',
+  'asignada',
+]
+
+const INTERNOS: readonly TipoActor[] = ['agente', 'admin']
+
+const fallo = (codigo: CodigoError, mensaje: string): { ok: false; error: { codigo: CodigoError; mensaje: string } } => ({
+  ok: false,
+  error: { codigo, mensaje },
+})
+const OK = { ok: true as const, valor: true as const }
+
+/** Cambios de fecha que hizo el cliente. Los del equipo no cuentan para el límite. */
+export function reprogramacionesDelCliente(s: Solicitud): number {
+  return (s.reprogramaciones ?? []).filter((r) => r.por.tipo === 'cliente').length
+}
+
+/** Último momento para que el cliente cambie la fecha. */
+export function limiteReprogramacion(s: Pick<Solicitud, 'fecha' | 'turno'>, config: FixoConfig): string {
+  return sumarHoras(inicioServicio(s), -config.politicas.reprogramacion.horasAntes)
+}
+
+/** Rango de fechas que se pueden elegir al cambiar. */
+export function rangoNuevaFecha(ahora: string, config: FixoConfig): { desde: string; hasta: string } {
+  const hoy = hoyEnGuatemala(new Date(ahora))
+  return { desde: sumarDias(hoy, 1), hasta: sumarDias(hoy, config.politicas.reprogramacion.diasMaximos) }
+}
+
+/**
+ * ¿Puede este actor cambiar la fecha? Sin `ahora` no se revisa el plazo (lo revisa siempre
+ * `aplicar`); así `accionesDisponibles` muestra la opción y la pantalla explica el plazo.
+ */
+export function puedeReprogramar(
+  s: Solicitud,
+  actor: TipoActor,
+  config: FixoConfig,
+  ahora?: string,
+): Resultado<true> {
+  if (!ESTADOS_REPROGRAMABLES.includes(s.estado))
+    return fallo('ESTADO_INVALIDO', 'Ya no se puede cambiar la fecha de este servicio.')
+  if (s.enCamino) return fallo('ESTADO_INVALIDO', 'Tu personal ya va en camino: escríbenos para cambiar la fecha.')
+  if (INTERNOS.includes(actor)) return OK
+  const max = config.politicas.reprogramacion.maximas
+  if (reprogramacionesDelCliente(s) >= max)
+    return fallo(
+      'LIMITE_REPROGRAMACIONES',
+      max === 1
+        ? 'Ya cambiaste la fecha una vez. Para otro cambio, escríbenos.'
+        : `Ya cambiaste la fecha ${max} veces. Para otro cambio, escríbenos.`,
+    )
+  if (ahora && ahora > limiteReprogramacion(s, config))
+    return fallo(
+      'FUERA_DE_PLAZO',
+      `La fecha se cambia hasta ${config.politicas.reprogramacion.horasAntes} horas antes. Escríbenos o cancela.`,
+    )
+  return OK
+}
+
+/** La nueva fecha y turno: distinta de la actual y dentro del rango. */
+export function revisarNuevaFecha(
+  s: Solicitud,
+  fecha: string,
+  turno: TurnoId,
+  ahora: string,
+  config: FixoConfig,
+): Resultado<true> {
+  if (fecha === s.fecha && turno === s.turno)
+    return fallo('FECHA_INVALIDA', 'Elige un día o un turno distinto al que tienes.')
+  const rango = rangoNuevaFecha(ahora, config)
+  if (fecha < rango.desde) return fallo('FECHA_INVALIDA', 'Elige a partir de mañana.')
+  if (fecha > rango.hasta)
+    return fallo(
+      'FECHA_INVALIDA',
+      `Elige una fecha dentro de los próximos ${config.politicas.reprogramacion.diasMaximos} días.`,
+    )
+  return OK
+}
+
+/** ¿Sigue la persona asignada con la nueva fecha? Libre y activa: sí. */
+export function asignacionTrasCambio(
+  s: Solicitud,
+  fecha: string,
+  turno: TurnoId,
+  proveedores: readonly Proveedor[],
+  solicitudes: readonly Solicitud[],
+): AsignacionTrasCambio {
+  if (!s.proveedorId) return 'sin_asignar'
+  const p = proveedores.find((x) => x.id === s.proveedorId)
+  if (!p || !p.activo) return 'se_libera'
+  return buscarChoque(p.id, fecha, turno, solicitudes, s.id) ? 'se_libera' : 'se_mantiene'
+}
+
+/** Lo que la pantalla muestra antes de cambiar la fecha. */
+export interface VistaReprogramacion {
+  puede: boolean
+  /** Por qué no, en palabras del cliente. */
+  motivo: string | null
+  /** Hasta cuándo se puede cambiar (cliente). */
+  hasta: string
+  /** Cambios que le quedan al cliente. */
+  restantes: number
+  rango: { desde: string; hasta: string }
+}
+
+export function vistaReprogramacion(
+  s: Solicitud,
+  actor: TipoActor,
+  ahora: string,
+  config: FixoConfig,
+): VistaReprogramacion {
+  const r = puedeReprogramar(s, actor, config, ahora)
+  return {
+    puede: r.ok,
+    motivo: r.ok ? null : r.error.mensaje,
+    hasta: limiteReprogramacion(s, config),
+    restantes: Math.max(0, config.politicas.reprogramacion.maximas - reprogramacionesDelCliente(s)),
+    rango: rangoNuevaFecha(ahora, config),
+  }
+}

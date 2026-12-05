@@ -1,22 +1,20 @@
-import { ETIQUETA_ESTADO, comprobanteActual, formatoFechaHora, type Solicitud } from '@fixer/domain'
-import { PAGO, SIGUIENTE_PASO } from '../content/textos'
+'use client'
 
-function queSigue(s: Solicitud): string {
-  const c = comprobanteActual(s)
-  if (s.estado === 'confirmada' && c?.estado === 'en_revision') return PAGO.enRevision
-  if (s.estado === 'confirmada' && c?.estado === 'rechazado')
-    return `${PAGO.rechazado} ${PAGO.otro}`
-  if (s.estado === 'confirmada' && c?.estado === 'verificado') return PAGO.asignando
-  return SIGUIENTE_PASO[s.estado]
-}
+import { ETIQUETA_ESTADO, formatoFechaHora, type Solicitud } from '@fixer/domain'
+import { useAhora } from '@/features/panel-shell/hooks/use-ahora'
+import { queSigue } from '../model/que-sigue'
 
 export function EncabezadoEstado({
   solicitud: s,
   nombreServicio,
+  personal = null,
 }: {
   solicitud: Solicitud
   nombreServicio: string | undefined
+  /** Nombre de pila de la persona asignada, para decir «Rosa llega mañana…». */
+  personal?: string | null
 }) {
+  const ahora = useAhora().toISOString()
   const cancelada = s.estado === 'cancelada'
   const terminado = s.estado === 'finalizada' || s.estado === 'cerrada'
   const tono = cancelada
@@ -57,7 +55,7 @@ export function EncabezadoEstado({
           {ETIQUETA_ESTADO[s.estado]}
         </h1>
       </div>
-      <p className="mt-3 text-[17px] leading-snug text-ink">{queSigue(s)}</p>
+      <p className="mt-3 text-[17px] leading-snug text-ink">{queSigue(s, ahora, personal)}</p>
       <p className="mt-1.5 text-[15px] text-mut">
         <span className="font-semibold tabular-nums text-ink">{s.codigo}</span>
         {nombreServicio && <> · {nombreServicio}</>}

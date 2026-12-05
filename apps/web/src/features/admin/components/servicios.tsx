@@ -131,6 +131,8 @@ function FormularioServicio({
             descripcion: descripcion.trim(),
             precioDesdeCentavos: centavos,
             activo,
+            tipo: servicio?.tipo ?? 'base',
+            minutosMinimos: servicio?.minutosMinimos ?? 180,
           }
           if (
             await guardar(

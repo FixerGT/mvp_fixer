@@ -1,89 +1,122 @@
 import {
   FECHA_RE,
-  MUNICIPIOS,
-  normalizarTelefono,
+  FIXO_CONFIG,
+  normalizarPedido,
+  agregarExtra,
+  cambiarBase,
+  quitarExtra,
   nuevaSolicitudSchema,
   sumarDias,
+  validarItems,
+  type Frecuencia,
+  type ItemSolicitud,
+  type ModoPedido,
+  type PreferenciaHogar,
   type NuevaSolicitudInput,
+  type ServicioCatalogo,
   type TurnoId,
 } from '@fixer/domain'
 import { MENSAJES_CAMPO } from '../content/textos'
 
-/** Lo que el cliente va llenando. Puede estar incompleto: se valida al avanzar y al enviar. */
+export type QuienAbre = 'yo' | 'confianza' | 'nadie'
+
+/** Lo que el cliente va llenando en el asistente de solicitud. */
 export interface Borrador {
-  servicioId: string
-  municipioId: string
-  zona: number | null
-  direccion: string
-  referencias: string
-  inmueble: {
-    tipo: 'casa' | 'apartamento'
-    habitaciones: number
-    banos: number
-    niveles: number
-    mascotas: boolean
-    notas: string
-  }
+  hogarId: string
+  items: ItemSolicitud[]
   fecha: string
   turno: TurnoId | ''
-  nombre: string
-  telefono: string
+  metodoPago: 'transferencia' | 'tarjeta' | 'efectivo'
+  quienAbre: QuienAbre
+  personaConfianzaId: string
   aceptaPrivacidad: boolean
+  /** '' = el modo predeterminado que decidió Edgar. */
+  modo: ModoPedido | ''
+  /** «Fixer elige»: la persona que el cliente prefiere (una favorita). */
+  personaPreferidaId: string
+  /** «Con ofertas»: precio sugerido en quetzales, como lo escribe el cliente. */
+  precioSugerido: string
+  notas: string
+  /** '' = solo esta vez. */
+  frecuencia: Frecuencia | ''
+  /** Guardar servicio, extras, turno y notas como la limpieza de siempre de la casa. */
+  guardarComoSiempre: boolean
+  /** Se llenó con la limpieza de siempre: del paso 1 se salta a la fecha. */
+  desdePreferencia: boolean
 }
 
-export type Paso = 1 | 2 | 3
-export const PASOS: readonly Paso[] = [1, 2, 3]
+export type Paso = 1 | 2 | 3 | 4
+export const PASOS: readonly Paso[] = [1, 2, 3, 4]
 
-/** Clave de error (ruta de Zod unida con puntos) → mensaje. */
 export type Errores = Record<string, string>
 
 export function borradorVacio(): Borrador {
   return {
-    servicioId: '',
-    municipioId: '',
-    zona: null,
-    direccion: '',
-    referencias: '',
-    inmueble: { tipo: 'casa', habitaciones: 2, banos: 1, niveles: 1, mascotas: false, notas: '' },
+    hogarId: '',
+    items: [],
     fecha: '',
     turno: '',
-    nombre: '',
-    telefono: '',
+    metodoPago: 'transferencia',
+    quienAbre: 'yo',
+    personaConfianzaId: '',
     aceptaPrivacidad: false,
+    modo: '',
+    personaPreferidaId: '',
+    precioSugerido: '',
+    notas: '',
+    frecuencia: '',
+    guardarComoSiempre: false,
+    desdePreferencia: false,
   }
 }
 
-export function municipioTieneZonas(municipioId: string): boolean {
-  return MUNICIPIOS.find((m) => m.id === municipioId)?.tieneZonas ?? false
+/** Llena el borrador con la limpieza de siempre de la casa (si no se eligió nada todavía). */
+export function conPreferencia(b: Borrador, p: PreferenciaHogar | null): Borrador {
+  if (!p || b.items.length > 0) return b
+  return {
+    ...b,
+    items: p.items.map((i) => ({ ...i })),
+    turno: p.turno,
+    metodoPago: p.metodoPago,
+    notas: p.notas,
+    desdePreferencia: true,
+  }
 }
 
-/** Primera fecha que se puede elegir: mañana, en hora de Guatemala. */
+/** "350" o "350.50" → centavos. null si está vacío; NaN si no es un número. */
+export function centavosDeTexto(texto: string): number | null {
+  const t = texto.trim().replace(/^Q\s*/i, '').replace(',', '.')
+  if (!t) return null
+  return /^\d+(\.\d{1,2})?$/.test(t) ? Math.round(Number(t) * 100) : Number.NaN
+}
+
 export function fechaMinima(hoy: string): string {
   return sumarDias(hoy, 1)
 }
 
-/** Lo que se manda al repositorio. La zona solo aplica si el municipio tiene zonas. */
+export function servicioBaseId(items: ItemSolicitud[], catalogo: readonly ServicioCatalogo[]) {
+  const mapa = new Map(catalogo.map((s) => [s.id, s]))
+  return items.find((i) => mapa.get(i.servicioId)?.tipo === 'base')?.servicioId ?? ''
+}
+
 export function aEntrada(b: Borrador, idempotencyKey: string): NuevaSolicitudInput {
   return {
     idempotencyKey,
-    servicioId: b.servicioId,
-    municipioId: b.municipioId as NuevaSolicitudInput['municipioId'],
-    zona: municipioTieneZonas(b.municipioId) ? b.zona : null,
-    direccion: b.direccion,
-    referencias: b.referencias,
-    inmueble: b.inmueble,
+    hogarId: b.hogarId,
+    items: b.items,
     fecha: b.fecha,
     turno: b.turno as NuevaSolicitudInput['turno'],
-    cliente: { nombre: b.nombre, telefono: b.telefono },
+    metodoPago: b.metodoPago,
     aceptaPrivacidad: b.aceptaPrivacidad as true,
+    ...(b.modo ? { modo: b.modo } : {}),
+    ...(b.modo !== 'ofertas' && b.personaPreferidaId ? { personaPreferidaId: b.personaPreferidaId } : {}),
+    ...(b.modo === 'ofertas' && centavosDeTexto(b.precioSugerido) != null
+      ? { precioSugeridoCentavos: centavosDeTexto(b.precioSugerido) }
+      : {}),
+    ...(b.notas.trim() ? { notas: b.notas.trim() } : {}),
   }
 }
 
-/**
- * Traduce las rutas de error a mensajes para el cliente.
- * Usa el mensaje de `nuevaSolicitudSchema`; solo los campos que el esquema no explica
- * (selecciones como servicio, municipio o turno) llevan un texto propio.
- */
 export function mensajesDeError(
   issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>,
 ): Errores {
@@ -95,21 +128,31 @@ export function mensajesDeError(
   return errores
 }
 
-/** Valida todo el borrador con las reglas del dominio. La fecha además debe ser desde mañana. */
-export function validar(b: Borrador, idempotencyKey: string, hoy: string): Errores {
+export function validar(b: Borrador, idempotencyKey: string, hoy: string, catalogo: readonly ServicioCatalogo[]): Errores {
+  const errores: Errores = {}
+  if (!b.hogarId) errores.hogarId = MENSAJES_CAMPO.hogarId ?? 'Elige una casa.'
+  const itemsVal = validarItems(b.items, catalogo)
+  if (!itemsVal.ok) errores.items = itemsVal.mensaje
   const r = nuevaSolicitudSchema.safeParse(aEntrada(b, idempotencyKey))
-  const errores = r.success ? {} : mensajesDeError(r.error.issues)
+  Object.assign(errores, r.success ? {} : mensajesDeError(r.error.issues))
   if (!b.fecha) errores.fecha = MENSAJES_CAMPO.fechaVacia
-  else if (FECHA_RE.test(b.fecha) && b.fecha < fechaMinima(hoy))
-    errores.fecha = MENSAJES_CAMPO.fechaPasada
+  else if (FECHA_RE.test(b.fecha) && b.fecha < fechaMinima(hoy)) errores.fecha = MENSAJES_CAMPO.fechaPasada
+  // Modo, favorita y precio sugerido: la regla es del dominio (lo que Edgar habilitó).
+  if (b.modo === 'ofertas' && Number.isNaN(centavosDeTexto(b.precioSugerido))) {
+    errores.precioSugerido = MENSAJES_CAMPO.precioSugerido ?? 'Escribe solo el monto'
+  } else if (r.success) {
+    const pedido = normalizarPedido(r.data, FIXO_CONFIG)
+    if (!pedido.ok) errores[b.modo === 'ofertas' ? 'precioSugerido' : 'modo'] = pedido.mensaje
+  }
+  delete errores.precioSugeridoCentavos
   return errores
 }
 
-/** Campos (o prefijos de campo) que se piden en cada paso. */
 export const CAMPOS_POR_PASO: Record<Paso, readonly string[]> = {
-  1: ['servicioId'],
-  2: ['municipioId', 'zona', 'direccion', 'referencias', 'inmueble'],
-  3: ['fecha', 'turno', 'cliente', 'aceptaPrivacidad'],
+  1: ['hogarId'],
+  2: ['items'],
+  3: ['fecha', 'turno', 'metodoPago', 'notas', 'frecuencia'],
+  4: ['aceptaPrivacidad', 'modo', 'personaPreferidaId', 'precioSugerido'],
 }
 
 export function erroresDelPaso(errores: Errores, paso: Paso): Errores {
@@ -119,18 +162,12 @@ export function erroresDelPaso(errores: Errores, paso: Paso): Errores {
   )
 }
 
-/** Primer paso que tiene errores, para llevar al cliente ahí al enviar. */
 export function primerPasoConError(errores: Errores): Paso | null {
   return PASOS.find((p) => Object.keys(erroresDelPaso(errores, p)).length > 0) ?? null
 }
 
-/** "55551234" o "+502 5555-1234" → "5555 1234" mientras se escribe. */
-export function formatearTelefonoEntrada(valor: string): string {
-  const d = normalizarTelefono(valor).slice(0, 8)
-  return d.length > 4 ? `${d.slice(0, 4)} ${d.slice(4)}` : d
-}
-
-/** Id del control en la página para cada clave de error. */
 export function idCampo(clave: string): string {
   return `campo-${clave.replace(/\./g, '-')}`
 }
+
+export { agregarExtra, cambiarBase, quitarExtra }

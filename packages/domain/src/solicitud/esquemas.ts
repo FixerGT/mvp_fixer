@@ -1,43 +1,69 @@
 import { z } from 'zod'
-import { MUNICIPIO_IDS } from '../catalogo/municipios'
 import { TURNO_IDS } from '../catalogo/turnos'
-import { esTelefonoGT, normalizarTelefono } from '../util/telefono'
 import { FECHA_RE } from '../util/tiempo'
+import { validarItems } from './carrito'
+import type { ServicioCatalogo } from '../catalogo/servicios'
 
 const texto = (max: number) => z.string().trim().max(max)
 
-export const inmuebleSchema = z.object({
-  tipo: z.enum(['casa', 'apartamento']),
-  habitaciones: z.number().int().min(0).max(20),
-  banos: z.number().int().min(0).max(20),
-  niveles: z.number().int().min(1).max(6),
-  mascotas: z.boolean(),
-  notas: texto(500).default(''),
+const itemSchema = z.object({
+  servicioId: z.string().min(1).max(64),
+  cantidad: z.number().int().min(1).max(9),
 })
 
-/** Lo que manda el cliente al pedir un servicio. Solo lo necesario. */
+const ubicacionSchema = z.object({
+  lat: z.number(),
+  lng: z.number(),
+  precisionM: z.number().min(0),
+})
+
+const fotoSchema = z.object({
+  id: z.string().min(1),
+  momento: z.enum(['fachada', 'antes', 'despues']),
+  tomadaEn: z.string().min(1),
+  tipoMime: z.enum(['image/jpeg', 'image/webp']),
+  /**
+   * Lo que se muestra. En el mock, la miniatura en data URL; con la API va vacía al guardar
+   * (la foto vive en el almacén de archivos) y al leer trae un enlace que vence.
+   */
+  miniatura: z.string().max(100_000),
+  /** Referencia a la foto guardada en el almacén de archivos (solo con la API). */
+  archivoId: z.string().min(1).max(64).nullish(),
+})
+
+/** Lo que manda el cliente al pedir un servicio. */
 export const nuevaSolicitudSchema = z.object({
-  /** Clave de idempotencia generada por el formulario: repetir el envío no duplica. */
   idempotencyKey: z.uuid(),
-  servicioId: z.string().min(1).max(64),
-  municipioId: z.enum(MUNICIPIO_IDS),
-  zona: z.number().int().min(1).max(25).nullable(),
-  direccion: texto(200).min(5, 'Escribe la dirección'),
-  referencias: texto(200).default(''),
-  inmueble: inmuebleSchema,
+  hogarId: z.string().min(1).max(64),
+  items: z.array(itemSchema).min(1).max(7),
   fecha: z.string().regex(FECHA_RE, 'Fecha inválida'),
   turno: z.enum(TURNO_IDS),
-  cliente: z.object({
-    nombre: texto(80).min(2, 'Escribe tu nombre'),
-    telefono: z
-      .string()
-      .refine(esTelefonoGT, 'Número de 8 dígitos')
-      .transform(normalizarTelefono),
-  }),
+  metodoPago: z.enum(['transferencia', 'tarjeta', 'efectivo']),
   aceptaPrivacidad: z.literal(true, { error: 'Necesitamos tu autorización' }),
+  /** Cómo se elige a la persona. Si falta, el predeterminado de `FIXO_CONFIG.modos`. */
+  modo: z.enum(['rapido', 'ofertas']).optional(),
+  /** «Fixer elige»: persona favorita a la que se ofrece primero. */
+  personaPreferidaId: z.string().min(1).max(64).nullish(),
+  /** «Con ofertas»: precio que sugiere el cliente (centavos). */
+  precioSugeridoCentavos: z.number().int().positive().max(100_000_00).nullish(),
+  notas: texto(300).optional(),
 })
+
 export type NuevaSolicitudInput = z.input<typeof nuevaSolicitudSchema>
 export type NuevaSolicitud = z.output<typeof nuevaSolicitudSchema>
+
+export function nuevaSolicitudConCatalogo(
+  input: unknown,
+  catalogo: readonly ServicioCatalogo[],
+):
+  | { ok: true; data: NuevaSolicitud }
+  | { ok: false; mensaje: string } {
+  const p = nuevaSolicitudSchema.safeParse(input)
+  if (!p.success) return { ok: false, mensaje: 'Datos inválidos' }
+  const val = validarItems(p.data.items, catalogo)
+  if (!val.ok) return { ok: false, mensaje: val.mensaje }
+  return { ok: true, data: p.data }
+}
 
 export const TIPOS_COMPROBANTE = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const
 export const MAX_COMPROBANTE_BYTES = 5 * 1024 * 1024
@@ -50,11 +76,12 @@ export const archivoComprobanteSchema = z.object({
     .int()
     .positive()
     .max(MAX_COMPROBANTE_BYTES, 'El archivo pesa más de 5 MB'),
+  /** Referencia al archivo subido (`subirArchivo`). En el mock no se guarda el contenido. */
+  archivoId: z.string().min(1).max(64).nullish(),
 })
 
 const motivo = texto(300).min(3, 'Escribe el motivo')
 
-/** Acciones sobre una solicitud. Cada una pasa por la máquina de estados. */
 export const accionSchema = z.discriminatedUnion('tipo', [
   z.object({
     tipo: z.literal('cotizar'),
@@ -66,19 +93,86 @@ export const accionSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('verificar_comprobante') }),
   z.object({ tipo: z.literal('rechazar_comprobante'), motivo }),
   z.object({ tipo: z.literal('asignar'), proveedorId: z.string().min(1) }),
-  z.object({ tipo: z.literal('iniciar') }),
-  z.object({ tipo: z.literal('finalizar') }),
+  /** "Voy en camino": la persona asignada salió hacia la casa. No lleva ubicación. */
+  z.object({ tipo: z.literal('marcar_en_camino') }),
+  z.object({
+    tipo: z.literal('registrar_llegada'),
+    en: z.string().min(1),
+    ubicacion: ubicacionSchema.nullish(),
+    foto: fotoSchema,
+    /**
+     * Confirmación en persona: el texto del QR que muestra el cliente o el código de 4 dígitos.
+     * Sin esto, la llegada queda «sin código» (no había nadie) y se avisa al cliente.
+     */
+    presencial: z
+      .object({ metodo: z.enum(['qr', 'codigo']), valor: z.string().trim().min(1).max(128) })
+      .optional(),
+  }),
+  z.object({ tipo: z.literal('registrar_llegada_manual'), motivo }),
+  z.object({ tipo: z.literal('subir_foto'), momento: z.enum(['antes', 'despues']), foto: fotoSchema }),
+  z.object({
+    tipo: z.literal('registrar_salida'),
+    en: z.string().min(1),
+    ubicacion: ubicacionSchema.nullish(),
+    cobroEfectivoCentavos: z.number().int().positive().nullish(),
+  }),
+  z.object({
+    tipo: z.literal('confirmar_servicio'),
+    efectivoDeclaradoCentavos: z.number().int().positive().nullish(),
+  }),
+  z.object({
+    tipo: z.literal('abrir_disputa'),
+    motivo: z.enum(['no_llego', 'incompleto', 'dano', 'cobro', 'otro']),
+    detalle: texto(500).min(10, 'Cuéntanos qué pasó'),
+  }),
+  z.object({ tipo: z.literal('vencer_ventana') }),
+  z.object({
+    tipo: z.literal('resolver_disputa'),
+    resultado: z.enum(['favor_cliente', 'favor_proveedor', 'parcial']),
+    nota: texto(500).min(10, 'Escribe al menos 10 caracteres'),
+  }),
   z.object({
     tipo: z.literal('registrar_llamada'),
     resultado: z.enum(['conforme', 'con_observaciones', 'no_contesta']),
     nota: texto(500).default(''),
   }),
-  z.object({ tipo: z.literal('cerrar') }),
   z.object({ tipo: z.literal('cancelar'), motivo }),
+  // ---------- «Fixer elige» (modos.ts) ----------
+  /** Ofrecer el servicio a una persona; sin `proveedorId`, a la mejor disponible. */
+  z.object({ tipo: z.literal('ofrecer_servicio'), proveedorId: z.string().min(1).optional() }),
+  z.object({ tipo: z.literal('aceptar_servicio') }),
+  z.object({ tipo: z.literal('rechazar_servicio'), motivo: texto(300).default('') }),
+  z.object({ tipo: z.literal('vencer_ofrecimiento') }),
+  z.object({ tipo: z.literal('pedir_cambio_persona'), motivo }),
+  // ---------- «Con ofertas» (ofertas.ts) ----------
+  z.object({
+    tipo: z.literal('ofertar'),
+    montoCentavos: z.number().int().positive().max(100_000_00),
+    comentario: texto(200).default(''),
+  }),
+  z.object({ tipo: z.literal('retirar_oferta'), ofertaId: z.string().min(1).max(32) }),
+  z.object({ tipo: z.literal('elegir_oferta'), ofertaId: z.string().min(1).max(32) }),
+  z.object({ tipo: z.literal('cerrar_publicacion') }),
+  z.object({ tipo: z.literal('pasar_a_rapido') }),
   z.object({
     tipo: z.literal('evaluar'),
     estrellas: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
     comentario: texto(500).default(''),
+    /** Etiquetas rápidas de `politicas.calificacion.etiquetas`. */
+    etiquetas: z.array(texto(40).min(1)).max(10).default([]),
+  }),
+  /** Cambiar la fecha y el turno (`reprogramacion.ts`). */
+  z.object({
+    tipo: z.literal('reprogramar'),
+    fecha: z.string().regex(FECHA_RE, 'Fecha inválida'),
+    turno: z.enum(TURNO_IDS),
+    motivo: texto(300).default(''),
+  }),
+  /** Propina opcional al terminar (`pagos/propina.ts`). En centavos. */
+  z.object({
+    tipo: z.literal('dar_propina'),
+    montoCentavos: z.number().int().positive().max(100_000_00),
+    metodo: z.enum(['transferencia', 'tarjeta', 'efectivo']),
   }),
 ])
 export type AccionInput = z.input<typeof accionSchema>

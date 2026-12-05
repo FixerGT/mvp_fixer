@@ -1,0 +1,26 @@
+/** Solo rutas internas absolutas (`/…`), sin `//` ni esquemas externos. */
+export function rutaSiguienteValida(siguiente: string | null | undefined, fallback: string): string {
+  const s = siguiente?.trim()
+  if (!s || !s.startsWith('/') || s.startsWith('//')) return fallback
+  return s
+}
+
+export type SesionTipoRuta = 'cliente' | 'equipo' | 'proveedor'
+
+/** Rutas de destino permitidas tras iniciar sesión, según el tipo de cuenta. */
+export function rutaPermitida(tipo: SesionTipoRuta, ruta: string): boolean {
+  if (ruta.startsWith('/panel')) return tipo === 'equipo'
+  if (ruta.startsWith('/proveedor')) return tipo === 'proveedor'
+  if (tipo === 'cliente') return true
+  if (tipo === 'equipo') return ruta.startsWith('/panel')
+  return ruta.startsWith('/proveedor')
+}
+
+export function rutaSiguientePara(
+  tipo: SesionTipoRuta,
+  siguiente: string | null | undefined,
+  fallback: string,
+): string {
+  const candidata = rutaSiguienteValida(siguiente, fallback)
+  return rutaPermitida(tipo, candidata) ? candidata : fallback
+}

@@ -1,38 +1,70 @@
 'use client'
 
 import Link from 'next/link'
-import { Suspense, useMemo, type ReactNode } from 'react'
+import { Suspense, useSyncExternalStore, type ReactNode } from 'react'
+import { PaletaComandos, usePaletaComandos } from '@/features/buscador/components/paleta-comandos'
+import { InvitacionRecorrido } from '@/features/recorrido/components/invitacion-recorrido'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
-import { AvisoDemo } from '@/shared/ui/aviso-demo'
 import { Logo } from '@/shared/ui/logo'
 import { AvisosProvider } from '../hooks/use-avisos'
-import { PanelContexto, useUsuarioGuardado, type ContextoPanel } from '../hooks/use-panel'
-import { elegirActor } from '../model/actor'
+import { PanelContexto, useActorPanel, type ContextoPanel } from '../hooks/use-panel'
+import { BarraSuperior } from './barra-superior'
+import { IconoPanelColapsar, IconoPanelExpandir } from './iconos'
 import { Navegacion } from './navegacion'
-import { ReiniciarDemo } from './reiniciar-demo'
-import { SelectorUsuario } from './selector-usuario'
+
+const CLAVE_COLAPSADO = 'fixer-panel-sidebar'
+const EVENTO_COLAPSADO = 'fixer-panel-sidebar'
+
+function leerColapsado(): boolean {
+  try {
+    return window.localStorage.getItem(CLAVE_COLAPSADO) === '1'
+  } catch {
+    return false
+  }
+}
+
+function suscribirColapsado(cb: () => void) {
+  const h = () => cb()
+  window.addEventListener(EVENTO_COLAPSADO, h)
+  window.addEventListener('storage', h)
+  return () => {
+    window.removeEventListener(EVENTO_COLAPSADO, h)
+    window.removeEventListener('storage', h)
+  }
+}
+
+function alternarColapsado() {
+  const next = !leerColapsado()
+  try {
+    window.localStorage.setItem(CLAVE_COLAPSADO, next ? '1' : '0')
+  } catch {
+    /* sin almacenamiento */
+  }
+  window.dispatchEvent(new Event(EVENTO_COLAPSADO))
+}
+
+function useSidebarColapsado() {
+  return useSyncExternalStore(suscribirColapsado, leerColapsado, () => false)
+}
 
 /**
- * Marco del Panel de Fixer: barra lateral en escritorio, barra superior y
- * pestañas inferiores en móvil. Define con qué usuario se trabaja.
+ * Marco del panel en L: lateral fija, barra superior y contenido con scroll interno.
  */
 export function PanelShell({ children }: { children: ReactNode }) {
   const enCliente = useEnCliente()
   const usuarios = useConsulta('usuarios', (r) => r.listarUsuarios())
-  const guardado = useUsuarioGuardado()
-
-  const ctx = useMemo<ContextoPanel | null>(() => {
-    if (!usuarios) return null
-    const actor = elegirActor(usuarios, guardado)
-    return actor ? { actor, esAdmin: actor.tipo === 'admin', usuarios } : null
-  }, [usuarios, guardado])
+  const colapsado = useSidebarColapsado()
+  const ctx = useActorPanel(usuarios) as ContextoPanel | null
 
   const listo = enCliente && ctx
+  const paleta = usePaletaComandos()
+
+  const anchoLateral = colapsado ? 'w-[60px]' : 'w-[240px]'
 
   return (
     <AvisosProvider>
       <PanelContexto.Provider value={ctx}>
-        <div className="min-h-dvh bg-bg font-ui text-[13.5px] leading-[1.45] text-ink lg:grid lg:h-dvh lg:grid-cols-[220px_minmax(0,1fr)] lg:overflow-hidden">
+        <div className="min-h-dvh overflow-x-clip bg-bg font-ui text-[13.5px] leading-[1.45] text-ink lg:flex lg:h-dvh lg:overflow-hidden">
           <a
             href="#contenido"
             className="sr-only z-50 rounded-control bg-anil px-3 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -40,46 +72,60 @@ export function PanelShell({ children }: { children: ReactNode }) {
             Ir al contenido
           </a>
 
-          <aside className="hidden flex-col gap-5 border-r border-line bg-white px-3 py-4 lg:flex">
+          <aside
+            className={`hidden shrink-0 flex-col border-r border-line bg-white py-4 lg:flex ${anchoLateral} ${
+              colapsado ? 'px-1.5' : 'px-3'
+            }`}
+          >
             <Link
               href="/panel"
-              className="flex items-center gap-2 rounded-control px-2 text-[15px]"
+              className={`mb-4 flex items-center gap-2 rounded-control text-[15px] ${
+                colapsado ? 'justify-center px-1 py-1' : 'px-2'
+              }`}
             >
-              <Logo />
-              <span className="font-semibold text-mut">Panel</span>
+              <Logo conNombre={!colapsado} />
             </Link>
-            <nav aria-label="Secciones del panel">
+            <nav aria-label="Secciones del panel" className="min-h-0 flex-1 overflow-y-auto">
               <Suspense fallback={null}>
-                <Navegacion esAdmin={!!ctx?.esAdmin} variante="lateral" />
+                <Navegacion esAdmin={!!ctx?.esAdmin} variante="lateral" colapsado={colapsado} />
               </Suspense>
             </nav>
-            <div className="mt-auto space-y-3 border-t border-line pt-4">
-              <AvisoDemo />
-              {listo && <SelectorUsuario actor={ctx.actor} usuarios={ctx.usuarios} />}
-              <ReiniciarDemo />
-            </div>
+            <button
+              type="button"
+              onClick={alternarColapsado}
+              className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-control border border-line bg-soft text-mut hover:text-ink"
+              aria-label={colapsado ? 'Expandir menú lateral' : 'Contraer menú lateral'}
+            >
+              {colapsado ? <IconoPanelExpandir /> : <IconoPanelColapsar />}
+              {!colapsado && <span className="text-[12px] font-semibold">Contraer</span>}
+            </button>
           </aside>
 
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-white px-4 lg:hidden">
-            <Link href="/panel" className="shrink-0 rounded-control text-[18px]">
-              <Logo conNombre={false} titulo="Panel de Fixer" />
-            </Link>
-            <AvisoDemo className="shrink-0 px-2.5! text-[12px]!" />
-            {listo ? (
-              <SelectorUsuario actor={ctx.actor} usuarios={ctx.usuarios} compacto />
-            ) : (
-              <div className="flex-1" />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:h-dvh">
+            {listo && (
+              <BarraSuperior actor={ctx.actor} paleta={paleta} />
             )}
-            <ReiniciarDemo compacto />
-          </header>
+            {!listo && (
+              <header className="flex h-14 shrink-0 items-center border-b border-line bg-white px-3 lg:hidden">
+                <Link href="/panel" className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control">
+                  <Logo conNombre={false} titulo="Panel de Fixer" />
+                </Link>
+              </header>
+            )}
 
-          <main
-            id="contenido"
-            tabIndex={-1}
-            className="min-w-0 pb-16 outline-none lg:h-dvh lg:overflow-y-auto lg:pb-0"
-          >
-            {children}
-          </main>
+            <main
+              id="contenido"
+              tabIndex={-1}
+              className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none lg:pb-0"
+            >
+              {listo && (
+                <Suspense fallback={null}>
+                  <InvitacionRecorrido />
+                </Suspense>
+              )}
+              {children}
+            </main>
+          </div>
 
           <nav
             aria-label="Secciones del panel"
@@ -90,6 +136,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
             </Suspense>
           </nav>
         </div>
+        {paleta.abierta && <PaletaComandos abierta cerrar={paleta.cerrar} />}
       </PanelContexto.Provider>
     </AvisosProvider>
   )

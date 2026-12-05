@@ -2,15 +2,16 @@ import {
   etiquetaTurno,
   formatoFechaServicio,
   nombreMunicipio,
+  type LineaCarrito,
   type Proveedor,
   type Solicitud,
 } from '@fixer/domain'
 import type { ReactNode } from 'react'
-import { nombreDePila } from '../model/seguimiento'
+import { inmuebleVista, municipioSolicitud } from '@/shared/lib/solicitud-vista'
 import { Tarjeta } from './tarjeta'
 
 function textoInmueble(s: Solicitud): string {
-  const i = s.inmueble
+  const i = inmuebleVista(s)
   const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
   return [
     i.tipo === 'casa' ? 'Casa' : 'Apartamento',
@@ -25,47 +26,43 @@ function textoInmueble(s: Solicitud): string {
 
 export function ResumenSolicitud({
   solicitud: s,
-  nombreServicio,
-  proveedores,
+  lineas,
+  ocultarDireccion,
 }: {
   solicitud: Solicitud
-  nombreServicio: string | undefined
-  proveedores: Proveedor[] | undefined
+  lineas: LineaCarrito[]
+  proveedores?: Proveedor[] | undefined
+  ocultarDireccion?: boolean
 }) {
-  const proveedor = s.proveedorId ? proveedores?.find((p) => p.id === s.proveedorId) : undefined
-  const lugar = [nombreMunicipio(s.municipioId), s.zona ? `zona ${s.zona}` : null]
+  const zona = s.zona ?? s.hogarSnapshot.zona
+  const lugar = [nombreMunicipio(municipioSolicitud(s)), zona ? `zona ${zona}` : null]
     .filter(Boolean)
     .join(', ')
+  const nombreServicio = lineas.map((l) => l.nombre).join(' · ')
 
   return (
     <Tarjeta id="resumen" titulo="Tu limpieza">
       <dl className="mt-3 divide-y divide-line">
         <Fila termino="Servicio">
-          {nombreServicio ?? '—'}
+          {nombreServicio || '—'}
           <span className="block text-sm text-mut">{textoInmueble(s)}</span>
         </Fila>
         <Fila termino="Cuándo">
           <span className="block first-letter:uppercase">{formatoFechaServicio(s.fecha)}</span>
           <span className="block text-sm tabular-nums text-mut">{etiquetaTurno(s.turno)}</span>
         </Fila>
-        <Fila termino="Dónde">
-          {s.direccion}
-          <span className="block text-sm text-mut">
-            {lugar}
-            {s.referencias && ` · ${s.referencias}`}
-          </span>
-        </Fila>
-        {proveedor && (
-          <Fila termino="Tu personal">
-            <span className="flex items-center gap-2.5">
-              <span
-                aria-hidden
-                className="grid h-8 w-8 place-items-center rounded-full bg-sol-l text-sm font-bold text-sol-d"
-              >
-                {nombreDePila(proveedor.nombre).charAt(0)}
-              </span>
-              {nombreDePila(proveedor.nombre)}
+        {!ocultarDireccion && (
+          <Fila termino="Dónde">
+            {s.direccion ?? 'Tu casa registrada'}
+            <span className="block text-sm text-mut">
+              {lugar}
+              {s.referencias && ` · ${s.referencias}`}
             </span>
+          </Fila>
+        )}
+        {ocultarDireccion && (
+          <Fila termino="Dónde">
+            <span className="text-mut">{lugar}</span>
           </Fila>
         )}
       </dl>

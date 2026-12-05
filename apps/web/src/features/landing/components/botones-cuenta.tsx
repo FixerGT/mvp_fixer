@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { claseBoton } from '@/shared/ui/boton'
-import { BOTONES, ENLACES } from '../content/textos'
-import { useLanding } from '../model/rol'
+import { ACCESO_POR_ROL, CTA_POR_SESION } from '../content/textos'
+import { CLAVES_ACCESO, useClaveAcceso, type ClaveAcceso } from '../model/rol'
 
 type Estilo = 'principal' | 'secundario' | 'sol' | 'contorno-claro'
 
@@ -16,39 +16,77 @@ function clase(estilo: Estilo, extra = '') {
   return estilo === 'contorno-claro' ? `${CONTORNO_CLARO} ${extra}` : claseBoton(estilo, extra)
 }
 
-function IconoExterno() {
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 3h4v4M13 3 7 9M11 9.5V13H3V5h3.5" />
-    </svg>
-  )
+/** Dónde van los botones: barra superior, barra fija de abajo en móvil o cierre. */
+type Lugar = 'nav' | 'barra' | 'cierre'
+
+const LUGARES: Record<
+  Lugar,
+  { grupo: (cantidad: number) => string; alta: Estilo; entrada: Estilo; extra: string }
+> = {
+  // Arriba manda "Ingresar"; en el cierre, crear la cuenta o postularse.
+  nav: {
+    grupo: () => 'flex items-center gap-3',
+    alta: 'secundario',
+    entrada: 'principal',
+    extra: 'min-h-[46px] px-5',
+  },
+  barra: {
+    grupo: (n) => `grid gap-3 ${n > 1 ? 'grid-cols-2' : 'grid-cols-1'}`,
+    alta: 'secundario',
+    entrada: 'principal',
+    extra: 'min-h-[50px] px-3',
+  },
+  cierre: {
+    grupo: () => 'mt-10 flex flex-col gap-3 sm:flex-row sm:gap-4',
+    alta: 'sol',
+    entrada: 'contorno-claro',
+    extra: 'px-8',
+  },
 }
 
-/** "Crear cuenta": el cliente va a /solicitar; quien ofrece su oficio, a fixer.gt/oportunidades. */
-export function CrearCuenta({ estilo, className }: { estilo: Estilo; className?: string }) {
-  const { rol } = useLanding()
-  if (rol === 'oficio') {
-    return (
-      <a href={ENLACES.oportunidades} target="_blank" rel="noopener" className={clase(estilo, className)}>
-        {BOTONES.crearCuenta}
-        <IconoExterno />
-        <span className="sr-only">{BOTONES.otraPestana}</span>
-      </a>
-    )
+/** Los dos enlaces de cada grupo: el de alta (o el secundario con sesión) y el de entrada. */
+function enlacesDe(clave: ClaveAcceso) {
+  if (clave === 'cliente' || clave === 'oficio') {
+    const a = ACCESO_POR_ROL[clave]
+    return { alta: a.alta, entrada: a.ingresar }
   }
+  const s = CTA_POR_SESION[clave.slice('sesion-'.length) as keyof typeof CTA_POR_SESION]
+  return { alta: s.secundario, entrada: s.principal }
+}
+
+function Grupo({ clave, lugar, pendiente }: { clave: ClaveAcceso; lugar: Lugar; pendiente?: boolean }) {
+  const l = LUGARES[lugar]
+  const { alta, entrada } = enlacesDe(clave)
+  // Con un solo enlace (sesión de equipo o de personal), ese es el destacado.
+  const estiloEntrada = alta ? l.entrada : lugar === 'cierre' ? 'sol' : 'principal'
   return (
-    <Link href={ENLACES.solicitar} className={clase(estilo, className)}>
-      {BOTONES.crearCuenta}
-    </Link>
+    <div className={l.grupo(alta ? 2 : 1)} data-solo-acceso={pendiente ? clave : undefined}>
+      {alta && (
+        <Link href={alta.href} className={clase(l.alta, l.extra)}>
+          {alta.texto}
+        </Link>
+      )}
+      <Link href={entrada.href} className={clase(estiloEntrada, l.extra)}>
+        {entrada.texto}
+      </Link>
+    </div>
   )
 }
 
-/** "Ingresar": abre el diálogo para buscar tu servicio con tu número de WhatsApp. */
-export function Ingresar({ estilo, className }: { estilo: Estilo; className?: string }) {
-  const { abrirIngresar } = useLanding()
+/**
+ * Botones de entrada de la portada. Sin sesión dependen del rol elegido
+ * (cliente: Crear cuenta / Ingresar; quien quiere trabajar: Postularme / Ingresar).
+ * Con sesión llevan a lo suyo: Mi hogar, el panel o sus servicios.
+ */
+export function BotonesAcceso({ lugar }: { lugar: Lugar }) {
+  const clave = useClaveAcceso()
+  if (clave) return <Grupo clave={clave} lugar={lugar} />
+  // Antes de hidratar se pintan todos los grupos y el CSS deja ver el que marcó el script en línea.
   return (
-    <button type="button" aria-haspopup="dialog" onClick={abrirIngresar} className={clase(estilo, className)}>
-      {BOTONES.ingresar}
-    </button>
+    <>
+      {CLAVES_ACCESO.map((c) => (
+        <Grupo key={c} clave={c} lugar={lugar} pendiente />
+      ))}
+    </>
   )
 }

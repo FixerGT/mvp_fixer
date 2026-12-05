@@ -12,6 +12,8 @@ import {
   type TIPOS_COMPROBANTE,
 } from '@fixer/domain'
 import { useId, useState } from 'react'
+import { EnlaceArchivo } from '@/features/archivos/components/enlace-archivo'
+import { useSubirArchivo } from '@/features/archivos/hooks/use-subir-archivo'
 import { ETIQUETA_COMPROBANTE } from '@/features/bitacora/model/cambios'
 import {
   BotonPanel,
@@ -92,6 +94,7 @@ export function Pago({ s, principal }: { s: Solicitud; principal: boolean }) {
           <BotonPanel
             variante={principal ? 'principal' : 'secundario'}
             disabled={revision.ocupado}
+            aria-keyshortcuts="P"
             onClick={() =>
               revision.ejecutar(
                 { tipo: 'verificar_comprobante' },
@@ -173,11 +176,19 @@ function TarjetaComprobante({ c, atenuada = false }: { c: Comprobante; atenuada?
           <time dateTime={c.revisadoEn}>{formatoFechaHora(c.revisadoEn)}</time>
         </p>
       )}
-      <p className="mt-1 text-[12px] text-mut italic">
-        Archivo simulado en la demo: no se guarda el archivo.
+      <p className="mt-1 text-[12px] text-mut">
+        {c.archivoId ? (
+          <EnlaceArchivo archivoId={c.archivoId} sinArchivo={<SinArchivo />} />
+        ) : (
+          <SinArchivo />
+        )}
       </p>
     </div>
   )
+}
+
+function SinArchivo() {
+  return <span className="italic">Sin archivo guardado: solo el nombre, el tipo y el tamaño.</span>
 }
 
 function DialogoRechazo({
@@ -251,11 +262,15 @@ function DialogoRegistrar({
   abierto: boolean
   alCerrar: () => void
 }) {
-  const { ejecutar, error, ocupado } = useEjecutar(s.id)
+  const { ejecutar, error, ocupado: ejecutando } = useEjecutar(s.id)
+  const { subir, subiendo } = useSubirArchivo()
+  const ocupado = ejecutando || subiendo
+  const [errorArchivo, setErrorArchivo] = useState<string | null>(null)
   const [archivo, setArchivo] = useState<{
     nombre: string
     tipoMime: TipoComprobante
     tamanoBytes: number
+    contenido: File
   } | null>(null)
   const id = useId()
   return (
@@ -266,13 +281,38 @@ function DialogoRegistrar({
         alCerrar()
       }}
       titulo="Registrar comprobante"
-      descripcion="Para cuando el cliente manda la foto de la transferencia por WhatsApp. En la demo solo se guardan el nombre, el tipo y el tamaño."
+      descripcion="Para cuando el cliente manda la foto de la transferencia por WhatsApp."
     >
       <form
         onSubmit={async (e) => {
           e.preventDefault()
+          setErrorArchivo(null)
+          let registrado: {
+            nombre: string
+            tipoMime: TipoComprobante
+            tamanoBytes: number
+            archivoId?: string
+          } = ARCHIVO_DE_EJEMPLO
+          if (archivo) {
+            const subido = await subir({
+              proposito: 'comprobante',
+              archivo: archivo.contenido,
+              nombre: archivo.nombre,
+              solicitudId: s.id,
+            })
+            if (!subido.ok) {
+              setErrorArchivo(subido.mensaje)
+              return
+            }
+            registrado = {
+              nombre: archivo.nombre,
+              tipoMime: archivo.tipoMime,
+              tamanoBytes: archivo.tamanoBytes,
+              archivoId: subido.archivo.archivoId,
+            }
+          }
           const ok = await ejecutar(
-            { tipo: 'subir_comprobante', archivo: archivo ?? ARCHIVO_DE_EJEMPLO },
+            { tipo: 'subir_comprobante', archivo: registrado },
             'Comprobante registrado. Revísalo y verifícalo.',
           )
           if (ok) {
@@ -293,7 +333,12 @@ function DialogoRegistrar({
             // El tipo y el tamaño los valida el dominio (archivoComprobanteSchema) al registrar.
             setArchivo(
               f
-                ? { nombre: f.name, tipoMime: f.type as TipoComprobante, tamanoBytes: f.size }
+                ? {
+                    nombre: f.name,
+                    tipoMime: f.type as TipoComprobante,
+                    tamanoBytes: f.size,
+                    contenido: f,
+                  }
                 : null,
             )
           }}
@@ -304,7 +349,7 @@ function DialogoRegistrar({
             ? `${archivo.nombre} · ${formatoTamano(archivo.tamanoBytes)}`
             : `Si no adjuntas nada, se registra un archivo de ejemplo (${ARCHIVO_DE_EJEMPLO.nombre}).`}
         </p>
-        <ErrorEnLinea>{error}</ErrorEnLinea>
+        <ErrorEnLinea>{errorArchivo ?? error}</ErrorEnLinea>
         <PieAcciones>
           <BotonPanel onClick={alCerrar}>Cancelar</BotonPanel>
           <BotonPanel type="submit" variante="principal" disabled={ocupado}>

@@ -99,5 +99,83 @@ describe('bitácora legible', () => {
     expect(etiquetaActor({ tipo: 'agente', id: 'u', nombre: 'Lucía Pérez' })).toBe(
       'Lucía Pérez · Agente',
     )
+    expect(etiquetaActor({ tipo: 'cliente', id: 'c', nombre: 'Gabriela López' })).toBe(
+      'Gabriela López · Cliente',
+    )
+    expect(etiquetaActor({ tipo: 'cliente', id: 'cliente-web', nombre: 'Cliente' })).toBe('Cliente')
+  })
+
+  it('la llegada y la verificación se leen sin mostrar el código', () => {
+    const c = cambiosLegibles(
+      {
+        antes: { verificacion: { codigoLlegada: '', qrToken: '', intentosFallidos: 0, fotos: [] } },
+        despues: {
+          verificacion: { codigoLlegada: '••••', qrToken: '••••', intentosFallidos: 0, fotos: [] },
+        },
+      },
+      n,
+    )
+    expect(c).toEqual([{ campo: 'Verificación', antes: '—', despues: 'Código de llegada generado' }])
+    expect(JSON.stringify(c)).not.toContain('••••')
+
+    const casa = cambiosLegibles(
+      { antes: { verificacion: null }, despues: { verificacion: { metodo: 'llamada', nota: 'Portón negro' } } },
+      n,
+    )
+    expect(casa[0]?.despues).toBe('Por llamada · “Portón negro”')
+
+    const llegada = cambiosLegibles(
+      { antes: null, despues: { llegada: { metodo: 'qr', confianza: 'alta', motivo: null } } },
+      n,
+    )
+    expect(llegada[0]?.despues).toBe('Con el QR · confianza alta')
+    expect(etiquetaAccion({ accion: 'llegada_bloqueada', entidad: 'solicitud' })).toContain('bloqueó')
+  })
+
+  it('el chat solo deja «se abrió / se cerró», en palabras', () => {
+    expect(etiquetaAccion({ accion: 'chat_abierto', entidad: 'solicitud' })).toBe('Se abrió el chat del servicio')
+    expect(etiquetaAccion({ accion: 'chat_cerrado', entidad: 'solicitud' })).toBe('Se cerró el chat del servicio')
+    const cierre = cambiosLegibles(
+      { antes: { chat: 'abierto' }, despues: { chat: 'cerrado', motivo: 'plazo' } },
+      n,
+    )
+    expect(cierre).toEqual([
+      { campo: 'Chat', antes: 'Abierto', despues: 'Cerrado' },
+      { campo: 'Motivo', antes: '—', despues: 'Pasó el plazo' },
+    ])
+  })
+
+  it('cambio de fecha y propina se leen en palabras, sin los datos para avisos', () => {
+    expect(etiquetaAccion({ accion: 'reprogramar', entidad: 'solicitud' })).toBe('Cambió la fecha del servicio')
+    expect(etiquetaAccion({ accion: 'dar_propina', entidad: 'solicitud' })).toBe('Dejó una propina')
+    const cambio = cambiosLegibles(
+      {
+        antes: { fecha: '2026-11-30', reprogramaciones: undefined },
+        despues: {
+          fecha: '2026-12-02',
+          reprogramaciones: [
+            {
+              de: { fecha: '2026-11-30', turno: 'manana' },
+              a: { fecha: '2026-12-02', turno: 'tarde' },
+              asignacion: 'se_mantiene',
+            },
+          ],
+          de: { fecha: '2026-11-30', turno: 'manana' },
+          asignacion: 'se_mantiene',
+        },
+      },
+      n,
+    )
+    expect(cambio.map((c) => c.campo)).toEqual(['Fecha', 'Cambio de fecha'])
+    expect(cambio[1]).toMatchObject({ antes: 'Sin cambios de fecha' })
+    expect(cambio[1]?.despues).toContain('sigue la misma persona')
+    const propina = cambiosLegibles(
+      {
+        antes: { propina: undefined },
+        despues: { propina: { montoCentavos: 3000, metodo: 'efectivo' }, propinaDada: { montoCentavos: 3000 } },
+      },
+      n,
+    )
+    expect(propina).toEqual([{ campo: 'Propina', antes: 'Sin propina', despues: 'Q 30.00 · Efectivo' }])
   })
 })

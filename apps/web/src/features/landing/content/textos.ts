@@ -3,18 +3,34 @@
  * Reglas: tú (nunca vos), frases cortas, lenguaje de negocio.
  * No se dicen "app", "plataforma", "programa", "sistema" ni "CRM".
  */
-import { FIXO_CONFIG, MUNICIPIOS, OFICIOS, TURNOS } from '@fixer/domain'
+import { FIXO_CONFIG, MUNICIPIOS, OFICIOS, REGLAS_ACCESO, TURNOS } from '@fixer/domain'
+import { RUTAS } from '@/shared/lib/rutas'
 
+/** Lo que eligió la persona en el selector de la portada. */
 export type Rol = 'cliente' | 'oficio'
 
 export const ENLACES = {
-  solicitar: '/solicitar',
-  oportunidades: 'https://fixer.gt/oportunidades',
-  panel: '/panel',
+  solicitar: RUTAS.solicitar,
+  ingresar: RUTAS.ingresar,
+  crearCuenta: RUTAS.crearCuenta,
+  trabaja: RUTAS.trabaja,
+  proveedorEntrar: RUTAS.entrarPersonal,
+  miHogar: RUTAS.miHogar,
+  panel: RUTAS.panel,
+  proveedor: RUTAS.personal,
   terminos: '/terminos',
   privacidad: '/privacidad',
   whatsapp: `https://wa.me/502${FIXO_CONFIG.whatsapp.numeroAtencion}`,
 } as const
+
+const NOMBRE_PAGO = { transferencia: 'transferencia', tarjeta: 'tarjeta', efectivo: 'efectivo' } as const
+
+/** "transferencia, tarjeta o efectivo", según las formas de pago que hoy acepta Fixer. */
+const formasDePago = (() => {
+  const n = FIXO_CONFIG.metodosPago.map((m) => NOMBRE_PAGO[m])
+  return n.length > 1 ? `${n.slice(0, -1).join(', ')} o ${n.at(-1)}` : (n[0] ?? '')
+})()
+const conMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 const tel = FIXO_CONFIG.whatsapp.numeroAtencion
 export const WHATSAPP_VISIBLE = `${tel.slice(0, 4)}-${tel.slice(4)}`
@@ -32,9 +48,9 @@ export const HERO: Record<Rol, { pestana: string; titulo: string; texto: string 
     texto: 'Pides la limpieza, te confirmamos el precio y llega personal verificado el día y el turno que elegiste.',
   },
   oficio: {
-    pestana: 'Ofrezco mi oficio',
+    pestana: 'Quiero trabajar',
     titulo: 'Tu oficio, con más trabajo.',
-    texto: 'Comparte tu perfil. Nuestro equipo lo revisa y te asigna servicios cerca de ti, en tu horario.',
+    texto: 'Te postulas, nuestro equipo revisa tu perfil y te asigna servicios cerca de ti, en tu horario.',
   },
 }
 
@@ -43,18 +59,18 @@ export const PASOS: Record<Rol, { titulo: string; texto: string }[]> = {
     { titulo: 'Cuentas qué necesitas', texto: 'El tipo de limpieza, tu zona y el turno.' },
     { titulo: 'Te confirmamos el precio', texto: 'Antes de agendar. Sin cobros sorpresa.' },
     {
-      titulo: 'Pagas por transferencia',
-      texto: 'Subes el comprobante. Nada en efectivo.',
+      titulo: 'Pagas como prefieras',
+      texto: `${conMayuscula(formasDePago)}.`,
     },
     {
       titulo: 'Llega personal verificado',
-      texto: 'Al terminar, calificas el servicio.',
+      texto: 'Al terminar, confirmas cómo quedó y calificas.',
     },
   ],
   oficio: [
-    { titulo: 'Compartes tu perfil', texto: 'Tu experiencia, tu municipio y tu horario.' },
+    { titulo: 'Te postulas', texto: 'Tu experiencia, tu municipio y tu horario.' },
     { titulo: 'Fixer lo revisa', texto: 'Nuestro equipo valida tus datos y te llama.' },
-    { titulo: 'Recibes servicios cerca de ti', texto: 'Según tu zona y tu disponibilidad.' },
+    { titulo: 'Recibes servicios cerca de ti', texto: 'Los ves en tu teléfono, según tu zona y tu horario.' },
     { titulo: 'Creces con calificaciones', texto: 'Cada buen trabajo suma a tu perfil.' },
   ],
 }
@@ -62,7 +78,7 @@ export const PASOS: Record<Rol, { titulo: string; texto: string }[]> = {
 export const ASI_FUNCIONA = {
   titulo: 'Así funciona.',
   cambiar: {
-    cliente: '¿Ofreces tu oficio? Mira cómo funciona para ti',
+    cliente: '¿Quieres trabajar con Fixer? Mira cómo funciona para ti',
     oficio: '¿Necesitas un servicio? Mira cómo funciona para ti',
   },
 } as const
@@ -100,7 +116,7 @@ export const HISTORIA = {
     },
     {
       rotulo: 'Casa resuelta. Tú calificas.',
-      apoyo: 'Y te llamamos para saber cómo quedó.',
+      apoyo: `Tienes ${FIXO_CONFIG.horasConfirmacion} horas para confirmar.`,
       alt: 'La sala queda limpia y la persona califica con cinco estrellas.',
     },
   ],
@@ -113,7 +129,7 @@ export const EQUIPO = {
     { verbo: 'Validan', texto: 'Revisan cada solicitud y cada perfil.' },
     { verbo: 'Cotizan', texto: 'Te confirman el precio antes de agendar.' },
     { verbo: 'Asignan', texto: 'Eligen a quien trabaja cerca y en tu turno.' },
-    { verbo: 'Llaman', texto: 'Al final, para saber si todo quedó bien.' },
+    { verbo: 'Resuelven', texto: 'Si algo falló, atienden tu reclamo con las fotos del servicio.' },
   ],
 } as const
 
@@ -123,19 +139,32 @@ const hora = (h: string) => String(Number(h.slice(0, 2)))
 export const CONFIANZA = {
   titulo: 'Reglas claras para los dos lados.',
   datos: [
-    { cifra: 'Q0', texto: 'en efectivo. Pagas por transferencia, con comprobante.' },
+    { cifra: 'Verificado', texto: 'Todo el personal pasa por la revisión de nuestro equipo. Sabes quién llega.' },
+    { cifra: '3 + 3', texto: 'fotos de antes y después, con hora. Solo tú y nuestro equipo las ven.' },
+    {
+      cifra: `${FIXO_CONFIG.horasConfirmacion} h`,
+      texto: 'para confirmar que todo quedó bien o abrir un reclamo.',
+    },
     {
       cifra: `${FIXO_CONFIG.retencionDpiDias} días`,
-      texto: 'y tu DPI se borra. Solo lo usamos para validar el pago.',
+      texto: 'y el DPI se borra. Solo lo usamos para validar una transferencia.',
     },
-    { cifra: 'Verificado', texto: 'Todo el personal pasa por la revisión de nuestro equipo.' },
-    { cifra: '40+', texto: 'Contratamos a personas de 40 años o más y a migrantes retornados.' },
     { cifra: String(MUNICIPIOS.length), texto: 'municipios del departamento de Guatemala.' },
     {
       cifra: `${TURNOS.length} turnos`,
       texto: `${manana.nombre}, de ${hora(manana.inicio)} a ${hora(manana.fin)}. ${tarde.nombre}, de ${hora(tarde.inicio)} a ${hora(tarde.fin)}.`,
     },
   ],
+} as const
+
+/** Qué es Fixer: quiénes somos y a quién le abrimos la puerta. */
+export const QUE_ES_FIXER = {
+  titulo: 'Qué es Fixer.',
+  descripcion:
+    'Limpieza de casas y apartamentos en el departamento de Guatemala, con personal verificado y precio confirmado antes de agendar.',
+  valores: ['Honestidad', 'Responsabilidad', 'Respeto', 'Inclusión'],
+  inclusion: 'Abrimos oportunidades a personas de 40 años o más y a migrantes guatemaltecos que retornaron.',
+  enlace: 'Trabaja con Fixer',
 } as const
 
 export const DESCRIPCION_OFICIO: Record<(typeof OFICIOS)[number]['id'], string> = {
@@ -150,7 +179,7 @@ export const OFICIOS_TEXTO = {
   texto: 'Empezamos con uno, bien hecho.',
   estado: { disponible: 'Disponible', pronto: 'Pronto' },
   otro: '¿Tienes otro oficio?',
-  otroEnlace: 'Cuéntanos en tu perfil',
+  otroEnlace: 'Cuéntanos al postularte',
 } as const
 
 export const listaMunicipios = (() => {
@@ -167,11 +196,15 @@ export const PREGUNTAS = {
     },
     {
       p: '¿Cómo pago?',
-      r: 'Por transferencia, cuando el precio ya está confirmado. Luego subes el comprobante. Por ahora no aceptamos efectivo ni tarjeta.',
+      r: `Con ${formasDePago}. Lo eliges al pedir y pagas cuando el precio ya está confirmado.`,
+    },
+    {
+      p: '¿Necesito contraseña?',
+      r: `No. Entras con tu teléfono y un código de ${REGLAS_ACCESO.digitosCodigo} dígitos que te mandamos.`,
     },
     {
       p: '¿Qué pasa con mis datos y mi DPI?',
-      r: `Pedimos solo lo necesario para el servicio. Tu DPI se borra a los ${FIXO_CONFIG.retencionDpiDias} días.`,
+      r: `Pedimos solo lo necesario para el servicio. Si pagas por transferencia, el DPI de quien transfiere se borra a los ${FIXO_CONFIG.retencionDpiDias} días.`,
     },
     {
       p: '¿Dónde atienden?',
@@ -182,12 +215,12 @@ export const PREGUNTAS = {
       r: 'Sí, antes de que empiece el servicio. Fixer te confirma la política final al agendar.',
     },
     {
-      p: '¿Cómo me asignan servicios si ofrezco mi oficio?',
-      r: 'Según tu perfil, tu zona y tu horario. Compartir tu perfil no garantiza servicios, pero te llamamos cuando hay uno cerca.',
+      p: '¿Cómo me asignan servicios si trabajo con Fixer?',
+      r: 'Según tu perfil, tu zona y tu horario. Postularte no garantiza servicios, pero te llamamos cuando hay uno cerca.',
     },
     {
       p: '¿Qué oficios vienen después?',
-      r: 'Plomería, electricidad y albañilería. Si tienes otro oficio, cuéntanos en tu perfil.',
+      r: 'Plomería, electricidad y albañilería. Si tienes otro oficio, cuéntanos al postularte.',
     },
   ],
 } as const
@@ -199,34 +232,45 @@ export const CTA_FINAL: Record<Rol, { titulo: string; texto: string }> = {
   },
   oficio: {
     titulo: 'Suma tu oficio a Fixer.',
-    texto: 'Comparte tu perfil. Te llamamos si hay servicios cerca.',
+    texto: 'Postúlate. Te llamamos si hay servicios cerca.',
   },
 }
 
-export const BOTONES = {
-  ingresar: 'Ingresar',
-  crearCuenta: 'Crear cuenta',
-  otraPestana: '(se abre en otra pestaña)',
-} as const
+interface Enlace {
+  texto: string
+  href: string
+}
 
-export const INGRESAR = {
-  titulo: 'Ingresar',
-  texto: 'Escribe el número de WhatsApp con el que pediste tu servicio.',
-  etiqueta: 'Tu número de WhatsApp',
-  ayuda: '8 dígitos, sin +502.',
-  boton: 'Ver mi servicio',
-  buscando: 'Buscando…',
-  cerrar: 'Cerrar',
-  errorFormato: 'Escribe un número de Guatemala de 8 dígitos.',
-  sinServicios: 'No encontramos servicios con ese número.',
-  invitacion: 'Pide tu primera limpieza',
-  equipo: '¿Eres del equipo Fixer?',
-  equipoEnlace: 'Entra al panel',
-} as const
+/**
+ * Botones de entrada sin sesión. Cada rol tiene sus dos rutas fijas:
+ * cliente → Ingresar o Crear cuenta; quien quiere trabajar → Ingresar o Postularme.
+ */
+export const ACCESO_POR_ROL: Record<Rol, { ingresar: Enlace; alta: Enlace }> = {
+  cliente: {
+    ingresar: { texto: 'Ingresar', href: ENLACES.ingresar },
+    alta: { texto: 'Crear cuenta', href: ENLACES.crearCuenta },
+  },
+  oficio: {
+    ingresar: { texto: 'Ingresar', href: ENLACES.proveedorEntrar },
+    alta: { texto: 'Postularme', href: ENLACES.trabaja },
+  },
+}
+
+/** Con sesión abierta, la portada lleva a lo suyo. No cambia con el selector de rol. */
+export const CTA_POR_SESION: Record<'cliente' | 'equipo' | 'proveedor', { principal: Enlace; secundario?: Enlace }> = {
+  cliente: {
+    principal: { texto: 'Mi hogar', href: ENLACES.miHogar },
+    secundario: { texto: 'Pedir limpieza', href: ENLACES.solicitar },
+  },
+  equipo: { principal: { texto: 'Ir al panel', href: ENLACES.panel } },
+  proveedor: { principal: { texto: 'Mis servicios', href: ENLACES.proveedor } },
+}
 
 export const PIE = {
   whatsapp: `WhatsApp ${WHATSAPP_VISIBLE}`,
   terminos: 'Términos',
   privacidad: 'Privacidad',
+  miHogar: 'Mi hogar',
+  trabaja: 'Trabaja con Fixer',
   derechos: '© 2026 Fixer · Guatemala',
 } as const

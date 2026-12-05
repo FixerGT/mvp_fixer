@@ -1,5 +1,7 @@
 import {
   ETIQUETA_ESTADO,
+  ETIQUETA_METODO_PAGO,
+  ETIQUETA_VERIFICACION_HOGAR,
   etiquetaTurno,
   formatoFechaServicio,
   formatoQ,
@@ -16,6 +18,10 @@ import {
   type LlamadaCierre,
   type Cancelacion,
   type TurnoId,
+  type MetodoVerificacionHogar,
+  type Propina,
+  type Reprogramacion,
+  type Verificacion,
 } from '@fixer/domain'
 
 /** Nombres para mostrar ids de otras entidades (proveedores, servicios…). */
@@ -35,13 +41,17 @@ export const ETIQUETA_ENTIDAD: Record<EntidadBitacora, string> = {
   proveedor: 'Proveedor',
   usuario: 'Usuario',
   servicio: 'Servicio',
+  postulacion: 'Postulación',
+  hogar: 'Hogar',
+  cliente: 'Cliente',
 }
 
 const ETIQUETA_ROL: Record<Actor['tipo'], string> = {
   admin: 'Admin',
   agente: 'Agente',
   cliente: 'Cliente',
-  sistema: 'Sistema',
+  proveedor: 'Proveedor',
+  sistema: 'Automático',
 }
 
 export const ETIQUETA_RESULTADO_LLAMADA: Record<LlamadaCierre['resultado'], string> = {
@@ -69,6 +79,22 @@ const ACCIONES: Record<string, string> = {
   cerrar: 'Cerró la solicitud',
   cancelar: 'Canceló la solicitud',
   evaluar: 'Evaluó el servicio',
+  reprogramar: 'Cambió la fecha del servicio',
+  dar_propina: 'Dejó una propina',
+  mover_postulacion: 'Movió una postulación de etapa',
+  aprobar_postulacion: 'Aprobó una postulación',
+  llegada: 'Marcó la llegada',
+  llegada_manual: 'Registró la llegada a mano',
+  llegada_codigo_incorrecto: 'Intentó confirmar la llegada con un código incorrecto',
+  llegada_bloqueada: 'Se bloqueó la confirmación de llegada por intentos fallidos',
+  verificar_hogar: 'Verificó la casa',
+  vio_direccion: 'Vio la dirección',
+  chat_abierto: 'Se abrió el chat del servicio',
+  chat_reasignado: 'El chat pasó a la nueva persona asignada',
+  chat_cerrado: 'Se cerró el chat del servicio',
+  chat_mensajes_borrados: 'Se borraron los mensajes del chat por plazo',
+  crear_por_llamada: 'Abrió la cuenta del cliente por llamada',
+  aceptar_privacidad: 'Aceptó el aviso de privacidad',
 }
 
 const ARTICULO: Record<EntidadBitacora, string> = {
@@ -76,6 +102,9 @@ const ARTICULO: Record<EntidadBitacora, string> = {
   proveedor: 'un proveedor',
   usuario: 'un usuario',
   servicio: 'un servicio del catálogo',
+  postulacion: 'una postulación',
+  hogar: 'un hogar',
+  cliente: 'un cliente',
 }
 
 /** "Envió una cotización", "Creó la solicitud", "Editó un proveedor". */
@@ -85,11 +114,13 @@ export function etiquetaAccion(ev: Pick<EventoBitacora, 'accion' | 'entidad'>): 
   return ACCIONES[ev.accion] ?? ev.accion
 }
 
-/** "Lucía Pérez · Agente" */
+/** "Lucía Pérez · Agente", "Gabriela López · Cliente". Sin nombre: "Cliente". Fixer solo: "Automático". */
 export function etiquetaActor(a: Actor): string {
-  return a.tipo === 'cliente'
-    ? 'Cliente (enlace de seguimiento)'
-    : `${a.nombre} · ${ETIQUETA_ROL[a.tipo]}`
+  const nombre = a.nombre?.trim()
+  // Lo que hace Fixer solo (vencimientos, avisos): sin nombre de persona.
+  if (a.tipo === 'sistema') return ETIQUETA_ROL.sistema
+  if (a.tipo === 'cliente' && (!nombre || nombre === ETIQUETA_ROL.cliente)) return ETIQUETA_ROL.cliente
+  return `${nombre} · ${ETIQUETA_ROL[a.tipo]}`
 }
 
 const CAMPOS: Record<string, string> = {
@@ -110,6 +141,8 @@ const CAMPOS: Record<string, string> = {
   llamadaCierre: 'Llamada de cierre',
   cancelacion: 'Cancelación',
   evaluacion: 'Evaluación',
+  reprogramaciones: 'Cambio de fecha',
+  propina: 'Propina',
   nombre: 'Nombre',
   telefono: 'Teléfono',
   municipios: 'Municipios',
@@ -118,6 +151,17 @@ const CAMPOS: Record<string, string> = {
   oficio: 'Oficio',
   descripcion: 'Descripción',
   precioDesdeCentavos: 'Precio desde',
+  verificacion: 'Verificación',
+  intentosFallidos: 'Intentos fallidos',
+  bloqueada: 'Bloqueada',
+  llegada: 'Llegada',
+  metodo: 'Método',
+  chat: 'Chat',
+  cantidad: 'Mensajes',
+  retencionDias: 'Días guardados',
+  motivo: 'Motivo',
+  origen: 'Origen',
+  privacidad: 'Aviso de privacidad',
 }
 
 /** Cómo se lee un campo que antes estaba vacío. */
@@ -126,6 +170,8 @@ const VACIO: Record<string, string> = {
   llamadaCierre: 'Sin llamada',
   cancelacion: 'Sin cancelar',
   evaluacion: 'Sin evaluar',
+  reprogramaciones: 'Sin cambios de fecha',
+  propina: 'Sin propina',
 }
 
 /** Campos técnicos que no aportan nada al equipo. */
@@ -136,7 +182,21 @@ const IGNORADOS = new Set([
   'actualizadaEn',
   'privacidadAceptadaEn',
   'historial',
+  // Datos que acompañan el evento para los avisos; el cambio ya se lee en su campo.
+  'de',
+  'a',
+  'asignacion',
+  'proveedorAnteriorId',
+  'estrellas',
+  'avisarEquipo',
+  'propinaDada',
 ])
+
+const ASIGNACION_TRAS_CAMBIO: Record<Reprogramacion['asignacion'], string> = {
+  se_mantiene: 'sigue la misma persona',
+  se_libera: 'la persona quedó libre',
+  sin_asignar: 'sin persona asignada',
+}
 
 function cotizacion(lista: Cotizacion[]): string {
   const c = lista.find((x) => x.vigente) ?? lista.at(-1)
@@ -160,6 +220,39 @@ function inmueble(i: Inmueble): string {
     i.mascotas ? 'con mascotas' : null,
   ]
   return partes.filter(Boolean).join(', ')
+}
+
+const METODO_LLEGADA: Record<string, string> = {
+  qr: 'Con el QR',
+  codigo: 'Con el código',
+  sin_codigo: 'Sin nadie en casa',
+  manual: 'A mano',
+}
+
+/** De dónde vino una solicitud o una cuenta. */
+const ORIGEN: Record<string, string> = {
+  telefono: 'Pedida por teléfono',
+  llamada: 'Por llamada',
+  cliente: 'La pidió el cliente',
+}
+
+/**
+ * Resumen de la verificación del servicio. El código de llegada nunca llega aquí
+ * (la bitácora lo guarda enmascarado), y tampoco se muestra la máscara.
+ */
+function resumenVerificacion(v: Partial<Verificacion>): string | null {
+  const partes: string[] = []
+  if (v.codigoLlegada) partes.push('Código de llegada generado')
+  if (v.intentosFallidos) partes.push(`${v.intentosFallidos} intentos fallidos`)
+  if (v.bloqueada) partes.push('confirmación en persona bloqueada')
+  if (v.llegada) {
+    const m = v.llegada.metodo ?? (v.llegada.codigo === 'correcto' ? 'codigo' : 'sin_codigo')
+    partes.push(`Llegada: ${(METODO_LLEGADA[m] ?? m).toLowerCase()}`)
+  }
+  if (v.fotos?.length) partes.push(`${v.fotos.length} fotos`)
+  if (v.salida) partes.push('salida registrada')
+  if (v.confirmacion) partes.push('confirmado')
+  return partes.length ? partes.join(' · ') : null
 }
 
 /** Valor legible de un campo. null = no hay nada que mostrar. */
@@ -198,14 +291,57 @@ export function valorLegible(campo: string, v: unknown, n: Nombres): string | nu
       const l = v as LlamadaCierre
       return `${ETIQUETA_RESULTADO_LLAMADA[l.resultado]}${l.nota ? ` · “${l.nota}”` : ''}`
     }
-    case 'cancelacion':
-      return `Motivo: ${(v as Cancelacion).motivo}`
+    case 'cancelacion': {
+      const c = v as Cancelacion
+      const cargo = c.cargo?.cargoCentavos ? ` · cargo ${formatoQ(c.cargo.cargoCentavos)}` : ''
+      return `Motivo: ${c.motivo}${cargo}`
+    }
     case 'evaluacion': {
       const e = v as Evaluacion
-      return `${e.estrellas} de 5 estrellas${e.comentario ? ` · “${e.comentario}”` : ''}`
+      const etiquetas = e.etiquetas?.length ? ` · ${e.etiquetas.join(', ')}` : ''
+      return `${e.estrellas} de 5 estrellas${etiquetas}${e.comentario ? ` · “${e.comentario}”` : ''}`
     }
+    case 'reprogramaciones': {
+      const r = (v as Reprogramacion[]).at(-1)
+      if (!r) return null
+      const fecha = `${formatoFechaServicio(r.a.fecha)}, ${etiquetaTurno(r.a.turno).toLowerCase()}`
+      return `${fecha} · ${ASIGNACION_TRAS_CAMBIO[r.asignacion]}`
+    }
+    case 'propina': {
+      const p = v as Propina
+      return `${formatoQ(p.montoCentavos)} · ${ETIQUETA_METODO_PAGO[p.metodo]}`
+    }
+    case 'origen':
+      return ORIGEN[v as string] ?? String(v)
+    case 'privacidad':
+      return v === 'aceptada' ? 'Aceptado' : 'Pendiente'
     case 'activo':
+    case 'bloqueada':
       return v ? 'Sí' : 'No'
+    case 'metodo':
+      return METODO_LLEGADA[v as string] ?? String(v)
+    case 'llegada': {
+      const l = v as { metodo?: string; confianza?: string; motivo?: string | null }
+      const partes = [
+        l.metodo ? (METODO_LLEGADA[l.metodo] ?? l.metodo) : null,
+        l.confianza ? `confianza ${l.confianza}` : null,
+        l.motivo ? `“${l.motivo}”` : null,
+      ]
+      return partes.filter(Boolean).join(' · ') || null
+    }
+    case 'verificacion': {
+      // En una casa: cómo la verificó el equipo. En una solicitud: la verificación del servicio.
+      if ('nota' in (v as object)) {
+        const h = v as { metodo: MetodoVerificacionHogar; nota: string }
+        const metodo = ETIQUETA_VERIFICACION_HOGAR[h.metodo] ?? h.metodo
+        return h.nota ? `${metodo} · “${h.nota}”` : metodo
+      }
+      return resumenVerificacion(v as Partial<Verificacion>)
+    }
+    case 'chat':
+      return v === 'abierto' ? 'Abierto' : v === 'cerrado' ? 'Cerrado' : String(v)
+    case 'motivo':
+      return v === 'plazo' ? 'Pasó el plazo' : v === 'cancelada' ? 'Se canceló el servicio' : String(v)
     case 'rol':
       return v === 'admin' ? 'Admin' : v === 'agente' ? 'Agente' : String(v)
     case 'precioDesdeCentavos':

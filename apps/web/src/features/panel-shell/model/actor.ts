@@ -7,7 +7,7 @@ export const ETIQUETA_ROL: Record<string, string> = {
   admin: 'Admin',
   agente: 'Agente',
   cliente: 'Cliente',
-  sistema: 'Sistema',
+  sistema: 'Automático',
 }
 
 /**

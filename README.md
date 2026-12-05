@@ -4,12 +4,14 @@ Piloto de **Fixer** (FIXO GT): limpieza de casas en Guatemala con personal verif
 
 ## Estado
 
-Todo el recorrido funciona en modo mock, con los datos en el navegador:
+Rama de trabajo: **`develop`**. Ahí vive el producto para el piloto.
+
+Todo el recorrido funciona en **mock** (datos en el navegador) y en **http** (web + API con PGlite en local):
 - cliente: pedir, modos, pedir en 1 toque y autoservicio;
 - personal: su día a día;
 - equipo: bandeja, calendario, clientes, reportes y acciones rápidas.
 
-Las reglas del negocio viven en `packages/domain` y tienen pruebas. La API (`apps/api`) cubre el recorrido base; lo nuevo llega en la siguiente entrega.
+Las reglas del negocio viven en `packages/domain` y tienen pruebas. La API (`apps/api`) cubre el mismo contrato que el mock.
 
 **Para probar a mano:** `docs/probar-a-mano.md`. Ahí están las cuentas de prueba y los recorridos de cada papel.
 
@@ -19,9 +21,25 @@ Plan: `docs/superpowers/plans/2026-11-29-producto-real.md`. Estado: `docs/estado
 
 Requiere Node 22+ y pnpm 10.
 
+**Piloto con API (recomendado):**
+
 ```bash
 pnpm install
-cp apps/web/.env.example apps/web/.env.local   # trae NEXT_PUBLIC_FIXER_MOCK=1
+cp apps/web/.env.example apps/web/.env.local
+# En apps/web/.env.local:
+#   NEXT_PUBLIC_FIXER_MOCK=1
+#   NEXT_PUBLIC_FIXER_DATOS=http
+#   NEXT_PUBLIC_FIXER_API_URL=http://localhost:3510
+cp apps/api/.env.example apps/api/.env
+# En apps/api/.env: FIXER_CODIGO_EN_PANTALLA=1 y FIXER_TELEFONOS_PRUEBA=5555*
+pnpm dev:http                                  # web :3000 + API :3510
+```
+
+**Solo web (mock):**
+
+```bash
+pnpm install
+cp apps/web/.env.example apps/web/.env.local   # NEXT_PUBLIC_FIXER_MOCK=1 y DATOS=mock
 pnpm dev                                       # http://localhost:3000
 ```
 
@@ -124,7 +142,7 @@ Las pruebas de navegador usan un estilo sin mosaicos (`public/mapa/estilo-sin-mo
 
 ## Backend local
 
-`apps/api`: API propia con Hono + Drizzle + Zod sobre Postgres. En local usa **PGlite** (Postgres embebido, sin instalar nada) en `apps/api/.pglite` (no se sube). La web sigue en modo `mock` mientras no le digas otra cosa.
+`apps/api`: API propia con Hono + Drizzle + Zod sobre Postgres. En local usa **PGlite** (Postgres embebido, sin instalar nada) en `apps/api/.pglite` (no se sube). Para el piloto local usa `pnpm dev:http` (arriba). Sin `NEXT_PUBLIC_FIXER_DATOS=http` la web sigue en `mock`.
 
 ```bash
 cp apps/api/.env.example apps/api/.env      # opcional: sin .env arranca en desarrollo con PGlite
@@ -147,7 +165,7 @@ NEXT_PUBLIC_FIXER_MOCK=1          # para ver el código en pantalla (si la API l
 y en `apps/api/.env`: `FIXER_CODIGO_EN_PANTALLA=1` con `FIXER_TELEFONOS_PRUEBA=5555*`. Después, `pnpm dev:http` levanta web y API. En desarrollo la API también imprime el código en su consola (solo los 2 últimos dígitos del teléfono).
 
 - **Variables:** todas en `apps/api/.env.example` (entorno, puerto, `DATABASE_URL`, `FIXER_PEPPER`, orígenes, código en pantalla, migrar y sembrar al arrancar, archivos, retención, avisos, límite por IP, eventos en vivo y modo de pruebas).
-- **Contrato completo:** en `http` funcionan los mismos métodos que en el mock: chat (oculta teléfonos y enlaces, abre y cierra según el estado y borra mensajes vencidos), «Voy en camino» (solo la última posición; se borra al llegar), el panel que pide por teléfono, postulaciones (aprobar crea a la persona del personal) y la bandeja de avisos.
+- **Contrato completo:** en `http` funcionan los mismos métodos que en el mock: modos y ofertas, pedir en 1 toque, día a día del personal, operación del equipo, chat (oculta teléfonos y enlaces), «Voy en camino», panel por teléfono, postulaciones y bandeja de avisos.
 - **Archivos:** fotos, comprobantes, CV y DPI se suben a `/v1/archivos`. El servidor revisa el tipo real y el tamaño y quita los metadatos (EXIF y ubicación). Se guardan en disco (`apps/api/.archivos`, no se sube) o en un almacén compatible con S3 (R2, B2, S3, MinIO) con `FIXER_S3_*`. La base solo guarda la referencia; se abren con enlaces que vencen y solo si a esa persona le toca verlos.
 - **Eventos en vivo:** `GET /v1/eventos` (SSE con la cookie de sesión) avisa que algo cambió; la web vuelve a leer. Si se corta, reconecta y mientras tanto consulta cada 15 s. En funciones serverless cada instancia solo avisa de lo que pasa en ella: ahí manda la consulta periódica (pon `FIXER_SSE_DURACION_MAX_SEG` por debajo del tiempo máximo de la función).
 - **Avisos:** cada aviso (código de acceso, cotización lista, persona asignada, en camino…) queda en una bandeja que el equipo ve en Bitácora, con el teléfono oculto. El adaptador de WhatsApp Cloud API tiene su lugar (`servicios/avisos.ts`) pero todavía no está.
@@ -175,7 +193,8 @@ Las pruebas de navegador levantan su propio Next en `127.0.0.1:3455` con el modo
 ```
 apps/web            Next.js 16 (App Router). Carpetas por feature en src/features/*
 packages/domain     Reglas de negocio puras: estados, transiciones, acceso, llegada, Q y hora GT
-packages/data       Contrato FixerRepository + MockRepository. En la fase 3, HttpRepository
+packages/data       Contrato FixerRepository + MockRepository + HttpRepository
+apps/api            API Hono + Drizzle (PGlite en local; Postgres en piloto/producción)
 packages/brand      Tokens de marca y logo
 packages/config     tsconfig compartido
 docs/               Diseño, decisiones, plan y estado

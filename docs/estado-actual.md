@@ -1,15 +1,22 @@
-# Estado de Fixer — 29 nov 2026
+# Estado de Fixer — 4 dic 2026
 
-Informe para retomar el trabajo a mano. Hora de Guatemala (UTC−6).  
-Rama: `feat/e2e-verde` (fase 1C), sobre `feat/producto-real` @ `c315d0f` (integración 1A + 1B: acceso por código y llegada con QR). Sin merge ni deploy.
+Informe para retomar el trabajo a mano. Hora de Guatemala (UTC−6).
 
-Fase 1 cerrada: los e2e están en verde en Chromium 1440 y Pixel 7 390, incluidos los 4 flujos largos. No quedan cambios sin commitear.
+## Piloto en `develop` (4 dic 2026)
+
+- Rama canónica: **`develop`** (absorbió `feat/producto-real` + `feat/api-3c`).
+- Arranque del piloto local: `pnpm dev:http` (web `:3000` + API `:3510` con PGlite).
+- En `http` ya no quedan métodos `NO_IMPLEMENTADO` del contrato: modos, pedido en 1 toque, día a día del personal, operación del equipo, avisos y autoservicio van por la API (migración `0003_personal_y_pedido_rapido`).
+- Worktrees de agentes bajo `.claude/worktrees` se limpiaron; el trabajo nuevo sale de `develop`.
+- Pendiente de producto (no bloquea el ensayo local): WhatsApp/SMS reales, push VAPID, pagos con tarjeta/FEL, cron de retención y deploy con Postgres + secretos.
+
+Guía a mano: `docs/probar-a-mano.md`. Decisiones abiertas: `docs/preguntas-para-edgar.md`.
 
 ---
 
-## Fase 3B — Contrato completo en `http` (2 dic, rama `feat/backend-3b`)
+## Histórico — Fase 3B (2 dic, rama `feat/backend-3b`)
 
-En `http` la web funciona igual que en `mock`: ya no queda ningún método `NO_IMPLEMENTADO`. Todo pasa por las reglas de `@fixer/domain`, en una transacción con su evento de bitácora.
+En `http` la web funciona igual que en `mock` para el recorrido base de 3B. Todo pasa por las reglas de `@fixer/domain`, en una transacción con su evento de bitácora.
 
 - **Chat:** tablas `chats` y `mensajes`; abre, cierra y reasigna con `sincronizarChat`, oculta teléfonos, correos y enlaces, límite por minuto y borrado de mensajes vencidos (`chat_mensajes_borrados`).
 - **«Voy en camino»:** `posiciones_en_camino`, una fila por servicio, sin historial; se borra al llegar o al terminar. La bitácora no guarda coordenadas.
@@ -54,17 +61,9 @@ También para 3B: fotos del servicio y comprobantes en almacenamiento S3 compati
 
 «Fixer elige» (rápido) y «Con ofertas», favoritas, limpieza de siempre por casa, «Repetir la última» y limpiezas fijas. Reglas en `@fixer/domain` (`solicitud/modos.ts`, `ofertas.ts`, `recurrencia.ts`, `repetir.ts`, `hogar/preferencias.ts`, `cliente/favoritas.ts`, `personal/reputacion.ts`); plazos, límites, comisión y descuento en `FIXO_CONFIG.modos`, `recurrencia` y `favoritas`. Lo que Edgar decide: sección 11 de `docs/preguntas-para-edgar.md`.
 
-**Acciones nuevas de la solicitud** (pasan por `ejecutar`, también en la API): `ofrecer_servicio`, `aceptar_servicio`, `rechazar_servicio`, `vencer_ofrecimiento`, `pedir_cambio_persona`, `ofertar`, `retirar_oferta`, `elegir_oferta`, `cerrar_publicacion`, `pasar_a_rapido`. El mock resuelve al leer lo que vence o avanza solo (ofrecimientos sin respuesta, publicaciones sin ofertas, asignar a la persona elegida cuando el pago y la casa están verificados, y crear la siguiente visita de cada limpieza fija). **La API todavía no tiene esos pasos al leer**: hay que agregarlos donde hoy vence la ventana de 24 h.
+**Acciones nuevas de la solicitud** (pasan por `ejecutar`, también en la API): `ofrecer_servicio`, `aceptar_servicio`, `rechazar_servicio`, `vencer_ofrecimiento`, `pedir_cambio_persona`, `ofertar`, `retirar_oferta`, `elegir_oferta`, `cerrar_publicacion`, `pasar_a_rapido`. Mock y API resuelven al leer lo que vence o avanza solo (ofrecimientos, publicaciones, asignación tras pago/casa verificados, visitas de limpiezas fijas).
 
-**`NO_IMPLEMENTADO` en `HttpRepository` (métodos nuevos):**
-
-| Métodos | Plan |
-| --- | --- |
-| `listarTrabajosCerca`, `listarOfrecimientos`, `ofertar`, `retirarOferta`, `responderOfrecimiento` | Rutas del personal con `trabajosCercaPara`, `ofrecimientosPara` y `aplicar()`; nunca devuelven dirección ni datos del cliente antes de asignar. |
-| `listarOfertas`, `candidatasParaOfrecer`, `perfilesPersonal` | Lectura con `ofertasVisibles`, `candidatasRapido` y `perfilPublico`; la calificación base sale de una tabla de reputación (hoy, semilla). |
-| `listarPreferenciasHogar`, `guardarPreferenciaHogar` | Tabla `preferencias_hogar` (una por casa) validada con `validarPreferencia`. |
-| `listarFavoritas`, `marcarFavorita`, `quitarFavorita` | Tabla `favoritas` (cliente, persona) con `marcarFavorita`. |
-| `crearRecurrencia`, `listarRecurrencias`, `cambiarRecurrencia` | Tabla `recurrencias` y crear cada visita al leer (o con una tarea programada) con `visitasPorCrear`. |
+**Hecho en `http` (4 dic, `feat/api-3c` → `develop`):** modos/ofertas, pedir en 1 toque (preferencias, favoritas, recurrencias), avisos del cliente, día a día del personal y operación del equipo. Ya no hay `METODOS_NO_IMPLEMENTADOS` en `HttpRepository`.
 
 ---
 

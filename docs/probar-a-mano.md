@@ -2,13 +2,29 @@
 
 ## Arrancar
 
+**Con API (piloto):**
+
 ```bash
 pnpm install
-cp apps/web/.env.example apps/web/.env.local   # NEXT_PUBLIC_FIXER_MOCK=1: el código sale en pantalla
+cp apps/web/.env.example apps/web/.env.local
+# NEXT_PUBLIC_FIXER_MOCK=1
+# NEXT_PUBLIC_FIXER_DATOS=http
+# NEXT_PUBLIC_FIXER_API_URL=http://localhost:3510
+cp apps/api/.env.example apps/api/.env
+# FIXER_CODIGO_EN_PANTALLA=1
+# FIXER_TELEFONOS_PRUEBA=5555*
+pnpm dev:http                                  # web :3000 + API :3510
+```
+
+**Solo mock (datos en el navegador):**
+
+```bash
+pnpm install
+cp apps/web/.env.example apps/web/.env.local   # NEXT_PUBLIC_FIXER_MOCK=1 y DATOS=mock
 pnpm dev                                       # http://localhost:3000
 ```
 
-Los datos viven en tu navegador. Para empezar de cero, borra los datos del sitio (DevTools → Application → Clear site data) o usa una ventana privada. Para ver dos papeles a la vez (cliente y personal), usa dos navegadores o un perfil privado.
+En mock, para empezar de cero borra los datos del sitio (DevTools → Application → Clear site data) o usa una ventana privada. En http, reinicia la API o borra `apps/api/.pglite` y vuelve a arrancar (migra y siembra sola). Para ver dos papeles a la vez (cliente y personal), usa dos navegadores o un perfil privado.
 
 ## Cuentas de prueba
 
@@ -73,18 +89,13 @@ Entras con el teléfono y el código de 6 dígitos que aparece en pantalla.
 
 ## Contra la API real (modo http)
 
-Sigue los pasos de «Backend local» en el README (`pnpm dev:http`).
+Arranca con `pnpm dev:http` (arriba). El recorrido de cliente, personal y equipo es el mismo que en mock: modos, ofertas, pedir en 1 toque, día a día del personal y operación del equipo ya van por la API.
 
-Lo nuevo de las tandas 1 y 2 todavía responde «Todavía no está listo en el servidor». Está en la lista `METODOS_NO_IMPLEMENTADOS` de `packages/data/src/http/http-repository.ts`:
-- modos y ofertas;
-- pedir en 1 toque y avisos del cliente;
-- día a día del personal;
-- operación del equipo.
-
-Por ahora, prueba esas funciones en modo mock.
+Comprueba que la API responde: `http://localhost:3510/v1/salud` debe devolver `{"ok":true,...}`.
 
 ## Qué todavía no está
 
-- **Correr la API en modo http para las funciones nuevas:** es la siguiente entrega.
-- **WhatsApp real:** los avisos quedan en la bandeja de salida (Bitácora) hasta tener la cuenta oficial.
+- **WhatsApp / SMS reales:** el código sale en pantalla en modo de prueba; los avisos quedan en la bandeja de Bitácora hasta tener la cuenta oficial.
+- **Push VAPID** y **pagos con tarjeta / FEL**.
 - **Valores del negocio:** comisiones, políticas, pesos de la asignación y otros son propuestas configurables en `packages/domain/src/config/fixo.config.ts`. Las preguntas están en `docs/preguntas-para-edgar.md`.
+- **Deploy del piloto en la nube** (Postgres + orígenes + `FIXER_PEPPER`): ver «Salida a la nube» en el README.

@@ -18,7 +18,7 @@ export const PREGUNTAS_FAQ: PreguntaAyuda[] = [
   },
   {
     id: 'asignar',
-    pregunta: '¿Cómo asigno una proveedora?',
+    pregunta: '¿Cómo asigno a alguien?',
     respuesta:
       'Con la solicitud confirmada, entra a Asignación y elige quien cubre el municipio y la fecha. Si choca con otro servicio ese día, Fixer te avisa.',
     palabrasClave: 'proveedora agenda choque',
@@ -41,7 +41,7 @@ export const PREGUNTAS_FAQ: PreguntaAyuda[] = [
     id: 'postulaciones',
     pregunta: '¿Cómo reviso postulaciones?',
     respuesta:
-      'En Postulaciones ves candidatas nuevas. Mueve cada una por etapa y deja notas; al aprobar se crea la proveedora.',
+      'En Postulaciones ves candidatas nuevas. Mueve cada una por etapa y deja notas; al aprobar pasa a Personal.',
     palabrasClave: 'CV entrevista candidatas',
   },
   {

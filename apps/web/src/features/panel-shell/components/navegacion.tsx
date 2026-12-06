@@ -71,7 +71,7 @@ const GRUPOS: Grupo[] = [
   },
   {
     id: 'proveedores',
-    titulo: 'Proveedores',
+    titulo: 'Personal',
     dataTour: 'grupo-proveedores',
     items: [
       {
@@ -83,7 +83,7 @@ const GRUPOS: Grupo[] = [
       },
       {
         href: '/panel/proveedores',
-        texto: 'Proveedores',
+        texto: 'Personal',
         Icono: IconoPersonas,
         tourMovil: 'nav-proveedores-movil',
         activo: (r) => r.startsWith('/panel/proveedores'),
@@ -147,7 +147,7 @@ function useContadoresNav() {
   }, [solicitudes, postulaciones, hoy])
 }
 
-/** Navegación del panel agrupada por Clientes, Proveedores y General. */
+/** Navegación del panel agrupada por Clientes, Personal y General. */
 export function Navegacion({
   esAdmin,
   variante,

@@ -8,8 +8,7 @@ export const metadata: Metadata = {
 
 export default function PaginaTrabajosCerca() {
   return (
-    // En escritorio conserva el ancho del teléfono: la pantalla no cambia.
-    <div className="mx-auto max-w-md">
+    <div>
       <h1 className="font-head text-[28px] font-bold text-ink">Trabajos cerca</h1>
       <div className="mt-2">
         <TrabajosCerca />

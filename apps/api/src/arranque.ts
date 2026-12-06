@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { FIXO_CONFIG, type FixoConfig } from '@fixer/domain'
-import { enviadorConsola } from './acceso/enviador'
+import { enviadorDe } from './acceso/enviador'
 import { codigoAleatorio } from './acceso/secretos'
 import { crearApp } from './app'
 import { crearAlmacen } from './archivos/almacen'
@@ -39,7 +39,7 @@ export async function crearDependencias(
     ahoraReal: () => Date.now(),
     generarId: () => randomUUID(),
     generarCodigo: () => codigoAleatorio(),
-    enviador: enviadorConsola(config.entorno),
+    enviador: enviadorDe(config),
     almacen: cambios.almacen ?? (await crearAlmacen(config.archivos)),
     notificador: notificadorBandeja(),
     difusor: difusorEnMemoria(),
@@ -54,6 +54,6 @@ export async function crearDependencias(
 export async function prepararApi(config: ConfigApi, cambios: Cambios = {}) {
   const deps = await crearDependencias(config, cambios)
   if (config.migrarAlArrancar) await deps.conexion.migrar()
-  if (config.semillaAlArrancar) await sembrar(deps.conexion.db)
+  if (config.semillaAlArrancar) await sembrar(deps.conexion.db, { adminTelefono: config.adminTelefono })
   return { app: crearApp(deps), deps }
 }

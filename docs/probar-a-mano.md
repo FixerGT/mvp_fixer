@@ -2,29 +2,21 @@
 
 ## Arrancar
 
-**Con API (piloto):**
+Producto = web + API (nada de datos en el navegador):
 
 ```bash
 pnpm install
 cp apps/web/.env.example apps/web/.env.local
-# NEXT_PUBLIC_FIXER_MOCK=1
 # NEXT_PUBLIC_FIXER_DATOS=http
 # NEXT_PUBLIC_FIXER_API_URL=http://localhost:3510
+# NEXT_PUBLIC_FIXER_MOCK=1          # solo para ver el código en pantalla
 cp apps/api/.env.example apps/api/.env
 # FIXER_CODIGO_EN_PANTALLA=1
 # FIXER_TELEFONOS_PRUEBA=5555*
 pnpm dev:http                                  # web :3000 + API :3510
 ```
 
-**Solo mock (datos en el navegador):**
-
-```bash
-pnpm install
-cp apps/web/.env.example apps/web/.env.local   # NEXT_PUBLIC_FIXER_MOCK=1 y DATOS=mock
-pnpm dev                                       # http://localhost:3000
-```
-
-En mock, para empezar de cero borra los datos del sitio (DevTools → Application → Clear site data) o usa una ventana privada. En http, reinicia la API o borra `apps/api/.pglite` y vuelve a arrancar (migra y siembra sola). Para ver dos papeles a la vez (cliente y personal), usa dos navegadores o un perfil privado.
+Abre `http://localhost:3000` (mismo host que la API en el `.env`). Para base limpia: para la API, borra `apps/api/.pglite` y vuelve a arrancar. Para ver dos papeles a la vez, usa dos navegadores o un perfil privado.
 
 ## Cuentas de prueba
 
@@ -32,7 +24,7 @@ Entras con el teléfono y el código de 6 dígitos que aparece en pantalla.
 
 | Papel | Dónde entra | Teléfono | Qué tiene |
 | --- | --- | --- | --- |
-| Equipo (admin) | `/equipo/entrar` | 5555 0201 · Andrea | Todo el panel y Ajustes |
+| Equipo (admin) | `/equipo/entrar` | Con HTTP: `FIXER_ADMIN_TELEFONO` (por defecto 5536 3452). En mock/demo: 5555 0201 · Andrea | Todo el panel y Ajustes |
 | Equipo (agente) | `/equipo/entrar` | 5555 0202 · Lucía | Panel sin Ajustes |
 | Personal | `/proveedor/entrar` | 5555 0101 · Rosa | Mixco y Guatemala, lunes a sábado |
 | Personal | `/proveedor/entrar` | 5555 0103 · Carmen | Guatemala y Santa Catarina Pinula |

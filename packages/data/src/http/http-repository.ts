@@ -9,6 +9,8 @@ import type {
   CodigosLlegada,
   CompletarCuentaInput,
   CrearCuentaInput,
+  DatosEventoCalendario,
+  EstadoPostulacionPropio,
   EnCaminoVisible,
   EtapaPostulacion,
   EventoBitacora,
@@ -631,6 +633,15 @@ export class HttpRepository implements FixerRepository {
   }
   agendaPersonal(proveedorId: string, _actor: Actor) {
     return this.pedir<AgendaPersonal>('GET', `/v1/proveedores/${q(proveedorId)}/agenda`)
+  }
+  calendarioPersonal(proveedorId: string, _actor: Actor) {
+    return this.pedir<{ url: string | null; eventos: DatosEventoCalendario[] }>(
+      'GET',
+      `/v1/proveedores/${q(proveedorId)}/calendario`,
+    )
+  }
+  estadoPostulacionPropia(_token?: string) {
+    return this.pedir<EstadoPostulacionPropio>('GET', '/v1/postulaciones/mias')
   }
 
   // ---------- operación del equipo ----------

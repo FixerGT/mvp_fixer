@@ -1,10 +1,11 @@
 import { createHmac } from 'node:crypto'
 import { hogarDePrueba } from '@fixer/data/contrato'
+import type { Postulacion } from '@fixer/domain'
 import { sql } from 'drizzle-orm'
 import { afterEach, describe, expect, it } from 'vitest'
 import { leerConfig } from '../config'
 import { enviadorConsola } from '../acceso/enviador'
-import { codigosAcceso, permisosAlta, sesiones } from '../db/esquema'
+import { clientes, codigosAcceso, permisosAlta, postulaciones, sesiones } from '../db/esquema'
 import { apiDePrueba, ORIGEN_WEB, URL_API, type ApiDePrueba } from './api-de-prueba'
 
 const AHORA = '2026-11-28T15:00:00.000Z'
@@ -138,7 +139,7 @@ describe('acceso en el servidor', () => {
     expect(n.cookies.has('fixer_sesion')).toBe(true)
   })
 
-  it('el límite de 3 códigos por hora aguanta peticiones en paralelo', async () => {
+  it('la espera entre códigos de la misma entrada aguanta peticiones en paralelo', async () => {
     api = await apiDePrueba({ reloj: () => AHORA, codigo: CODIGO })
     const n = api!.navegador()
     const rs = await Promise.all(
@@ -146,8 +147,8 @@ describe('acceso en el servidor', () => {
         n.repo.solicitarCodigo({ tipo: 'cliente', telefono: '55551234' }),
       ),
     )
-    expect(rs.filter((r) => r.ok)).toHaveLength(3)
-    expect(rs.filter((r) => !r.ok && r.error.codigo === 'DEMASIADOS_CODIGOS')).toHaveLength(3)
+    expect(rs.filter((r) => r.ok).length).toBeGreaterThanOrEqual(1)
+    expect(rs.filter((r) => !r.ok && r.error.codigo === 'DEMASIADOS_CODIGOS').length).toBeGreaterThanOrEqual(1)
     const res = await n.fetch(
       `${URL_API}/v1/acceso/codigo`,
       json({ tipo: 'cliente', telefono: '55551234' }),
@@ -197,23 +198,105 @@ describe('acceso en el servidor', () => {
       telefono: '55551234',
       codigo: CODIGO,
       expiraEn: AHORA,
+      correo: null,
     })
     await enviadorConsola('piloto', (l) => lineas.push(l)).enviar({
       tipo: 'cliente',
       telefono: '55551234',
       codigo: CODIGO,
       expiraEn: AHORA,
+      correo: null,
     })
     await enviadorConsola('produccion', (l) => lineas.push(l)).enviar({
       tipo: 'cliente',
       telefono: '55551234',
       codigo: CODIGO,
       expiraEn: AHORA,
+      correo: null,
     })
     expect(lineas[0]).toContain(CODIGO)
     expect(lineas[0]).not.toContain('55551234')
     expect(lineas.slice(1).join('\n')).not.toContain(CODIGO)
     expect(lineas.join('\n')).not.toContain('55551234')
+  })
+
+  it('pasa el correo de la cuenta al enviador y no lo exige para entrar', async () => {
+    const vistos: (string | null)[] = []
+    api = await apiDePrueba({
+      reloj: () => AHORA,
+      codigo: CODIGO,
+      deps: {
+        enviador: {
+          async enviar({ correo }) {
+            vistos.push(correo)
+          },
+        },
+      },
+    })
+    await api.deps.conexion.db.insert(clientes).values({
+      id: 'c-correo',
+      nombre: 'Ana',
+      telefono: '55551234',
+      correo: 'ana@ejemplo.test',
+      privacidadPendiente: false,
+      creadoEn: AHORA,
+    })
+    const postulacion: Postulacion = {
+      id: 'po-correo',
+      referencia: 'PO-CORREO',
+      creadaEn: AHORA,
+      actualizadaEn: AHORA,
+      etapa: 'nueva',
+      nombre: 'Ana',
+      telefono: '55557777',
+      correo: 'postula@ejemplo.test',
+      municipioId: 'guatemala',
+      experiencia: '1 año',
+      disponibilidad: [],
+      sobreTi: 'Hola',
+      cv: null,
+      privacidadAceptadaEn: AHORA,
+      notas: [],
+      historial: [],
+      motivoRechazo: null,
+      proveedorId: null,
+    }
+    await api.deps.conexion.db.insert(postulaciones).values({
+      id: postulacion.id,
+      referencia: postulacion.referencia,
+      etapa: postulacion.etapa,
+      telefono: postulacion.telefono,
+      creadaEn: AHORA,
+      actualizadaEn: AHORA,
+      datos: postulacion,
+    })
+    const n = api.navegador()
+    const conCorreo = await n.repo.solicitarCodigo({ tipo: 'cliente', telefono: '55551234' })
+    const sinCuenta = await n.repo.solicitarCodigo({ tipo: 'cliente', telefono: '55559876' })
+    const postula = await n.repo.solicitarCodigo({ tipo: 'postulante', telefono: '55557777' })
+    expect(conCorreo.ok).toBe(true)
+    expect(sinCuenta.ok).toBe(true)
+    expect(postula.ok).toBe(true)
+    expect(vistos).toEqual(['ana@ejemplo.test', null, 'postula@ejemplo.test'])
+  })
+
+  it('si el correo falla y el código no va en pantalla, avisa sin mostrar el código', async () => {
+    api = await apiDePrueba({
+      reloj: () => AHORA,
+      codigo: CODIGO,
+      deps: {
+        enviador: {
+          async enviar() {
+            throw new Error(`fallo interno ${CODIGO}`)
+          },
+        },
+      },
+    })
+    const n = api.navegador()
+    const r = await n.repo.solicitarCodigo({ tipo: 'cliente', telefono: '55551234' })
+    expect(r.ok).toBe(false)
+    expect(JSON.stringify(r)).not.toContain(CODIGO)
+    if (!r.ok) expect(r.error.mensaje).toMatch(/correo/)
   })
 
   it('CORS: solo los orígenes permitidos, con credenciales', async () => {

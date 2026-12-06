@@ -1,7 +1,7 @@
 'use client'
 
 import { FECHA_RE, FIXO_CONFIG, TURNOS, formatoFechaServicio, type Hogar, type TurnoId } from '@fixer/domain'
-import Link from 'next/link'
+import { EnlaceLegal } from '@/features/legal/components/cuadro-legal'
 import { PRIVACIDAD } from '../content/textos'
 import { fechaMinima, idCampo, type Borrador, type Errores } from '../model/borrador'
 import { Campo, MensajeError, TarjetaRadio, claseEntrada } from './controles'
@@ -159,7 +159,7 @@ export function PasoRevisa({
       <p className="text-[15px] text-mut">
         Revisa el resumen a la derecha. Si todo está bien, acepta el aviso de privacidad y envía.
       </p>
-      <label className="flex min-h-12 cursor-pointer items-start gap-3">
+      <label htmlFor={idPrivacidad} className="flex min-h-12 cursor-pointer items-start gap-3">
         <input
           id={idPrivacidad}
           type="checkbox"
@@ -167,13 +167,11 @@ export function PasoRevisa({
           onChange={(e) => actualizar((b) => ({ ...b, aceptaPrivacidad: e.target.checked }))}
           className="mt-1 size-4 rounded border-line"
         />
-        <span className="text-[15px]">
-          {PRIVACIDAD.etiqueta}{' '}
-          <Link href="/privacidad" className="font-semibold text-anil underline underline-offset-2">
-            {PRIVACIDAD.enlace}
-          </Link>
-        </span>
+        <span className="text-[15px]">{PRIVACIDAD.etiqueta}</span>
       </label>
+      <div className="text-[15px]">
+        <EnlaceLegal cual="privacidad">{PRIVACIDAD.enlace}</EnlaceLegal>
+      </div>
       <MensajeError id={idPrivacidad} error={errores.aceptaPrivacidad} />
     </div>
   )

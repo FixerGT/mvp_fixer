@@ -22,6 +22,7 @@ import {
   avisoCodigoAcceso,
   avisosDeAccion,
   crearPostulacion as crearPostulacionDominio,
+  postulacionParaQuienLaEnvio,
   eventoProveedorAprobado,
   puedeGestionarPostulaciones,
   revisarArchivo,
@@ -661,7 +662,7 @@ export class MockRepository implements FixerRepository {
     const idPrevio = e.idempotencia[p.data.idempotencyKey]
     if (idPrevio) {
       const existente = (e.postulaciones ?? []).find((x) => x.id === idPrevio)
-      if (existente) return { ok: true, valor: existente }
+      if (existente) return { ok: true, valor: postulacionParaQuienLaEnvio(existente) }
     }
 
     const ahora = this.ahora()
@@ -1113,6 +1114,20 @@ export class MockRepository implements FixerRepository {
   }
   async agendaPersonal(proveedorId: string, actor: Actor): Promise<ResultadoRepo<AgendaPersonal>> {
     return diaADia.agendaEn(this.estadoLectura(), proveedorId, actor, this.ahora(), this.config)
+  }
+  async calendarioPersonal(proveedorId: string, actor: Actor) {
+    const eventos = diaADia.eventosCalendarioEn(
+      this.estadoLectura(),
+      proveedorId,
+      actor,
+      this.ahora(),
+      this.config,
+    )
+    if (!eventos.ok) return eventos
+    return { ok: true as const, valor: { url: null, eventos: eventos.valor } }
+  }
+  async estadoPostulacionPropia(token?: string) {
+    return acceso.estadoPostulacionPropia(this.leer(), token, this.ahora())
   }
 
   // ---------- operación del equipo (lógica en ./operacion.ts) ----------

@@ -11,9 +11,13 @@ import { Boton } from '@/shared/ui/boton'
 import {
   FormularioHogar,
   borradorAHogar,
+  erroresHogar,
+  erroresHogarDesdeCampos,
   hogarVacio,
+  primerCampoConError,
   validarBorradorHogar,
   type BorradorHogar,
+  type ErroresHogar,
 } from './formulario-hogar'
 
 function hogarABorrador(h: Hogar): BorradorHogar {
@@ -102,10 +106,17 @@ function FormularioGuardar({
     inicial ? hogarABorrador(inicial) : { ...hogarVacio(), clienteId },
   )
   const [error, setError] = useState<string | null>(null)
+  const [errores, setErrores] = useState<ErroresHogar>({})
   const [enviando, setEnviando] = useState(false)
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault()
+    const mapa = erroresHogar(borrador)
+    if (primerCampoConError(mapa)) {
+      setErrores(mapa)
+      setError(null)
+      return
+    }
     const msg = validarBorradorHogar(borrador)
     if (msg) {
       setError(msg)
@@ -113,11 +124,19 @@ function FormularioGuardar({
     }
     setEnviando(true)
     setError(null)
+    setErrores({})
     const hogar = borradorAHogar(borrador, clienteId, inicial)
     const actor = { tipo: 'cliente' as const, id: clienteId, nombre: nombreCliente }
     const res = await repositorio().guardarHogar(hogar, actor)
     setEnviando(false)
     if (!res.ok) {
+      if (res.error.codigo === 'DATOS_INVALIDOS') {
+        const delServidor = erroresHogarDesdeCampos(res.error.campos)
+        if (primerCampoConError(delServidor)) {
+          setErrores(delServidor)
+          return
+        }
+      }
       setError(res.error.mensaje)
       return
     }
@@ -134,7 +153,18 @@ function FormularioGuardar({
       </Link>
       <h1 className="mt-4 font-head text-[28px] font-bold text-ink md:text-[32px]">{titulo}</h1>
       <form onSubmit={(e) => void enviar(e)} className="mt-8 space-y-6">
-        <FormularioHogar valor={borrador} onChange={setBorrador} error={error} />
+        <FormularioHogar
+          valor={borrador}
+          onChange={(v) => {
+            setBorrador(v)
+            if (primerCampoConError(errores) || error) {
+              setErrores({})
+              setError(null)
+            }
+          }}
+          error={error}
+          errores={errores}
+        />
         <Boton type="submit" disabled={enviando} className="w-full sm:w-auto">
           {enviando ? 'Guardando…' : 'Guardar casa'}
         </Boton>

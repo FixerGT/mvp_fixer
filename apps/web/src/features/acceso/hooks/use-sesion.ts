@@ -37,7 +37,8 @@ function parsear(crudo: string | null): SesionFixer | null {
   if (!crudo) return null
   try {
     const o = JSON.parse(crudo) as SesionFixer
-    if (o.tipo !== 'cliente' && o.tipo !== 'equipo' && o.tipo !== 'proveedor') return null
+    if (o.tipo !== 'cliente' && o.tipo !== 'equipo' && o.tipo !== 'proveedor' && o.tipo !== 'postulante')
+      return null
     if (typeof o.id !== 'string' || !o.id) return null
     // Sesiones viejas (sin vencimiento) o vencidas: hay que volver a entrar con el código.
     if (typeof o.expiraEn !== 'string') return null

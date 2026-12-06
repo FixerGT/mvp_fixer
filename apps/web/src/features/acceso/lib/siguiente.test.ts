@@ -25,6 +25,12 @@ describe('acceso equipo vs cliente (bug 5)', () => {
 
 /** Bug 6 (CTA): rutas de panel no aplican a clientes tras login. */
 describe('destinos por tipo de sesión', () => {
+  it('quien se postuló solo ve cómo va', () => {
+    expect(rutaPermitida('postulante', '/trabaja/estado')).toBe(true)
+    expect(rutaSiguientePara('postulante', '/proveedor', '/trabaja/estado')).toBe('/trabaja/estado')
+    expect(rutaSiguientePara('postulante', '/panel/resumen', '/trabaja/estado')).toBe('/trabaja/estado')
+  })
+
   it('proveedor solo a rutas /proveedor', () => {
     expect(rutaSiguientePara('proveedor', '/mi-hogar', '/proveedor')).toBe('/proveedor')
     expect(rutaSiguientePara('proveedor', '/proveedor/servicio/x', '/proveedor')).toBe(

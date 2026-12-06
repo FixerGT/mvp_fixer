@@ -1,8 +1,8 @@
 'use client'
 
 import { completarCuentaSchema, pendientesAlEntrar, type Cliente } from '@fixer/domain'
-import Link from 'next/link'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { EnlaceLegal } from '@/features/legal/components/cuadro-legal'
 import { Campo, MensajeError, claseEntrada } from '@/features/solicitud/components/controles'
 import { repositorio, useConsulta } from '@/shared/lib/repositorio'
 import { Alerta } from '@/shared/ui/alerta'
@@ -91,7 +91,7 @@ function CompletarCuenta({ cliente }: { cliente: Cliente }) {
           )}
         </Campo>
         <div>
-          <label className="flex min-h-12 cursor-pointer items-start gap-3">
+          <label htmlFor="completar-privacidad" className="flex min-h-12 cursor-pointer items-start gap-3">
             <input
               id="completar-privacidad"
               type="checkbox"
@@ -101,13 +101,11 @@ function CompletarCuenta({ cliente }: { cliente: Cliente }) {
               aria-describedby={campos.aceptaPrivacidad ? 'completar-privacidad-error' : undefined}
               className="mt-1 size-4 rounded border-line"
             />
-            <span className="text-[15px]">
-              {COMPLETAR.privacidad}{' '}
-              <Link href="/privacidad" className="font-semibold text-anil underline underline-offset-2">
-                {COMPLETAR.leer}
-              </Link>
-            </span>
+            <span className="text-[15px]">{COMPLETAR.privacidad}</span>
           </label>
+          <div className="mt-2 text-[15px]">
+            <EnlaceLegal cual="privacidad">{COMPLETAR.leer}</EnlaceLegal>
+          </div>
           <MensajeError id="completar-privacidad" error={campos.aceptaPrivacidad} />
         </div>
         <Alerta mensaje={error} />

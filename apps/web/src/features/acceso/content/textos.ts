@@ -11,6 +11,10 @@ export const ENTRADAS: Record<TipoCuenta | 'cliente-nuevo', TextosEntrada> = {
   'cliente-nuevo': { titulo: 'Crea tu cuenta', texto: 'Empieza con tu teléfono. Te mandamos un código.' },
   proveedor: { titulo: 'Mis servicios', texto: 'Entra con el teléfono que registraste con Fixer.' },
   equipo: { titulo: 'Entrar al panel', texto: 'Solo para quien trabaja en Fixer.' },
+  postulante: {
+    titulo: 'Cómo va tu postulación',
+    texto: 'Entra con el teléfono que usaste al postularte. Te mandamos un código.',
+  },
 }
 
 /** `/ingresar` verificó el teléfono, pero no hay cuenta: se ofrece crearla sin otro código. */
@@ -70,8 +74,15 @@ export const ALTA = {
   nombreTexto: 'Así sabemos a quién atender.',
   nombre: 'Tu nombre',
   continuar: 'Continuar',
-  casaTitulo: 'Tu primera casa',
-  casaTexto: 'La guardamos para no pedírtela cada vez.',
+  comoTitulo: '¿Cómo es tu casa?',
+  comoTexto: 'Un nombre corto y cuántos cuartos tiene.',
+  comoConsejo: 'Ponle un nombre que reconozcas: «Casa» o «Apto de mamá».',
+  dondeTitulo: '¿Dónde está?',
+  dondeTexto: 'Municipio, zona y la calle. Solo la ve quien va a limpiar.',
+  dondeConsejo: 'La zona va del 1 al 25. Si no tiene, déjala vacía.',
+  entradaTitulo: '¿Cómo se entra?',
+  entradaTexto: 'Garita, recepción o directo. Una frase basta.',
+  entradaConsejo: 'Por ejemplo: tocar el timbre y decir que vienes de Fixer.',
   crear: 'Crear cuenta',
   creando: 'Creando…',
   atras: 'Atrás',

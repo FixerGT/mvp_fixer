@@ -59,7 +59,7 @@ export const SERVICIOS_INICIALES: ServicioCatalogo[] = [
     id: 'limpieza-recurrente',
     oficio: 'limpieza',
     nombre: 'Limpieza recurrente',
-    descripcion: 'La misma limpieza cada semana o cada quince días.',
+    descripcion: 'La misma limpieza todos los días, cada semana o cada quince días.',
     tipo: 'base',
     precioDesdeCentavos: null,
     minutosMinimos: 180,

@@ -21,41 +21,35 @@ Plan: `docs/superpowers/plans/2026-11-29-producto-real.md`. Estado: `docs/estado
 
 Requiere Node 22+ y pnpm 10.
 
-**Piloto con API (recomendado):**
+**Producto local (web + API):**
 
 ```bash
 pnpm install
 cp apps/web/.env.example apps/web/.env.local
-# En apps/web/.env.local:
-#   NEXT_PUBLIC_FIXER_MOCK=1
+# En apps/web/.env.local (obligatorio para el producto):
 #   NEXT_PUBLIC_FIXER_DATOS=http
 #   NEXT_PUBLIC_FIXER_API_URL=http://localhost:3510
+#   NEXT_PUBLIC_FIXER_MOCK=1   # solo muestra el código en pantalla; los datos van a la API
 cp apps/api/.env.example apps/api/.env
 # En apps/api/.env: FIXER_CODIGO_EN_PANTALLA=1 y FIXER_TELEFONOS_PRUEBA=5555*
 pnpm dev:http                                  # web :3000 + API :3510
 ```
 
-**Solo web (mock):**
+Abre siempre `http://localhost:3000` (no mezcles con `127.0.0.1`: la cookie de sesión no viaja).
 
-```bash
-pnpm install
-cp apps/web/.env.example apps/web/.env.local   # NEXT_PUBLIC_FIXER_MOCK=1 y DATOS=mock
-pnpm dev                                       # http://localhost:3000
-```
-
-**Sin `NEXT_PUBLIC_FIXER_MOCK=1` en `apps/web/.env.local` nadie puede entrar:** todavía no mandamos SMS ni WhatsApp, y el código de 6 dígitos solo aparece en pantalla («Modo de prueba») con esa variable. Si la agregas con el servidor ya corriendo, reinícialo. `.env.local` no se sube.
+**Sin `NEXT_PUBLIC_FIXER_MOCK=1` nadie puede entrar todavía:** no mandamos SMS ni WhatsApp; el código de 6 dígitos solo aparece en pantalla con esa variable. Eso no es el modo mock de datos: con `NEXT_PUBLIC_FIXER_DATOS=http` todo vive en la API. Si cambias el `.env` con el servidor ya corriendo, reinícialo.
 
 ## Rutas
 
-Todas las entradas usan teléfono + código, sin contraseña ni PIN. En modo de prueba el código aparece en pantalla. Cada teléfono puede pedir 3 códigos por hora; si te pasas, espera o usa «Borrar datos de prueba» en `/panel/ajustes`. Lo más rápido para probar es `/demo`: entra con cada cuenta de un clic.
+Todas las entradas usan teléfono + código, sin contraseña ni PIN. En modo de prueba el código aparece en pantalla. Entre un código y el siguiente de la misma entrada (cliente, personal o equipo) hay 30 segundos de espera; las entradas no se mezclan. Lo más rápido para probar es `/demo`: entra con cada cuenta de un clic.
 
-Teléfonos de prueba (semilla): equipo Andrea Ramírez (admin) `55550201` y Lucía Pérez (agente) `55550202`; personal aprobado Rosa Méndez `55550101`, Marta Coyoy `55550102` y Carmen Xicará `55550103`. No hay clientes de ejemplo: crea uno en `/crear-cuenta` con cualquier teléfono de 8 dígitos (nombre + primera casa). `/demo` crea a Gabriela Castillo (`41230011`) si no existe.
+Teléfonos de prueba (semilla mock/demo): equipo Andrea Ramírez (admin) `55550201` y Lucía Pérez (agente) `55550202`; personal aprobado Rosa Méndez `55550101`, Marta Coyoy `55550102` y Carmen Xicará `55550103`. Con API HTTP, el admin de la semilla usa `FIXER_ADMIN_TELEFONO` (por defecto `55550201`, el mismo de Andrea). No hay clientes de ejemplo: crea uno en `/crear-cuenta` con cualquier teléfono de 8 dígitos (nombre + primera casa). `/demo` crea a Gabriela Castillo (`41230011`) si no existe.
 
 ### Público (sin sesión)
 
 | Ruta | Qué hace |
 | --- | --- |
-| `/` | Inicio con selector «Necesito un servicio / Quiero trabajar» (se recuerda en la pestaña). Cliente: «Ingresar» → `/ingresar` y «Crear cuenta» → `/crear-cuenta`. Personal: «Ingresar» → `/proveedor/entrar` y «Postularme» → `/trabaja`. Con sesión: «Mi hogar», «Ir al panel» o «Mis servicios» |
+| `/` | Inicio con selector «Necesito un servicio / Quiero dar servicio» (se recuerda en la pestaña). Cliente: «Ingresar» → `/ingresar` y «Crear cuenta» → `/crear-cuenta`. Personal: «Ingresar» → `/proveedor/entrar` y «Postularme» → `/trabaja`. Con sesión: «Mi hogar», «Ir al panel» o «Mis servicios» |
 | `/trabaja` | Postulación para trabajar con Fixer |
 | `/terminos` · `/privacidad` | Términos y aviso de privacidad |
 | `/s/[token]` | Seguimiento por enlace, sin la dirección |
@@ -168,11 +162,11 @@ y en `apps/api/.env`: `FIXER_CODIGO_EN_PANTALLA=1` con `FIXER_TELEFONOS_PRUEBA=5
 - **Contrato completo:** en `http` funcionan los mismos métodos que en el mock: modos y ofertas, pedir en 1 toque, día a día del personal, operación del equipo, chat (oculta teléfonos y enlaces), «Voy en camino», panel por teléfono, postulaciones y bandeja de avisos.
 - **Archivos:** fotos, comprobantes, CV y DPI se suben a `/v1/archivos`. El servidor revisa el tipo real y el tamaño y quita los metadatos (EXIF y ubicación). Se guardan en disco (`apps/api/.archivos`, no se sube) o en un almacén compatible con S3 (R2, B2, S3, MinIO) con `FIXER_S3_*`. La base solo guarda la referencia; se abren con enlaces que vencen y solo si a esa persona le toca verlos.
 - **Eventos en vivo:** `GET /v1/eventos` (SSE con la cookie de sesión) avisa que algo cambió; la web vuelve a leer. Si se corta, reconecta y mientras tanto consulta cada 15 s. En funciones serverless cada instancia solo avisa de lo que pasa en ella: ahí manda la consulta periódica (pon `FIXER_SSE_DURACION_MAX_SEG` por debajo del tiempo máximo de la función).
-- **Avisos:** cada aviso (código de acceso, cotización lista, persona asignada, en camino…) queda en una bandeja que el equipo ve en Bitácora, con el teléfono oculto. El adaptador de WhatsApp Cloud API tiene su lugar (`servicios/avisos.ts`) pero todavía no está.
-- **Seguridad del acceso:** el código se guarda como HMAC con `FIXER_PEPPER`; la sesión es un token aleatorio en una cookie httpOnly (Secure y `__Host-` fuera de desarrollo) y en la base solo su hash. Los límites (6 dígitos, 10 min, 5 intentos, 3 códigos por hora, 30 días) son los de `@fixer/domain` y se aplican en el servidor. La bitácora no se puede editar ni borrar: lo impide un trigger en la base.
+- **Avisos:** cada aviso (código de acceso, cotización lista, persona asignada, en camino…) queda en una bandeja que el equipo ve en Bitácora, con el teléfono oculto. El adaptador de WhatsApp Cloud API tiene su lugar (`servicios/avisos.ts`) pero todavía no está. El código puede salir también por correo con Resend (`FIXER_RESEND_API_KEY`); sin esa llave no se manda nada. El correo no reemplaza a WhatsApp.
+- **Seguridad del acceso:** el código se guarda como HMAC con `FIXER_PEPPER`; la sesión es un token aleatorio en una cookie httpOnly (Secure y `__Host-` fuera de desarrollo) y en la base solo su hash. Los límites (6 dígitos, 10 min, 5 intentos, 30 s entre códigos por entrada, 30 días) son los de `@fixer/domain` y se aplican en el servidor. La bitácora no se puede editar ni borrar: lo impide un trigger en la base.
 - **Pruebas:** `pnpm --filter @fixer/api test` corre las pruebas de la API y las de contrato (el mismo escenario contra `MockRepository` y contra `HttpRepository`), con PGlite en memoria.
 - **Límites y salud:** límite por IP (con hash, nunca en claro) en el acceso y en las postulaciones; detrás de un proxy activa `FIXER_CONFIAR_PROXY=1`. `GET /v1/salud` revisa la base y responde 503 si no contesta.
-- **Salida a la nube, sin reescribir:** crea la base en Neon o Supabase (como Postgres plano) o en un VPS, pon `DATABASE_URL`, `FIXER_ENTORNO=piloto|produccion`, `FIXER_PEPPER`, `FIXER_ORIGENES` y el almacén S3, corre `db:migrar` y despliega:
+- **Salida a la nube, sin reescribir:** el piloto usa Supabase como Postgres y almacén de fotos, la web en Vercel y la API en Render. Neon sirve igual si Supabase no se abre. La versión oficial, después, es un servidor propio con un volcado de la base. Pon `DATABASE_URL`, `FIXER_ENTORNO=piloto|produccion`, `FIXER_PEPPER`, `FIXER_ORIGENES` y el almacén S3, corre `db:migrar` y despliega:
   - **Node (VPS o contenedor):** `pnpm --filter @fixer/api build && pnpm --filter @fixer/api start`, detrás de un proxy con HTTPS.
   - **Vercel:** proyecto con raíz `apps/api` (`vercel.json` y `api/index.js` ya están). No migra al arrancar: corre `db:migrar` en el despliegue. La retención va en un cron externo o en un Cron Job de Vercel.
 

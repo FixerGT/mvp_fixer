@@ -46,6 +46,7 @@ function ConSesion({ modo }: { modo: ModoEntrada }) {
   // al volver a entrar, el formulario arranca de cero; con Atrás, sigue donde iba.
   const { bfcacheId } = useRouter()
   const [entrando, setEntrando] = useState(false)
+  const [amplio, setAmplio] = useState(false)
 
   // Si la pantalla se oculta (Next la guarda para volver con Atrás), ya no está entrando.
   useLayoutEffect(() => () => setEntrando(false), [])
@@ -59,7 +60,9 @@ function ConSesion({ modo }: { modo: ModoEntrada }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-lg px-4 pt-8 pb-16 font-ui md:pt-12">
+    <main
+      className={`mx-auto w-full px-4 pt-8 pb-16 font-ui md:px-8 md:pt-12 ${amplio ? 'max-w-5xl' : 'max-w-lg'}`}
+    >
       {enCliente && sesion?.tipo === 'cliente' ? (
         entrando ? (
           <p role="status" className="py-8 text-center text-mut">
@@ -69,7 +72,13 @@ function ConSesion({ modo }: { modo: ModoEntrada }) {
           <SesionAbierta />
         )
       ) : (
-        <Pasos key={bfcacheId} modo={modo} destinos={destinos} alEntrar={() => setEntrando(true)} />
+        <Pasos
+          key={bfcacheId}
+          modo={modo}
+          destinos={destinos}
+          alEntrar={() => setEntrando(true)}
+          alAncho={setAmplio}
+        />
       )}
 
       <p className="mt-10 text-center text-[14px] text-mut">
@@ -86,10 +95,12 @@ function Pasos({
   modo,
   destinos,
   alEntrar,
+  alAncho,
 }: {
   modo: ModoEntrada
   destinos: { sesion: string; alta: string }
   alEntrar: () => void
+  alAncho: (amplio: boolean) => void
 }) {
   const router = useRouter()
   const [alta, setAlta] = useState<Alta | null>(null)
@@ -121,6 +132,7 @@ function Pasos({
         siguiente={destinos.alta}
         alVencer={reiniciar}
         alEntrar={alEntrar}
+        alAncho={alAncho}
       />
     )
   }

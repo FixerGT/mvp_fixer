@@ -75,9 +75,16 @@ export function useConsulta<T>(clave: string, consulta: (r: FixerRepository) => 
       (datos) => {
         if (vivo) setEstado({ clave, datos })
       },
-      // Modo http: falla de red o algo que el servidor aún no tiene (NO_IMPLEMENTADO).
-      // La pantalla sigue «cargando» en vez de romperse; queda el aviso en la consola.
-      (e: unknown) => avisarFallo(clave, e),
+      (e: unknown) => {
+        // Modo http: red, sesión caída o algo que el servidor aún no tiene.
+        // La pantalla sigue «cargando» en vez de romperse; queda el aviso en la consola.
+        avisarFallo(clave, e)
+        if (codigoDeError(e) === 'SIN_SESION') {
+          // localStorage decía que había sesión, pero la cookie de la API no: sin esto la
+          // pantalla se queda en «Cargando…» para siempre.
+          invalidarSesionLocal()
+        }
+      },
     )
     return () => {
       vivo = false
@@ -88,9 +95,24 @@ export function useConsulta<T>(clave: string, consulta: (r: FixerRepository) => 
 
 const avisados = new Set<string>()
 
+function codigoDeError(e: unknown): string {
+  return (e as { error?: { codigo?: string } })?.error?.codigo ?? 'ERROR'
+}
+
+/** Quita la sesión del navegador cuando la API responde SIN_SESION (p. ej. host distinto). */
+function invalidarSesionLocal() {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.removeItem('fixer-sesion')
+  } catch {
+    /* sin almacenamiento */
+  }
+  window.dispatchEvent(new Event('fixer-sesion-cambio'))
+}
+
 /** Avisa una vez por consulta (sin datos de la respuesta). */
 export function avisarFallo(clave: string, e: unknown) {
-  const codigo = (e as { error?: { codigo?: string } })?.error?.codigo ?? 'ERROR'
+  const codigo = codigoDeError(e)
   const id = `${clave.split(':')[0]}:${codigo}`
   if (avisados.has(id)) return
   avisados.add(id)

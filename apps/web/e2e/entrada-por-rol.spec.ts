@@ -4,7 +4,7 @@ import { cerrarSesion, limpiarAlmacen, pedirYEscribirCodigo } from './utils'
 /*
  * Entrada desde la portada: un selector de rol y dos botones con dos rutas por rol.
  * - Necesito un servicio: Ingresar → /ingresar · Crear cuenta → /crear-cuenta
- * - Quiero trabajar: Ingresar → /proveedor/entrar · Postularme → /trabaja
+ * - Quiero dar servicio: Ingresar → /proveedor/entrar · Postularme → /trabaja
  * Cada ruta tiene sus textos fijos: no cambian por lo que se hizo antes ni al volver con Atrás.
  */
 
@@ -50,9 +50,9 @@ test('el selector de rol cambia los dos botones y Atrás no cambia los textos', 
   await tituloEs(page, 'Entra con tu teléfono')
   await page.goBack()
 
-  // Quiero trabajar: otros dos botones, otras dos rutas.
-  await page.getByRole('tab', { name: 'Quiero trabajar' }).click()
-  await expect(page.getByRole('tab', { name: 'Quiero trabajar' })).toHaveAttribute('aria-selected', 'true')
+  // Quiero dar servicio: otros dos botones, otras dos rutas.
+  await page.getByRole('tab', { name: 'Quiero dar servicio' }).click()
+  await expect(page.getByRole('tab', { name: 'Quiero dar servicio' })).toHaveAttribute('aria-selected', 'true')
   await tituloEs(page, 'Tu oficio, con más trabajo.')
   await expect(boton(page, 'Ingresar')).toHaveAttribute('href', '/proveedor/entrar')
   await expect(boton(page, 'Postularme')).toHaveAttribute('href', '/trabaja')
@@ -70,22 +70,22 @@ test('el selector de rol cambia los dos botones y Atrás no cambia los textos', 
   await page.goBack()
   await tituloEs(page, 'Tu oficio, con más trabajo.')
 
-  // Se recuerda en la pestaña: al recargar sigue «Quiero trabajar».
+  // Se recuerda en la pestaña: al recargar sigue «Quiero dar servicio».
   await page.reload()
   await tituloEs(page, 'Tu oficio, con más trabajo.')
-  await expect(page.getByRole('tab', { name: 'Quiero trabajar' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Quiero dar servicio' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('el rol recordado se ve desde el primer cuadro, antes de hidratar', async ({ page }) => {
   await page.goto('/')
   await portadaLista(page)
-  await page.getByRole('tab', { name: 'Quiero trabajar' }).click()
+  await page.getByRole('tab', { name: 'Quiero dar servicio' }).click()
   // Sin el JavaScript de la página (React no hidrata): solo corre el script en línea.
   await page.route(/\/_next\/static\/chunks\/.*\.js/, (r) => r.abort())
   await page.reload()
   await expect(page.locator('[data-solo-rol]').first()).toBeAttached()
   await tituloEs(page, 'Tu oficio, con más trabajo.')
-  await expect(page.getByRole('tab', { name: 'Quiero trabajar' })).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(page.getByRole('tab', { name: 'Quiero dar servicio' })).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(boton(page, 'Postularme')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Crear cuenta' })).toHaveCount(0)
 })

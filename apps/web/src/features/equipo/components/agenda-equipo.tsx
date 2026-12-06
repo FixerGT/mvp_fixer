@@ -52,13 +52,13 @@ export function AgendaEquipo() {
 
       {!proveedor ? (
         <div className="mt-4 rounded-card border border-line bg-white">
-          <Vacio titulo="Aún no hay proveedoras" texto="Cuando haya equipo, su agenda sale aquí." />
+          <Vacio titulo="Aún no hay personal" texto="Cuando haya equipo, su agenda sale aquí." />
         </div>
       ) : (
         <>
           <div className="mt-4 max-w-sm">
             <label htmlFor={idSelector} className={claseEtiqueta}>
-              Proveedora
+              Persona
             </label>
             <select
               id={idSelector}

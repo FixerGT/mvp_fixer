@@ -7,16 +7,19 @@ import type { NuevaSolicitud } from './esquemas'
 import type { ItemSolicitud, MetodoPago } from './tipos'
 
 /**
- * Limpieza fija: la misma limpieza cada semana o cada 15 días, mismo día y turno.
+ * Limpieza fija: la misma limpieza todos los días, cada semana o cada 15 días, mismo turno.
  * Cada visita genera su propia solicitud unos días antes (`diasAnticipacion`), y desde ahí sigue
  * el flujo de siempre (cotizar, pagar, asignar). El cliente ve la próxima fecha, la pausa,
  * la reanuda o cancela la serie. El descuento por recurrencia es decisión de Edgar.
+ * «Todos los días» usa el turno (mañana 8:00–12:00 o tarde 12:00–17:00), no una hora libre.
  */
-export type Frecuencia = 'semanal' | 'quincenal'
+export const FRECUENCIAS = ['diaria', 'semanal', 'quincenal'] as const
+export type Frecuencia = (typeof FRECUENCIAS)[number]
 
-export const DIAS_FRECUENCIA: Record<Frecuencia, number> = { semanal: 7, quincenal: 14 }
+export const DIAS_FRECUENCIA: Record<Frecuencia, number> = { diaria: 1, semanal: 7, quincenal: 14 }
 
 export const ETIQUETA_FRECUENCIA: Record<Frecuencia, string> = {
+  diaria: 'Todos los días',
   semanal: 'Cada semana',
   quincenal: 'Cada 15 días',
 }
@@ -54,7 +57,7 @@ export const nuevaRecurrenciaSchema = z.object({
   items: z.array(itemSchema).min(1).max(7),
   turno: z.enum(TURNO_IDS),
   metodoPago: z.enum(['transferencia', 'tarjeta', 'efectivo']),
-  frecuencia: z.enum(['semanal', 'quincenal']),
+  frecuencia: z.enum(FRECUENCIAS),
   /** Fecha de la primera visita (la solicitud que se acaba de crear). */
   primeraFecha: z.string().regex(FECHA_RE, 'Fecha inválida'),
   primeraSolicitudId: z.string().min(1).max(64).nullish(),

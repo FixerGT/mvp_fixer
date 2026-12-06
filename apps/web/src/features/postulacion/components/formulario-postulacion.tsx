@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import { useId, useMemo, useState, type FormEvent } from 'react'
+import { EnlaceLegal } from '@/features/legal/components/cuadro-legal'
 import { repositorio, useEnCliente } from '@/shared/lib/repositorio'
 import { Alerta } from '@/shared/ui/alerta'
 import { Boton } from '@/shared/ui/boton'
@@ -21,6 +21,18 @@ import {
   type BorradorPostulacion,
   type ErroresPostulacion,
 } from '../model/formulario'
+
+const CAMPOS_DEL_FORMULARIO = new Set([
+  'nombre',
+  'telefono',
+  'correo',
+  'municipioId',
+  'experiencia',
+  'disponibilidad',
+  'sobreTi',
+  'cv',
+  'aceptaPrivacidad',
+])
 
 export function FormularioPostulacion() {
   const enCliente = useEnCliente()
@@ -64,8 +76,17 @@ function Formulario() {
     const r = await repositorio().crearPostulacion(aEntrada(borrador, idempotencyKey))
     setEnviando(false)
     if (!r.ok) {
-      if (r.error.codigo === 'DATOS_INVALIDOS' && 'campos' in r.error) setErrores(r.error.campos)
-      else setErrorEnvio(r.error.mensaje)
+      if (r.error.codigo === 'DATOS_INVALIDOS' && 'campos' in r.error) {
+        const enFormulario: ErroresPostulacion = {}
+        const otros: string[] = []
+        for (const [clave, mensaje] of Object.entries(r.error.campos)) {
+          if (CAMPOS_DEL_FORMULARIO.has(clave)) enFormulario[clave] = mensaje
+          else otros.push(mensaje)
+        }
+        setErrores(enFormulario)
+        if (otros.length > 0) setErrorEnvio(otros[0] ?? r.error.mensaje)
+        else if (Object.keys(enFormulario).length === 0) setErrorEnvio(r.error.mensaje)
+      } else setErrorEnvio(r.error.mensaje)
       return
     }
     setExito(r.valor.referencia)
@@ -244,26 +265,25 @@ function Formulario() {
         </Campo>
 
         <div className="rounded-control border border-line bg-soft/50 p-4">
-          <label className="flex cursor-pointer gap-3">
+          <label htmlFor={idCampo('aceptaPrivacidad')} className="flex cursor-pointer gap-3">
             <input
+              id={idCampo('aceptaPrivacidad')}
               type="checkbox"
               checked={borrador.aceptaPrivacidad}
               onChange={(e) => setBorrador((b) => ({ ...b, aceptaPrivacidad: e.target.checked }))}
               className="mt-1 h-5 w-5 shrink-0 rounded border-line text-anil"
               aria-invalid={Boolean(errores.aceptaPrivacidad)}
+              aria-describedby={errores.aceptaPrivacidad ? `${idCampo('aceptaPrivacidad')}-error` : undefined}
             />
             <span className="text-[15px] leading-snug text-ink">
-              Autorizo el uso de mis datos según la{' '}
-              <Link href="/privacidad" className="font-semibold text-anil underline underline-offset-2">
-                Política de privacidad
-              </Link>{' '}
-              y los{' '}
-              <Link href="/terminos" className="font-semibold text-anil underline underline-offset-2">
-                Términos de uso
-              </Link>
-              . Revisamos tu perfil y te contactamos si hay una oportunidad en tu zona; no garantiza contratación.
+              Autorizo el uso de mis datos. Revisamos tu perfil y te contactamos si hay una oportunidad en tu zona; no
+              garantiza contratación.
             </span>
           </label>
+          <div className="mt-2 pl-8 text-[15px] leading-snug text-ink">
+            Lee la <EnlaceLegal cual="privacidad">política de privacidad</EnlaceLegal> y los{' '}
+            <EnlaceLegal cual="terminos">términos de uso</EnlaceLegal>.
+          </div>
           <MensajeError id={idCampo('aceptaPrivacidad')} error={errores.aceptaPrivacidad} />
         </div>
       </div>

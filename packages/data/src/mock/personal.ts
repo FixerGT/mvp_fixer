@@ -1,5 +1,7 @@
 import {
   agendaDe,
+  nombreMunicipio,
+  vistaHogar,
   calificacionDe,
   comentariosRecientes,
   diferencias,
@@ -14,6 +16,7 @@ import {
   sinSecretos,
   sumarDias,
   type Actor,
+  type DatosEventoCalendario,
   type Disponibilidad,
   type DisponibilidadInput,
   type EventoNuevo,
@@ -196,5 +199,44 @@ export function agendaEn(
         }
       })
     return { hoy, ...agendaDe(disponibilidadDe(e, p, ahora), servicios, hoy, config.personal.diasAgenda) }
+  })
+}
+
+/**
+ * Eventos que esa persona puede poner en su calendario. La calle solo entra si la regla de la
+ * casa ya se la muestra en este momento.
+ */
+export function eventosCalendarioEn(
+  e: EstadoDemo,
+  proveedorId: string,
+  actor: Actor,
+  ahora: string,
+  config: FixoConfig,
+): ResultadoRepo<DatosEventoCalendario[]> {
+  return soloElla(e, proveedorId, actor, (p) => {
+    const hoy = hoyEnGuatemala(new Date(ahora))
+    const hasta = sumarDias(hoy, Math.max(1, config.personal.diasAgenda) - 1)
+    const nombre = nombreClienteEn(e)
+    return e.solicitudes
+      .filter((s) => s.proveedorId === p.id && s.fecha >= hoy && s.fecha <= hasta && s.estado !== 'cancelada')
+      .map((s) => {
+        const casa = (e.hogares ?? []).find((h) => h.id === s.hogarId) ?? null
+        const visible = casa
+          ? vistaHogar(casa, s, { tipo: 'proveedor', id: p.id }, ahora)
+          : null
+        const calle = visible?.privado?.direccion.trim() ?? ''
+        const zona = s.hogarSnapshot.zona
+        const municipio = nombreMunicipio(s.hogarSnapshot.municipioId)
+        const completo = nombre(s.clienteId)?.trim()
+        const pila = completo ? nombrePila(completo) : null
+        return {
+          id: s.id,
+          titulo: pila ? `Limpieza · ${pila}` : 'Limpieza',
+          fecha: s.fecha,
+          turno: s.turno,
+          detalle: zona ? `Zona ${zona}, ${municipio}` : municipio,
+          ...(calle ? { lugar: calle } : {}),
+        }
+      })
   })
 }

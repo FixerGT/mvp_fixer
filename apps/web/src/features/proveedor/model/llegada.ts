@@ -51,7 +51,7 @@ export function mensajeLlegada(e: ErrorRepo): string {
     case 'SIN_PERMISO':
       return 'Este servicio ya no está a tu nombre. Llama a Fixer.'
     case 'DATOS_INVALIDOS':
-      return 'Revisa la foto y el código.'
+      return e.campos.foto || e.mensaje
     default:
       return e.mensaje
   }

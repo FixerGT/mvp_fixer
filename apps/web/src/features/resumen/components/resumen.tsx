@@ -31,7 +31,7 @@ import { EquipoHoy } from './equipo-hoy'
 import { ProximosServicios } from './proximos-servicios'
 import { TarjetaMetrica } from './tarjeta-metrica'
 
-/** Resumen del día: bloques Clientes y Proveedores con scroll interno. */
+/** Resumen del día: bloques Clientes y Personal con scroll interno. */
 export function Resumen() {
   const solicitudes = useConsulta('solicitudes', (r) => r.listarSolicitudes())
   const proveedores = useConsulta('proveedores', (r) => r.listarProveedores())
@@ -121,7 +121,7 @@ export function Resumen() {
         <section className="mt-4 overflow-hidden rounded-card border border-line bg-white">
           <div className="h-1 bg-sol" aria-hidden />
           <div className="p-4">
-            <h2 className="font-ui text-[16px] font-semibold text-sol-d">Proveedores</h2>
+            <h2 className="font-ui text-[16px] font-semibold text-sol-d">Personal</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <TarjetaMetrica titulo="Postulaciones nuevas" valor={nuevasPost} detalle="Por revisar" />
               <Link

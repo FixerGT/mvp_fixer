@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
+import { RUTAS } from '@/shared/lib/rutas'
 import { claseBoton } from '@/shared/ui/boton'
 import { BotonCopiar } from '@/shared/ui/boton-copiar'
 import { EXITO_POSTULACION } from '../content/textos'
@@ -51,7 +52,10 @@ export function ExitoPostulacion({ referencia }: { referencia: string }) {
         <p className="mt-2 text-[15px] leading-relaxed text-mut">{EXITO_POSTULACION.queSigue}</p>
       </section>
 
-      <Link href="/" className={claseBoton('principal', 'mt-8 w-full')}>
+      <Link href={RUTAS.estadoPostulacion} className={claseBoton('principal', 'mt-8 w-full')}>
+        {EXITO_POSTULACION.verComoVa}
+      </Link>
+      <Link href="/" className={claseBoton('secundario', 'mt-3 w-full')}>
         {EXITO_POSTULACION.inicio}
       </Link>
     </div>

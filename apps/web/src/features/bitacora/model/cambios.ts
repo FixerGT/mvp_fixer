@@ -38,7 +38,7 @@ export interface Cambio {
 
 export const ETIQUETA_ENTIDAD: Record<EntidadBitacora, string> = {
   solicitud: 'Solicitud',
-  proveedor: 'Proveedor',
+  proveedor: 'Personal',
   usuario: 'Usuario',
   servicio: 'Servicio',
   postulacion: 'Postulación',
@@ -50,7 +50,7 @@ const ETIQUETA_ROL: Record<Actor['tipo'], string> = {
   admin: 'Admin',
   agente: 'Agente',
   cliente: 'Cliente',
-  proveedor: 'Proveedor',
+  proveedor: 'Personal',
   sistema: 'Automático',
 }
 
@@ -99,7 +99,7 @@ const ACCIONES: Record<string, string> = {
 
 const ARTICULO: Record<EntidadBitacora, string> = {
   solicitud: 'la solicitud',
-  proveedor: 'un proveedor',
+  proveedor: 'a alguien del personal',
   usuario: 'un usuario',
   servicio: 'un servicio del catálogo',
   postulacion: 'una postulación',
@@ -107,7 +107,7 @@ const ARTICULO: Record<EntidadBitacora, string> = {
   cliente: 'un cliente',
 }
 
-/** "Envió una cotización", "Creó la solicitud", "Editó un proveedor". */
+/** "Envió una cotización", "Creó la solicitud", "Editó a alguien del personal". */
 export function etiquetaAccion(ev: Pick<EventoBitacora, 'accion' | 'entidad'>): string {
   if (ev.accion === 'crear') return `Creó ${ARTICULO[ev.entidad]}`
   if (ev.accion === 'editar') return `Editó ${ARTICULO[ev.entidad]}`

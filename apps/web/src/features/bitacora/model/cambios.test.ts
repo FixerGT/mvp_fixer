@@ -95,7 +95,7 @@ describe('bitácora legible', () => {
     expect(etiquetaAccion({ accion: 'rechazar_comprobante', entidad: 'solicitud' })).toBe(
       'Rechazó el comprobante',
     )
-    expect(etiquetaAccion({ accion: 'editar', entidad: 'proveedor' })).toBe('Editó un proveedor')
+    expect(etiquetaAccion({ accion: 'editar', entidad: 'proveedor' })).toBe('Editó a alguien del personal')
     expect(etiquetaActor({ tipo: 'agente', id: 'u', nombre: 'Lucía Pérez' })).toBe(
       'Lucía Pérez · Agente',
     )

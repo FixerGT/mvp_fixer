@@ -29,6 +29,16 @@ export interface NotaPostulacion {
   texto: string
   por: Actor
   en: string
+  /**
+   * Etapa en la que se escribió. Las notas de antes no la tienen: no se inventa.
+   */
+  etapa?: EtapaPostulacion
+}
+
+/** Lo que ve quien se postuló: su nombre, la referencia y la etapa. Sin notas, CV ni teléfono. */
+export interface EstadoPostulacionPropio {
+  nombre: string
+  postulaciones: { referencia: string; etapa: EtapaPostulacion; actualizadaEn: string }[]
 }
 
 export interface PasoPostulacion {

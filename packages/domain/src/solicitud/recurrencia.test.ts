@@ -123,6 +123,31 @@ describe('limpieza fija', () => {
     ).toBe(true)
   })
 
+  it('todos los días avanza un día y, si se abre tarde, solo arma la ventana de anticipación', () => {
+    const r = crearRecurrencia(
+      nuevaRecurrenciaSchema.parse({
+        hogarId: 'h1',
+        items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+        turno: 'manana',
+        metodoPago: 'transferencia',
+        frecuencia: 'diaria',
+        primeraFecha: '2026-11-30',
+      }),
+      { id: 'rd', ahora: AHORA, clienteId: 'c1', config: FIXO_CONFIG },
+    )
+    expect(r.ok && r.valor.proximaFecha).toBe('2026-12-01')
+    if (!r.ok) return
+    // 6 días de anticipación: del 1 al 6 de diciembre, y la siguiente queda el 7.
+    expect(visitasPorCrear(r.valor, '2026-11-30', FIXO_CONFIG)).toEqual({
+      fechas: ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'],
+      proximaFecha: '2026-12-07',
+    })
+    const tarde = visitasPorCrear({ ...r.valor, proximaFecha: '2026-12-01' }, '2026-12-23', FIXO_CONFIG)
+    expect(tarde.fechas).toEqual(['2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29'])
+    expect(tarde.proximaFecha).toBe('2026-12-30')
+    expect(FIXO_CONFIG.recurrencia.frecuencias).toContain('diaria')
+  })
+
   it('descuento por recurrencia configurable (hoy 0 %)', () => {
     expect(descuentoRecurrencia(400_00, FIXO_CONFIG)).toBe(0)
     const diez: FixoConfig = { ...FIXO_CONFIG, recurrencia: { ...FIXO_CONFIG.recurrencia, descuentoPorcentaje: 10 } }

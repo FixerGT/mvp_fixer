@@ -15,7 +15,8 @@ async function main() {
     (info) => {
       console.info(
         `[api] Fixer escuchando en http://${info.address}:${info.port} · base ${deps.conexion.tipo} · entorno ${config.entorno}` +
-          (config.codigoEnPantalla ? ' · código en pantalla para teléfonos de prueba' : ''),
+          (config.codigoEnPantalla ? ' · código en pantalla para teléfonos de prueba' : '') +
+          (config.correo.apiKey ? ' · correo preparado' : ''),
       )
     },
   )

@@ -1,15 +1,16 @@
 /**
- * Acceso por teléfono + código de un solo uso. Un solo mecanismo para las tres cuentas:
- * cliente (`/ingresar`), proveedor (`/proveedor/entrar`) y equipo (`/equipo/entrar`).
+ * Acceso por teléfono + código de un solo uso. Un solo mecanismo para las cuentas:
+ * cliente (`/ingresar`), proveedor (`/proveedor/entrar`), equipo (`/equipo/entrar`)
+ * y quien se postuló (`/trabaja/estado`, solo para ver cómo va).
  *
- * Aquí viven las reglas (vigencia, intentos, límite por hora, sesión). El repositorio solo
+ * Aquí viven las reglas (vigencia, intentos, espera entre códigos, sesión). El repositorio solo
  * guarda y lee; la web solo muestra. Sin contraseñas ni PIN.
  *
  * Fase 3 (servidor real):
  *  - el código nunca se guarda en claro: solo su hash (HMAC con un secreto del servidor) y se
  *    compara en tiempo constante;
  *  - la sesión viaja en una cookie httpOnly, Secure y SameSite=Lax; la web no ve el token;
- *  - los límites de intentos y de códigos por hora se aplican en el servidor con estas mismas
+ *  - los límites de intentos y de espera entre códigos se aplican en el servidor con estas mismas
  *    funciones.
  */
 
@@ -17,14 +18,17 @@ export const REGLAS_ACCESO = {
   digitosCodigo: 6,
   minutosValidezCodigo: 10,
   intentosMaximosCodigo: 5,
-  /** Códigos que se pueden pedir por teléfono en una hora, sumando las tres entradas (contra abuso). */
-  codigosPorHora: 3,
+  /**
+   * Segundos de espera entre un código y el siguiente para el mismo teléfono y la misma entrada
+   * (cliente, proveedor, equipo o postulante). Cada entrada cuenta aparte.
+   */
+  segundosEntreCodigos: 30,
   diasSesion: 30,
   /** Tiempo para terminar el alta de un cliente nuevo después de verificar su teléfono. */
   minutosAlta: 30,
 } as const
 
-export const TIPOS_CUENTA = ['cliente', 'proveedor', 'equipo'] as const
+export const TIPOS_CUENTA = ['cliente', 'proveedor', 'equipo', 'postulante'] as const
 export type TipoCuenta = (typeof TIPOS_CUENTA)[number]
 
 /** Código de acceso de un solo uso. */
@@ -78,24 +82,29 @@ export interface ErrorAcceso {
   mensaje: string
 }
 
-const MINUTO = 60_000
-const HORA = 60 * MINUTO
+const SEGUNDO = 1_000
+const MINUTO = 60 * SEGUNDO
 
 function sumarMinutos(iso: string, minutos: number): string {
   return new Date(new Date(iso).getTime() + minutos * MINUTO).toISOString()
 }
 
-function haceMenosDeUnaHora(creadoEn: string, ahora: string): boolean {
-  return new Date(ahora).getTime() - new Date(creadoEn).getTime() < HORA
+function haceMenosDe(creadoEn: string, ahora: string, ms: number): boolean {
+  return new Date(ahora).getTime() - new Date(creadoEn).getTime() < ms
 }
 
-/** Códigos pedidos para ese teléfono en la última hora, sin importar la entrada. */
-export function codigosEnLaUltimaHora(
+/** True si ese teléfono y entrada aún no pueden pedir otro código. */
+export function enEsperaDeCodigo(
   codigos: readonly CodigoAcceso[],
-  telefono: string,
-  ahora: string,
-): number {
-  return codigos.filter((c) => c.telefono === telefono && haceMenosDeUnaHora(c.creadoEn, ahora)).length
+  datos: { tipo: TipoCuenta; telefono: string; ahora: string },
+): boolean {
+  const ventana = REGLAS_ACCESO.segundosEntreCodigos * SEGUNDO
+  return codigos.some(
+    (c) =>
+      c.telefono === datos.telefono &&
+      c.tipo === datos.tipo &&
+      haceMenosDe(c.creadoEn, datos.ahora, ventana),
+  )
 }
 
 export type ResultadoAcceso<T> = { ok: true; valor: T } | { ok: false; error: ErrorAcceso }
@@ -103,18 +112,19 @@ export type ResultadoAcceso<T> = { ok: true; valor: T } | { ok: false; error: Er
 /**
  * Emite un código nuevo. Se responde igual exista o no la cuenta: esta función no la mira.
  * Los códigos anteriores del mismo teléfono y entrada dejan de servir.
+ * Cliente, proveedor, equipo y postulante no se mezclan en la espera.
  */
 export function emitirCodigo(
   codigos: readonly CodigoAcceso[],
   datos: { tipo: TipoCuenta; telefono: string; codigo: string; ahora: string },
 ): ResultadoAcceso<{ codigos: CodigoAcceso[]; emitido: CodigoAcceso }> {
   const { tipo, telefono, codigo, ahora } = datos
-  if (codigosEnLaUltimaHora(codigos, telefono, ahora) >= REGLAS_ACCESO.codigosPorHora) {
+  if (enEsperaDeCodigo(codigos, { tipo, telefono, ahora })) {
     return {
       ok: false,
       error: {
         codigo: 'DEMASIADOS_CODIGOS',
-        mensaje: `Ya pediste ${REGLAS_ACCESO.codigosPorHora} códigos en la última hora. Espera un rato y vuelve a intentarlo.`,
+        mensaje: `Espera ${REGLAS_ACCESO.segundosEntreCodigos} segundos antes de pedir otro código.`,
       },
     }
   }
@@ -127,9 +137,10 @@ export function emitirCodigo(
     intentos: 0,
     usado: false,
   }
+  // Conservamos lo reciente (espera + vigencia) y anulamos el código previo de esta entrada.
+  const retenidos = Math.max(REGLAS_ACCESO.segundosEntreCodigos * SEGUNDO, REGLAS_ACCESO.minutosValidezCodigo * MINUTO)
   const vigentes = codigos
-    // Solo hace falta recordar la última hora (para el límite).
-    .filter((c) => haceMenosDeUnaHora(c.creadoEn, ahora))
+    .filter((c) => haceMenosDe(c.creadoEn, ahora, retenidos))
     .map((c) => (c.telefono === telefono && c.tipo === tipo && !c.usado ? { ...c, usado: true } : c))
   return { ok: true, valor: { codigos: [...vigentes, emitido], emitido } }
 }

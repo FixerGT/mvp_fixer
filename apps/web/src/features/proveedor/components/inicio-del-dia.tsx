@@ -1,11 +1,13 @@
 'use client'
 
 import { hoyEnGuatemala, siguienteServicio, type Solicitud } from '@fixer/domain'
+import Link from 'next/link'
 import { AvisosPersonal } from '@/features/avisos/components/avisos-personal'
 import { useNoLeidos } from '@/features/chat/hooks/use-chat'
 import { TeOfrecemos } from '@/features/ofertas/components/te-ofrecemos'
 import { useActorPersonal } from '@/features/ofertas/hooks/use-personal'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
+import { RUTAS } from '@/shared/lib/rutas'
 import { Vacio } from '@/shared/ui/vacio'
 import { INICIO } from '../content/textos'
 import { useDisponibilidad } from '../hooks/use-dia-a-dia'
@@ -72,39 +74,46 @@ export function InicioDelDia() {
   // ocupan la columna derecha de arriba abajo.
   const izquierda = 'lg:col-start-1'
   return (
-    <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[repeat(5,auto)_1fr] lg:items-start lg:gap-x-10">
+    <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-10">
       {enPausa && <AvisoPausa className={izquierda} />}
       <TeOfrecemos className={izquierda} />
       <AvisosPersonal proveedorId={proveedorId} className={izquierda} />
-      <section aria-labelledby="servicios-hoy" className={izquierda}>
-        <h2 id="servicios-hoy" className="font-head text-[22px] font-bold text-ink">
-          {INICIO.hoy}
-        </h2>
-        {deHoy.length === 0 ? (
-          <Vacio titulo={INICIO.sinHoy} texto={INICIO.sinHoyTexto} />
-        ) : (
-          <ul className="mt-4 space-y-3">{deHoy.map(tarjeta)}</ul>
-        )}
-      </section>
-      <AccesosDelDia
-        actor={actor}
-        className="lg:sticky lg:top-32 lg:col-start-2 lg:row-span-6 lg:row-start-1"
-      />
-      <section aria-labelledby="servicios-proximos" className={izquierda}>
-        <h2 id="servicios-proximos" className="font-head text-[20px] font-bold text-ink">
-          {INICIO.proximos}
-        </h2>
-        {proximos.length === 0 ? (
-          <p className="mt-3 text-[16px] text-mut">{INICIO.sinProximos}</p>
-        ) : (
-          <ul className="mt-4 grid gap-3 xl:grid-cols-2">{proximos.map(tarjeta)}</ul>
-        )}
-      </section>
-      {servicios.length === 0 && (
+      {servicios.length === 0 ? (
         <div className={izquierda}>
-          <Vacio titulo={INICIO.sinServicios} texto={INICIO.sinServiciosTexto} />
+          <Vacio titulo={INICIO.sinServicios} texto={INICIO.sinServiciosTexto}>
+            <Link
+              href={RUTAS.disponibilidad}
+              className="mt-4 inline-flex min-h-11 items-center font-semibold text-anil underline underline-offset-4"
+            >
+              {INICIO.irDisponibilidad}
+            </Link>
+          </Vacio>
         </div>
+      ) : (
+        <>
+          <section aria-labelledby="servicios-hoy" className={izquierda}>
+            <h2 id="servicios-hoy" className="font-head text-[22px] font-bold text-ink">
+              {INICIO.hoy}
+            </h2>
+            {deHoy.length === 0 ? (
+              <p className="mt-3 text-[16px] text-mut">{INICIO.sinHoyTexto}</p>
+            ) : (
+              <ul className="mt-4 space-y-3">{deHoy.map(tarjeta)}</ul>
+            )}
+          </section>
+          <section aria-labelledby="servicios-proximos" className={izquierda}>
+            <h2 id="servicios-proximos" className="font-head text-[20px] font-bold text-ink">
+              {INICIO.proximos}
+            </h2>
+            {proximos.length === 0 ? (
+              <p className="mt-3 text-[16px] text-mut">{INICIO.sinProximos}</p>
+            ) : (
+              <ul className="mt-4 grid gap-3 xl:grid-cols-2">{proximos.map(tarjeta)}</ul>
+            )}
+          </section>
+        </>
       )}
+      <AccesosDelDia actor={actor} className="lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1" />
     </div>
   )
 }

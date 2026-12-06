@@ -19,7 +19,7 @@ import {
 
 const TIPOS: { id: TipoResultado; etiqueta: string }[] = [
   { id: 'solicitud', etiqueta: 'Solicitudes' },
-  { id: 'proveedor', etiqueta: 'Proveedores' },
+  { id: 'proveedor', etiqueta: 'Personal' },
   { id: 'postulacion', etiqueta: 'Postulaciones' },
   { id: 'pagina', etiqueta: 'Páginas' },
   { id: 'ayuda', etiqueta: 'Ayuda' },
@@ -34,7 +34,7 @@ const RANGOS: { id: RangoFecha; etiqueta: string }[] = [
 
 const ETIQUETA_TIPO: Record<TipoResultado, string> = {
   solicitud: 'Solicitud',
-  proveedor: 'Proveedor',
+  proveedor: 'Personal',
   postulacion: 'Postulación',
   pagina: 'Página',
   ayuda: 'Ayuda',

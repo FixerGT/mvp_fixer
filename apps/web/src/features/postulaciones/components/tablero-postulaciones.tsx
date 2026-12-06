@@ -166,7 +166,7 @@ export function TableroPostulaciones({ embebido = false }: { embebido?: boolean 
       ) : filtrada.length === 0 ? (
         <Vacio
           titulo="No hay postulaciones"
-          texto="Cuando alguien envíe el formulario en Trabaja con Fixer, aparecerá aquí."
+          texto="Cuando alguien envíe el formulario de personal, aparecerá aquí."
         />
       ) : (
         <div className="min-h-0 min-w-0 flex-1">

@@ -31,7 +31,7 @@ export function ProtegerProveedor({ children }: { children: ReactNode }) {
         otroTipo ? (
           <main className="mx-auto max-w-md px-4 py-12 text-center">
             <h1 className="font-head text-[24px] font-bold text-ink">Otra sesión activa</h1>
-            <p className="mt-4 text-[15px] text-mut">Cierra sesión para entrar como proveedor.</p>
+            <p className="mt-4 text-[15px] text-mut">Cierra sesión para entrar a Mis servicios.</p>
             <Boton type="button" className="mt-8 w-full" onClick={() => void salir()}>
               Cerrar sesión
             </Boton>

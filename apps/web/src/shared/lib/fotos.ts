@@ -51,7 +51,24 @@ async function reducirWebp(dataUrl: string, px: number): Promise<string> {
   })
 }
 
-/** Procesa un archivo de cámara o galería para envío y miniatura en el mock. */
+/**
+ * `data:image/jpeg;base64,...` → Blob. null si no es un data URL en base64.
+ * La foto completa (JPEG) se sube al guardarla; en la cola offline solo queda la miniatura.
+ */
+export function blobDeDataUrl(dataUrl: string): Blob | null {
+  const m = /^data:([\w/+.-]+);base64,([\s\S]*)$/.exec(dataUrl)
+  if (!m) return null
+  try {
+    const binario = atob(m[2]!)
+    const bytes = new Uint8Array(binario.length)
+    for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i)
+    return new Blob([bytes], { type: m[1] })
+  } catch {
+    return null
+  }
+}
+
+/** Procesa un archivo de cámara o galería: JPEG para guardar y miniatura WebP para mostrar. */
 export async function procesarFotoServicio(file: File, ahora: string): Promise<FotoProcesada> {
   const tomada = new Date(file.lastModified)
   const limite = MAX_DIF_MINUTOS * 60_000
@@ -65,6 +82,7 @@ export async function procesarFotoServicio(file: File, ahora: string): Promise<F
   return {
     dataUrl,
     miniatura,
+    // La tarjeta muestra la miniatura WebP. El JPEG (`dataUrl`) se sube aparte, si cabe.
     tipoMime: 'image/webp',
     tomadaEn: new Date(file.lastModified).toISOString(),
   }

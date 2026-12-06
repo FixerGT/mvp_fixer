@@ -1,23 +1,39 @@
 import { PROVEEDORES_DEMO, USUARIOS_DEMO } from '@fixer/data'
 import { REPUTACION_SEMILLA, disponibilidadesSemilla } from '@fixer/data/pasos'
 import { SERVICIOS_INICIALES } from '@fixer/domain'
+import { eq } from 'drizzle-orm'
 import type { Ejecutor } from './conexion'
 import { disponibilidades, proveedores, reputaciones, servicios, usuarios } from './esquema'
+
+export type OpcionesSemilla = {
+  /** Teléfono de 8 dígitos para el admin de la semilla (`u-andrea`). */
+  adminTelefono?: string
+}
 
 /**
  * Semilla mínima, la misma de la demo: catálogo de limpieza, 2 personas del equipo y 3 del
  * personal aprobado, con teléfonos ficticios 5555-01xx y 5555-02xx. Sin clientes ni solicitudes. Con las calificaciones previas y la disponibilidad de la demo.
- * Se puede correr varias veces: no pisa lo que ya existe.
+ * Se puede correr varias veces: no pisa lo que ya existe, salvo el teléfono del admin si
+ * viene `adminTelefono` (para el piloto desde `FIXER_ADMIN_TELEFONO`).
  * Los municipios y turnos viven en `@fixer/domain` (catálogo fijo), no en la base.
  */
-export async function sembrar(db: Ejecutor): Promise<void> {
+export async function sembrar(db: Ejecutor, opciones: OpcionesSemilla = {}): Promise<void> {
+  const adminTelefono = opciones.adminTelefono?.trim() || undefined
+  const usuariosSemilla = USUARIOS_DEMO.map((u) =>
+    u.id === 'u-andrea' && adminTelefono ? { ...u, telefono: adminTelefono } : u,
+  )
+
   await db
     .insert(servicios)
     .values(
       SERVICIOS_INICIALES.map((s, orden) => ({ id: s.id, orden, activo: s.activo, datos: s })),
     )
     .onConflictDoNothing()
-  await db.insert(usuarios).values(USUARIOS_DEMO).onConflictDoNothing()
+  await db.insert(usuarios).values(usuariosSemilla).onConflictDoNothing()
+  if (adminTelefono) {
+    // Si la fila ya existía con el teléfono de la demo, lo actualiza al del entorno.
+    await db.update(usuarios).set({ telefono: adminTelefono }).where(eq(usuarios.id, 'u-andrea'))
+  }
   await db.insert(proveedores).values(PROVEEDORES_DEMO).onConflictDoNothing()
   // Calificaciones previas y disponibilidad de la demo (Julia solo en Mixco, Lidia en pausa).
   await db

@@ -55,7 +55,7 @@ const MAPA: { prueba: (ruta: string) => boolean; meta: MetaSeccion }[] = [
     prueba: (r) => r.startsWith('/panel/postulaciones'),
     meta: {
       titulo: 'Postulaciones',
-      migas: [{ texto: 'Proveedores' }, { texto: 'Postulaciones' }],
+      migas: [{ texto: 'Personal' }, { texto: 'Postulaciones' }],
       acento: 'sol',
       registro: 'postulacion',
     },
@@ -63,8 +63,8 @@ const MAPA: { prueba: (ruta: string) => boolean; meta: MetaSeccion }[] = [
   {
     prueba: (r) => r.startsWith('/panel/proveedores'),
     meta: {
-      titulo: 'Proveedores',
-      migas: [{ texto: 'Proveedores' }, { texto: 'Directorio' }],
+      titulo: 'Personal',
+      migas: [{ texto: 'Personal' }, { texto: 'Directorio' }],
       acento: 'sol',
     },
   },

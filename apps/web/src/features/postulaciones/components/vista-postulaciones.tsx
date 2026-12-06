@@ -90,7 +90,7 @@ function ListaDetallePostulaciones({ alTablero }: { alTablero: () => void }) {
       <div className="h-1 shrink-0 bg-sol" aria-hidden />
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-white px-4 py-3 lg:px-5">
         <div>
-          <p className="text-[12px] font-semibold text-sol-d">Proveedores</p>
+          <p className="text-[12px] font-semibold text-sol-d">Personal</p>
           <h1 className="font-ui text-[18px] font-semibold text-ink">Postulaciones</h1>
         </div>
         <BotonPanel onClick={alTablero} className="hidden lg:inline-flex">

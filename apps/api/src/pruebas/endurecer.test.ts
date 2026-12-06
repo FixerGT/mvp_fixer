@@ -74,7 +74,7 @@ describe('límite por IP', () => {
     const pedir = (ip: string, telefono: string) =>
       api.app.request(`${URL_API}/v1/acceso/codigo`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `${ip}, 10.0.0.1` },
+        headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `10.0.0.1, ${ip}` },
         body: JSON.stringify({ tipo: 'cliente', telefono }),
       })
     expect((await pedir('203.0.113.7', '55551111')).status).toBe(200)

@@ -8,6 +8,7 @@ import {
   nuevoHogarSchema,
   permisoAltaVigente,
   sesionVigente,
+  estadoPropioDe,
   solicitarCodigoSchema,
   verificarCodigoSchema,
   type Cliente,
@@ -16,6 +17,7 @@ import {
   type EventoNuevo,
   type Hogar,
   type NuevoHogarInput,
+  type EstadoPostulacionPropio,
   type SesionAcceso,
   type SolicitarCodigoInput,
   type TipoCuenta,
@@ -64,6 +66,12 @@ function cuentaActiva(e: EstadoDemo, tipo: TipoCuenta, telefono: string): Cuenta
     // Solo entra quien ya fue aprobado y está activo.
     const p = e.proveedores.find((x) => x.telefono === telefono && x.activo)
     return p ? { id: p.id, nombre: p.nombre } : null
+  }
+  if (tipo === 'postulante') {
+    const propias = (e.postulaciones ?? []).filter((p) => p.telefono === telefono)
+    if (propias.length === 0) return null
+    const ultima = [...propias].sort((a, b) => b.actualizadaEn.localeCompare(a.actualizadaEn))[0]!
+    return { id: telefono, nombre: ultima.nombre }
   }
   const u = e.usuarios.find((x) => x.telefono === telefono && x.activo)
   return u ? { id: u.id, nombre: u.nombre, rol: u.rol } : null
@@ -152,7 +160,9 @@ export function verificarCodigo(
         mensaje:
           tipo === 'equipo'
             ? 'Ese teléfono no tiene acceso al panel. Pide a un admin que te agregue.'
-            : 'Ese teléfono no tiene una cuenta de proveedor activa. Si te postulaste, te avisamos al aprobarte.',
+            : tipo === 'postulante'
+              ? 'No encontramos una postulación con este teléfono.'
+              : 'Ese teléfono no tiene una cuenta de proveedor activa. Si te postulaste, te avisamos al aprobarte.',
       },
     },
   }
@@ -247,6 +257,32 @@ export function cerrarSesion(e: EstadoDemo, token: string | undefined): EstadoDe
 }
 
 /** Sesión vigente con ese token (para pruebas y, en la fase 3, para el servidor). */
+/** Cómo va la postulación de la sesión. El teléfono sale de la sesión, no de un argumento. */
+export function estadoPostulacionPropia(
+  e: EstadoDemo,
+  token: string | undefined,
+  ahora: string,
+): ResultadoRepo<EstadoPostulacionPropio> {
+  const sesion = token ? sesionPorToken(e, token, ahora) : null
+  if (!sesion) {
+    return { ok: false, error: { codigo: 'SIN_SESION', mensaje: 'Vuelve a entrar con tu código.' } }
+  }
+  if (sesion.tipo !== 'postulante') {
+    return {
+      ok: false,
+      error: { codigo: 'SIN_PERMISO', mensaje: 'Esta entrada es solo para ver cómo va tu postulación.' },
+    }
+  }
+  const propias = (e.postulaciones ?? []).filter((p) => p.telefono === sesion.cuentaId)
+  if (propias.length === 0) {
+    return {
+      ok: false,
+      error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos una postulación con este teléfono.' },
+    }
+  }
+  return { ok: true, valor: estadoPropioDe(propias) }
+}
+
 export function sesionPorToken(e: EstadoDemo, token: string, ahora: string): SesionAcceso | null {
   return (e.sesiones ?? []).find((s) => s.token === token && sesionVigente(s, ahora)) ?? null
 }

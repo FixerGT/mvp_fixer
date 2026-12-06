@@ -1,7 +1,10 @@
 'use client'
 
 import {
+  ETIQUETA_FRECUENCIA,
   FIXO_CONFIG,
+  etiquetaTurno,
+  formatoFechaServicio,
   formatoQ,
   resumen,
   type Hogar,
@@ -99,9 +102,13 @@ export function TuSolicitud({
         ))}
         {borrador.fecha && (
           <li>
-            <p className="font-semibold text-ink">
-              {borrador.fecha} · {borrador.turno}
+            <p className="font-semibold text-ink first-letter:uppercase">
+              {formatoFechaServicio(borrador.fecha)}
+              {borrador.turno ? ` · ${etiquetaTurno(borrador.turno)}` : ''}
             </p>
+            {borrador.frecuencia ? (
+              <p className="text-[14px] text-mut">{ETIQUETA_FRECUENCIA[borrador.frecuencia]}</p>
+            ) : null}
             <button
               type="button"
               onClick={() => onIrPaso(3)}

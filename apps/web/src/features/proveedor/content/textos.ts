@@ -9,6 +9,7 @@ export const INICIO = {
   sinProximos: 'No tienes servicios en los próximos días.',
   sinServicios: 'Sin servicios por ahora',
   sinServiciosTexto: 'Aquí verás las limpiezas que te asignemos.',
+  irDisponibilidad: 'Elegir cuándo trabajas',
   loQueSigue: 'Lo que sigue',
   accesos: 'Tu semana',
   enPausa: 'Tus trabajos están en pausa',
@@ -72,6 +73,9 @@ export const AGENDA = {
   comoLlegar: 'Cómo llegar',
   sinDireccion: 'La dirección aparece el día anterior',
   cambiar: 'Cambiar disponibilidad',
+  ponerEnCalendario: 'Poner en mi calendario',
+  suscribir: 'Suscribir mi calendario',
+  descargar: 'Descargar mi calendario',
 } as const
 
 export const GANANCIAS = {

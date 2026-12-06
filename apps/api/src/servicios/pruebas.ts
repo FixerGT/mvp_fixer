@@ -40,7 +40,7 @@ export async function reiniciarBase(deps: Dependencias): Promise<Resultado<null>
     await tx.execute(sql`set local session_replication_role = replica`)
     await tx.execute(sql`truncate table ${sql.join(tablas, sql`, `)} restart identity cascade`)
     await tx.execute(sql`alter sequence solicitud_codigo_seq restart with 1`)
-    await sembrar(tx)
+    await sembrar(tx, { adminTelefono: deps.config.adminTelefono })
   })
   return ok(null)
 }

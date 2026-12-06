@@ -29,6 +29,10 @@ export function Ajustes() {
       <div>
         <h1 className="font-ui text-[20px] font-semibold tracking-normal">Ajustes</h1>
         <p className="mt-0.5 text-mut">Cada cambio queda en la bitácora a tu nombre.</p>
+        <p className="mt-2 max-w-2xl text-[15px] text-ink">
+          Cada solicitud se atiende de una de dos maneras: Fixer elige a la persona, o las personas cercanas ofrecen y
+          quien pidió escoge. No hay un interruptor que cambie las dos a la vez.
+        </p>
       </div>
       <Usuarios />
       <Servicios />

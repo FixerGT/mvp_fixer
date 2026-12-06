@@ -31,7 +31,11 @@ export function DetallesVisita({
             valor={borrador.frecuencia}
             onCambiar={(v) => actualizar((b) => ({ ...b, frecuencia: v }))}
           />
-          {borrador.frecuencia && <p className="mt-2 text-sm text-mut">{DETALLES_TEXTO.repetirAyuda}</p>}
+          {borrador.frecuencia && (
+            <p className="mt-2 text-sm text-mut">
+              {borrador.frecuencia === 'diaria' ? DETALLES_TEXTO.repetirDiaria : DETALLES_TEXTO.repetirAyuda}
+            </p>
+          )}
         </div>
       )}
       <Campo

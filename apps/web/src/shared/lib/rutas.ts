@@ -12,6 +12,7 @@ export const RUTAS = {
   historial: '/mi-hogar/historial',
   solicitar: '/solicitar',
   trabaja: '/trabaja',
+  estadoPostulacion: '/trabaja/estado',
   entrarPersonal: '/proveedor/entrar',
   personal: '/proveedor',
   trabajosCerca: '/proveedor/trabajos',

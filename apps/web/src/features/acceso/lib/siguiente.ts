@@ -5,10 +5,11 @@ export function rutaSiguienteValida(siguiente: string | null | undefined, fallba
   return s
 }
 
-export type SesionTipoRuta = 'cliente' | 'equipo' | 'proveedor'
+export type SesionTipoRuta = 'cliente' | 'equipo' | 'proveedor' | 'postulante'
 
 /** Rutas de destino permitidas tras iniciar sesión, según el tipo de cuenta. */
 export function rutaPermitida(tipo: SesionTipoRuta, ruta: string): boolean {
+  if (tipo === 'postulante') return ruta === '/trabaja/estado' || ruta.startsWith('/trabaja/estado?')
   if (ruta.startsWith('/panel')) return tipo === 'equipo'
   if (ruta.startsWith('/proveedor')) return tipo === 'proveedor'
   if (tipo === 'cliente') return true

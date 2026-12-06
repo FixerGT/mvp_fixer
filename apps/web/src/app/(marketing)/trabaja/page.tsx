@@ -4,7 +4,7 @@ import { LateralTrabaja } from '@/features/postulacion/components/lateral-trabaj
 import { MarcoTrabaja } from '@/features/postulacion/components/marco-trabaja'
 
 export const metadata: Metadata = {
-  title: 'Trabaja con Fixer',
+  title: 'Postúlate como personal',
   description: 'Comparte tu perfil y únete al equipo de limpieza doméstica de Fixer en Guatemala.',
 }
 

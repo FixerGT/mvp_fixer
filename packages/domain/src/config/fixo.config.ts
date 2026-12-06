@@ -127,9 +127,9 @@ export interface FixoConfig {
       permitirPrecioSugerido: boolean
     }
   }
-  /** Limpiezas fijas (cada semana o cada 15 días). PENDIENTE de Edgar: descuento y cobro. */
+  /** Limpiezas fijas (todos los días, cada semana o cada 15 días). PENDIENTE de Edgar: descuento y cobro. */
   recurrencia: {
-    frecuencias: Array<'semanal' | 'quincenal'>
+    frecuencias: Array<'diaria' | 'semanal' | 'quincenal'>
     /** Días antes de cada visita en que se crea su solicitud. */
     diasAnticipacion: number
     /** Descuento sugerido al cotizar visitas de una limpieza fija (%). 0 = sin descuento. */
@@ -236,7 +236,7 @@ export const FIXO_CONFIG: FixoConfig = {
       permitirPrecioSugerido: true,
     },
   },
-  recurrencia: { frecuencias: ['semanal', 'quincenal'], diasAnticipacion: 6, descuentoPorcentaje: 0 },
+  recurrencia: { frecuencias: ['diaria', 'semanal', 'quincenal'], diasAnticipacion: 6, descuentoPorcentaje: 0 },
   favoritas: { maximo: 5 },
   politicas: POLITICAS_CLIENTE,
   personal: {

@@ -9,7 +9,7 @@ export const PAGINAS_PANEL: PaginaPanel[] = [
     href: '/panel/solicitudes/nueva',
     palabrasClave: 'llamada teléfono cliente pedir crear',
   },
-  { id: 'proveedores', titulo: 'Proveedores', href: '/panel/proveedores', palabrasClave: 'equipo personas' },
+  { id: 'proveedores', titulo: 'Personal', href: '/panel/proveedores', palabrasClave: 'equipo personas proveedores' },
   { id: 'postulaciones', titulo: 'Postulaciones', href: '/panel/postulaciones', palabrasClave: 'candidatas CV' },
   { id: 'agenda', titulo: 'Agenda', href: '/panel/equipo', palabrasClave: 'calendario hoy servicios' },
   {

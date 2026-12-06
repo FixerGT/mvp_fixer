@@ -28,13 +28,16 @@ export function participaEnSolicitud(
 
 /**
  * Lo que ve quien abre el enlace de seguimiento (`/s/[token]`), con o sin cuenta.
- * El enlace se puede reenviar: no lleva ubicaciones (la llegada marca dónde está la casa)
- * ni fotos del servicio, que son solo para el cliente y el equipo.
+ * El enlace se puede reenviar: no lleva ubicaciones (la llegada marca dónde está la casa),
+ * fotos del servicio, notas de la casa, la llamada de cierre ni el reclamo.
  */
 export function vistaSeguimientoPorEnlace(s: Solicitud): Solicitud {
   const v = s.verificacion
   return {
     ...s,
+    notas: '',
+    llamadaCierre: null,
+    disputa: null,
     verificacion: {
       ...v,
       llegada: v.llegada ? { ...v.llegada, ubicacion: null, fotoFachada: null } : null,

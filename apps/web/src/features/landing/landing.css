@@ -233,7 +233,8 @@
 .landing:not([data-acceso='oficio']) [data-solo-acceso='oficio'],
 .landing:not([data-acceso='sesion-cliente']) [data-solo-acceso='sesion-cliente'],
 .landing:not([data-acceso='sesion-equipo']) [data-solo-acceso='sesion-equipo'],
-.landing:not([data-acceso='sesion-proveedor']) [data-solo-acceso='sesion-proveedor'] {
+.landing:not([data-acceso='sesion-proveedor']) [data-solo-acceso='sesion-proveedor'],
+.landing:not([data-acceso='sesion-postulante']) [data-solo-acceso='sesion-postulante'] {
   display: none !important;
 }
 /* La pestaña activa del selector, mientras React todavía no la marca. */

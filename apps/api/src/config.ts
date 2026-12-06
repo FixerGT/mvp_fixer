@@ -1,5 +1,9 @@
 import { existsSync } from 'node:fs'
+import { esTelefonoGT, normalizarTelefono } from '@fixer/domain'
 import { z } from 'zod'
+
+/** Teléfono del admin de la semilla en desarrollo/piloto (8 dígitos, sin +502). */
+const ADMIN_TELEFONO_DEFECTO = '55550201'
 
 /**
  * Configuración de la API, solo desde variables de entorno (ver `.env.example`).
@@ -46,6 +50,11 @@ export interface ConfigApi {
   confiarProxy: boolean
   /** Cómo salen los avisos. Hoy solo `bandeja` (WhatsApp simulado: se guardan en la base). */
   avisos: 'bandeja'
+  /**
+   * Correo del código (Resend). Sin `apiKey` no se manda nada.
+   * `prueba` es una copia; el enviador no la usa en producción.
+   */
+  correo: { apiKey: string | null; prueba: string | null; desde: string }
   /** Segundos que dura una conexión de eventos (SSE) antes de pedir que se reconecte. 0 = sin límite. */
   sseDuracionMaxSeg: number
   /**
@@ -58,6 +67,11 @@ export interface ConfigApi {
    * fotos 30 días después de cerrar, DPI 30 días, chat 90 días después de cerrarse.
    */
   retencion: { fotosDias: number | null; dpiDias: number | null; chatDias: number | null }
+  /**
+   * Teléfono (8 dígitos) del admin de la semilla (`u-andrea`). Por defecto `55550201`.
+   * Acepta `+502…` o con espacios; se guarda normalizado.
+   */
+  adminTelefono: string
 }
 
 export type ConfigArchivos =
@@ -117,11 +131,15 @@ const esquemaEntorno = z.object({
   FIXER_LIMITE_IP_PUBLICO: z.coerce.number().int().min(1).optional(),
   FIXER_CONFIAR_PROXY: z.string().optional(),
   FIXER_AVISOS: z.enum(['bandeja', 'whatsapp']).optional().or(z.literal('')),
+  FIXER_RESEND_API_KEY: z.string().optional(),
+  FIXER_CORREO_PRUEBA: z.string().optional(),
+  FIXER_CORREO_DESDE: z.string().optional(),
   FIXER_SSE_DURACION_MAX_SEG: z.coerce.number().int().min(0).optional(),
   FIXER_MODO_PRUEBAS: z.string().optional(),
   FIXER_RETENCION_FOTOS_DIAS: z.coerce.number().int().min(1).max(3650).optional(),
   FIXER_RETENCION_DPI_DIAS: z.coerce.number().int().min(1).max(3650).optional(),
   FIXER_RETENCION_CHAT_DIAS: z.coerce.number().int().min(1).max(3650).optional(),
+  FIXER_ADMIN_TELEFONO: z.string().optional(),
 })
 
 /** Carga `apps/api/.env` si existe (sin pisar lo que ya viene del entorno). */
@@ -163,6 +181,13 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
     )
   }
 
+  const adminTelefono = normalizarTelefono(e.FIXER_ADMIN_TELEFONO?.trim() || ADMIN_TELEFONO_DEFECTO)
+  if (!esTelefonoGT(adminTelefono)) {
+    throw new Error(
+      'FIXER_ADMIN_TELEFONO debe ser un teléfono de Guatemala de 8 dígitos (p. ej. 55550201 o +50255550201).',
+    )
+  }
+
   return {
     entorno,
     puerto: e.FIXER_API_PUERTO,
@@ -184,6 +209,7 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
     },
     confiarProxy: bandera(e.FIXER_CONFIAR_PROXY, false),
     avisos: 'bandeja',
+    correo: leerCorreo(e),
     sseDuracionMaxSeg: e.FIXER_SSE_DURACION_MAX_SEG ?? 0,
     modoPruebas,
     retencion: {
@@ -191,6 +217,29 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
       dpiDias: e.FIXER_RETENCION_DPI_DIAS ?? null,
       chatDias: e.FIXER_RETENCION_CHAT_DIAS ?? null,
     },
+    adminTelefono,
+  }
+}
+
+function leerCorreo(e: {
+  FIXER_RESEND_API_KEY?: string
+  FIXER_CORREO_PRUEBA?: string
+  FIXER_CORREO_DESDE?: string
+}): ConfigApi['correo'] {
+  const pruebaCruda = e.FIXER_CORREO_PRUEBA?.trim() ?? ''
+  if (pruebaCruda && (pruebaCruda.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(pruebaCruda))) {
+    throw new Error('FIXER_CORREO_PRUEBA tiene que ser un correo válido.')
+  }
+  const desde = e.FIXER_CORREO_DESDE?.trim() || 'Fixer <onboarding@resend.dev>'
+  if (!desde.includes('@') || desde.length > 200) {
+    throw new Error(
+      'FIXER_CORREO_DESDE tiene que incluir un correo, por ejemplo Fixer <avisos@fixer.gt>.',
+    )
+  }
+  return {
+    apiKey: e.FIXER_RESEND_API_KEY?.trim() || null,
+    prueba: pruebaCruda || null,
+    desde,
   }
 }
 
@@ -235,9 +284,19 @@ function leerArchivos(
   }
 }
 
-/** ¿Es un teléfono de la lista de prueba? Acepta prefijos con `*` al final. */
+/**
+ * ¿Es un teléfono de la lista de prueba? Acepta prefijos con `*` al final.
+ * `*` solo, escrito a propósito, incluye a todos: así arranca el recorrido de prueba.
+ * Cualquier otro prefijo necesita al menos 4 dígitos. `5*` no cuenta.
+ * En producción el código nunca vuelve en la respuesta, aunque la lista diga `*`.
+ */
 export function esTelefonoDePrueba(telefono: string, lista: readonly string[]): boolean {
-  return lista.some((t) => (t.endsWith('*') ? telefono.startsWith(t.slice(0, -1)) : t === telefono))
+  return lista.some((t) => {
+    if (t === '*') return true
+    if (!t.endsWith('*')) return t === telefono
+    const prefijo = t.slice(0, -1)
+    return prefijo.length >= 4 && telefono.startsWith(prefijo)
+  })
 }
 
 /** Config fija para pruebas: PGlite en memoria, sin código en pantalla. */
@@ -263,9 +322,12 @@ export function configDePrueba(cambios: Partial<ConfigApi> = {}): ConfigApi {
     limiteIp: { accesoPorHora: 100_000, publicoPorHora: 100_000 },
     confiarProxy: false,
     avisos: 'bandeja',
+    correo: { apiKey: null, prueba: null, desde: 'Fixer <onboarding@resend.dev>' },
     sseDuracionMaxSeg: 0,
     modoPruebas: false,
     retencion: { fotosDias: null, dpiDias: null, chatDias: null },
+    // Misma semilla que el mock/demo (`55550201`), no el teléfono del piloto.
+    adminTelefono: '55550201',
     ...cambios,
   }
 }

@@ -92,7 +92,9 @@ function Fila({
         {casa ? ` · ${casa.alias}` : ''}
       </p>
       <p className="text-[14px] text-mut">
-        {ETIQUETA_FRECUENCIA[r.frecuencia]}, {diaDeLaSerie(r.proximaFecha)} · {etiquetaTurno(r.turno)}
+        {r.frecuencia === 'diaria'
+          ? `${ETIQUETA_FRECUENCIA[r.frecuencia]} · ${etiquetaTurno(r.turno)}`
+          : `${ETIQUETA_FRECUENCIA[r.frecuencia]}, ${diaDeLaSerie(r.proximaFecha)} · ${etiquetaTurno(r.turno)}`}
       </p>
       <p className={`text-[14px] font-semibold ${r.estado === 'pausada' ? 'text-sol-d' : 'text-anil'}`}>
         {r.estado === 'pausada' ? FIJAS.pausada : FIJAS.proxima(formatoFechaServicio(r.proximaFecha))}

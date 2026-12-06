@@ -240,7 +240,7 @@ export function ListaBandeja({
           texto={
             texto
               ? 'No encontramos solicitudes con esa búsqueda.'
-              : 'No hay solicitudes con este filtro.'
+              : 'Aún no hay solicitudes. Crea una en «Nueva solicitud» o prueba el recorrido en /demo.'
           }
         />
       ) : (

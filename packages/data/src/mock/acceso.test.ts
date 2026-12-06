@@ -109,17 +109,18 @@ describe('acceso por código (mock)', () => {
     expect(bueno.ok).toBe(false)
   })
 
-  it('máximo 3 códigos por teléfono por hora', async () => {
+  it('espera entre códigos de la misma entrada; otra entrada no se bloquea', async () => {
     const { r, adelantar } = repo()
-    for (let i = 0; i < 3; i++) expect((await r.solicitarCodigo({ tipo: 'cliente', telefono: '55559876' })).ok).toBe(true)
-    const cuarto = await r.solicitarCodigo({ tipo: 'proveedor', telefono: '55559876' })
-    expect(!cuarto.ok && cuarto.error.codigo).toBe('DEMASIADOS_CODIGOS')
-    adelantar(61)
+    expect((await r.solicitarCodigo({ tipo: 'cliente', telefono: '55559876' })).ok).toBe(true)
+    const repetido = await r.solicitarCodigo({ tipo: 'cliente', telefono: '55559876' })
+    expect(!repetido.ok && repetido.error.codigo).toBe('DEMASIADOS_CODIGOS')
+    expect((await r.solicitarCodigo({ tipo: 'proveedor', telefono: '55559876' })).ok).toBe(true)
+    adelantar(1) // 60 s
     expect((await r.solicitarCodigo({ tipo: 'cliente', telefono: '55559876' })).ok).toBe(true)
   })
 
   it('cliente nuevo: verifica el teléfono, da su nombre y su primera casa', async () => {
-    const { r } = repo()
+    const { r, adelantar } = repo()
     const v = await entrar(r, 'cliente', '59990001')
     if (!v.ok || v.valor.resultado !== 'alta') throw new Error('se esperaba alta')
     expect(v.valor.telefono).toBe('59990001')
@@ -136,7 +137,8 @@ describe('acceso por código (mock)', () => {
     const otra = await r.crearCuentaCliente({ permisoAlta: v.valor.permisoAlta, nombre: 'Copia', primerHogar: hogarNuevo() })
     expect(!otra.ok && otra.error.codigo).toBe('ALTA_VENCIDA')
 
-    // La próxima vez entra directo a su cuenta.
+    // La próxima vez entra directo a su cuenta (pasada la espera entre códigos).
+    adelantar(1)
     const vuelta = await entrar(r, 'cliente', '59990001')
     expect(vuelta.ok && vuelta.valor.resultado === 'sesion' && vuelta.valor.cuenta.nombre).toBe('María')
   })
@@ -179,11 +181,11 @@ describe('acceso por código (mock)', () => {
   })
 
   it('proveedor: solo entra si ya fue aprobado y está activo', async () => {
-    const { r } = repo()
+    const { r, adelantar } = repo()
     const admin: Actor = { tipo: 'admin', id: 'u-andrea', nombre: 'Andrea Ramírez' }
     const agente: Actor = { tipo: 'agente', id: 'u-lucia', nombre: 'Lucía Pérez' }
     const postulacion = await r.crearPostulacion({
-      idempotencyKey: 'acceso-postulante',
+      idempotencyKey: 'bf1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
       nombre: 'Julia Ajú',
       telefono: '55556666',
       municipioId: 'mixco',
@@ -198,10 +200,11 @@ describe('acceso por código (mock)', () => {
     const antes = await entrar(r, 'proveedor', '55556666')
     expect(!antes.ok && antes.error.codigo).toBe('SIN_CUENTA')
 
-    // Aprobada: ya puede entrar.
+    // Aprobada: ya puede entrar (pasada la espera entre códigos).
     await r.moverPostulacion(postulacion.valor.id, 'en_revision', agente)
     await r.moverPostulacion(postulacion.valor.id, 'entrevista', agente)
     expect((await r.moverPostulacion(postulacion.valor.id, 'aprobada', admin)).ok).toBe(true)
+    adelantar(1)
     const despues = await entrar(r, 'proveedor', '55556666')
     expect(despues.ok && despues.valor.resultado).toBe('sesion')
 

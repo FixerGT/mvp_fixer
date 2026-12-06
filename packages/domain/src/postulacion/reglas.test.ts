@@ -3,6 +3,7 @@ import {
   POSTULANTE_WEB,
   agregarNotaPostulacion,
   crearPostulacion,
+  estadoPropioDe,
   TRANSICIONES_POSTULACION,
   aleatorioReferencia,
   moverPostulacion,
@@ -18,6 +19,7 @@ import type { Actor } from '../solicitud/tipos'
 // Helpers
 // ---------------------------------------------------------------------------
 
+const CLAVE = '7f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f'
 const admin: Actor = { tipo: 'admin', id: 'u-andrea', nombre: 'Andrea' }
 const ahora = '2026-11-29T05:00:00.000Z'
 
@@ -52,7 +54,7 @@ function postulacionBase(overrides: Partial<Postulacion> = {}): Postulacion {
 describe('nuevaPostulacionSchema', () => {
   it('valida correctamente una postulación válida', () => {
     const r = nuevaPostulacionSchema.safeParse({
-      idempotencyKey: 'key-abc',
+      idempotencyKey: CLAVE,
       nombre: 'María García',
       telefono: '55010001',
       municipioId: 'mixco',
@@ -66,7 +68,7 @@ describe('nuevaPostulacionSchema', () => {
 
   it('rechaza teléfono inválido', () => {
     const r = nuevaPostulacionSchema.safeParse({
-      idempotencyKey: 'key-abc',
+      idempotencyKey: CLAVE,
       nombre: 'María García',
       telefono: '1234',
       municipioId: 'mixco',
@@ -83,7 +85,7 @@ describe('nuevaPostulacionSchema', () => {
 
   it('rechaza sobreTi mayor a 500 chars', () => {
     const r = nuevaPostulacionSchema.safeParse({
-      idempotencyKey: 'k',
+      idempotencyKey: CLAVE,
       nombre: 'Ana',
       telefono: '55010002',
       municipioId: 'guatemala',
@@ -97,7 +99,7 @@ describe('nuevaPostulacionSchema', () => {
 
   it('rechaza cv mayor a 5 MB', () => {
     const r = nuevaPostulacionSchema.safeParse({
-      idempotencyKey: 'k',
+      idempotencyKey: CLAVE,
       nombre: 'Ana',
       telefono: '55010003',
       municipioId: 'guatemala',
@@ -112,7 +114,7 @@ describe('nuevaPostulacionSchema', () => {
 
   it('rechaza privacidadAceptada = false', () => {
     const r = nuevaPostulacionSchema.safeParse({
-      idempotencyKey: 'k',
+      idempotencyKey: CLAVE,
       nombre: 'Ana',
       telefono: '55010004',
       municipioId: 'guatemala',
@@ -126,7 +128,7 @@ describe('nuevaPostulacionSchema', () => {
 
   it('acepta correo opcional como null', () => {
     const r = nuevaPostulacionSchema.safeParse({
-      idempotencyKey: 'k',
+      idempotencyKey: CLAVE,
       nombre: 'Ana López',
       telefono: '55010005',
       correo: null,
@@ -241,7 +243,10 @@ describe('moverPostulacion', () => {
     expect(r.ok).toBe(true)
     if (!r.ok) return
     expect(r.valor.postulacion.notas).toHaveLength(1)
-    expect(r.valor.postulacion.notas[0]?.texto).toBe('Perfil prometedor.')
+    expect(r.valor.postulacion.notas[0]).toMatchObject({
+      texto: 'Perfil prometedor.',
+      etapa: 'en_revision',
+    })
   })
 
   it('aprobación genera evento aprobar_postulacion', () => {
@@ -273,7 +278,7 @@ describe('proveedorDesdePostulacion', () => {
 describe('crearPostulacion y notas', () => {
   it('arma la postulación nueva con su evento, sin el teléfono en la bitácora', () => {
     const data = nuevaPostulacionSchema.parse({
-      idempotencyKey: 'k',
+      idempotencyKey: CLAVE,
       nombre: 'María García',
       telefono: '55010001',
       municipioId: 'mixco',
@@ -307,7 +312,33 @@ describe('crearPostulacion y notas', () => {
     expect(!vacia.ok && vacia.error.codigo).toBe('DATOS_INVALIDOS')
     const r = agregarNotaPostulacion(p, ' Llamar el lunes ', { actor: admin, ahora })
     expect(r.ok && r.valor.postulacion.notas).toEqual([
-      { texto: 'Llamar el lunes', por: admin, en: ahora },
+      { texto: 'Llamar el lunes', por: admin, en: ahora, etapa: 'nueva' },
     ])
+  })
+
+  it('una nota vieja se queda sin etapa; la nueva lleva la etapa de ese momento', () => {
+    const p = postulacionBase({
+      etapa: 'entrevista',
+      notas: [{ texto: 'Antes', por: admin, en: ahora }],
+    })
+    const r = agregarNotaPostulacion(p, 'Ahora', { actor: admin, ahora })
+    expect(r.ok && r.valor.postulacion.notas[0]).toEqual({ texto: 'Antes', por: admin, en: ahora })
+    expect(r.ok && r.valor.postulacion.notas[1]?.etapa).toBe('entrevista')
+  })
+
+  it('quien se postuló solo ve referencia y etapa', () => {
+    const p = postulacionBase({
+      notas: [{ texto: 'Interna', por: admin, en: ahora, etapa: 'nueva' }],
+      motivoRechazo: 'No sigue',
+      cv: { nombreArchivo: 'cv.pdf', tipoMime: 'application/pdf', tamanoBytes: 10 },
+    })
+    const propio = estadoPropioDe([p])
+    expect(propio).toEqual({
+      nombre: 'María García',
+      postulaciones: [{ referencia: 'PO-261129-ABCD', etapa: 'nueva', actualizadaEn: ahora }],
+    })
+    expect(JSON.stringify(propio)).not.toContain('55010001')
+    expect(JSON.stringify(propio)).not.toContain('Interna')
+    expect(JSON.stringify(propio)).not.toContain('cv.pdf')
   })
 })

@@ -8,11 +8,14 @@ import {
   hoyEnGuatemala,
   moverPostulacion as moverDominio,
   nuevaPostulacionSchema,
+  estadoPropioDe,
+  postulacionParaQuienLaEnvio,
   proveedorDesdePostulacion,
   puedeGestionarPostulaciones,
   referenciaPostulacion,
   type Actor,
   type EtapaPostulacion,
+  type EstadoPostulacionPropio,
   type Postulacion,
 } from '@fixer/domain'
 import { and, desc, eq, inArray, sql } from 'drizzle-orm'
@@ -74,7 +77,7 @@ export async function crearPostulacion(
     const [previa] = await tx.select().from(idempotencia).where(eq(idempotencia.clave, clave))
     if (previa) {
       const existente = await leer(tx, previa.entidadId)
-      if (existente) return ok(existente)
+      if (existente) return ok(postulacionParaQuienLaEnvio(existente))
     }
 
     // El CV ya se subió aparte (sin cuenta): aquí solo se liga.
@@ -109,6 +112,21 @@ export async function crearPostulacion(
     if (cvId) await marcarVinculados(tx, [cvId], ahora)
     return ok(postulacion)
   })
+}
+
+/** Lo que ve quien se postuló. El teléfono ya salió de su sesión. */
+export async function estadoPropio(
+  deps: Dependencias,
+  telefono: string,
+): Promise<Resultado<EstadoPostulacionPropio>> {
+  const filas = await deps.conexion.db
+    .select({ datos: postulaciones.datos })
+    .from(postulaciones)
+    .where(eq(postulaciones.telefono, telefono))
+  if (filas.length === 0) {
+    return falla('NO_ENCONTRADA', 'No encontramos una postulación con este teléfono.')
+  }
+  return ok(estadoPropioDe(filas.map((f) => f.datos)))
 }
 
 const etapasSchema = z.array(z.enum(ETAPAS_POSTULACION))

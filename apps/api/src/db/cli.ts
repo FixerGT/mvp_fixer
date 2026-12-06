@@ -15,8 +15,8 @@ async function main() {
     await conexion.migrar()
     console.info(`[db] migraciones al día (${conexion.tipo})`)
     if (orden === 'semilla') {
-      await sembrar(conexion.db)
-      console.info('[db] semilla aplicada')
+      await sembrar(conexion.db, { adminTelefono: config.adminTelefono })
+      console.info(`[db] semilla aplicada (admin ${config.adminTelefono})`)
     }
   } finally {
     await conexion.cerrar()

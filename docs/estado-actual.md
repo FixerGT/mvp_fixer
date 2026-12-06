@@ -24,16 +24,16 @@ En `http` la web funciona igual que en `mock` para el recorrido base de 3B. Todo
 - **Postulaciones:** tabla `postulaciones` con CV como archivo; aprobar crea a la persona del personal en la misma transacción.
 - **Archivos:** interfaz `Almacen` con disco (desarrollo, `apps/api/.archivos`), memoria (pruebas) y S3 compatible (`@aws-sdk/client-s3` 3.1170.0). Al subir: tipo real por los primeros bytes, tamaño y sin metadatos (EXIF, XMP, ubicación). La base guarda solo la referencia (`archivos`). Descarga solo con enlace que vence (HMAC en disco; firmado en S3) y permiso por actor: foto (cliente dueño, persona asignada, equipo), comprobante (cliente dueño, equipo), CV y DPI (equipo). Un archivo sirve para una sola acción. Retención: `pnpm --filter @fixer/api tarea:retencion` (archivos vencidos, sueltos de más de 24 h, chat, sesiones, códigos, avisos de más de 30 días y límites).
 - **Eventos en vivo:** `GET /v1/eventos` (SSE, cookie de sesión). Solo avisa «algo cambió» a quien le toca; `HttpRepository` vuelve a leer, reconecta con espera creciente y, sin conexión, consulta cada 15 s. **Límite:** en serverless cada instancia solo avisa lo suyo; ahí manda la consulta periódica.
-- **Avisos:** interfaz `Notificador`; hoy `bandeja` (tabla `avisos`, teléfono oculto, el código nunca se guarda). El equipo la ve en Bitácora. `FIXER_AVISOS=whatsapp` queda reservado y falla al arrancar hasta que exista el adaptador.
+- **Avisos:** interfaz `Notificador`; hoy `bandeja` (tabla `avisos`, teléfono oculto, el código nunca se guarda). El equipo la ve en Bitácora. `FIXER_AVISOS=whatsapp` queda reservado y falla al arrancar hasta que exista el adaptador. El código también puede salir por correo (Resend) si hay `FIXER_RESEND_API_KEY` y la cuenta ya tiene correo; sin llave no se manda nada. WhatsApp sigue siendo el camino de la clienta.
 - **Endurecer:** límite por IP con hash (acceso 60/h, público 30/h), salud con `select 1` (503 si falla), entrada para Vercel (`apps/api/vercel.json`, `api/index.js`, `src/vercel.ts`) y para Node (`start`), migración versionada `0002_fase_3b`.
 - **Modo de pruebas** (`FIXER_MODO_PRUEBAS=1`, solo en desarrollo): hora por cabecera `X-Fixer-Reloj`, `/v1/pruebas/reiniciar`, `/estado` y `/coordenadas-casa`. Lo usa la suite e2e en `http`.
 - **Web (módulos propios):** `features/archivos` (subir comprobante y CV; «Ver archivo» con enlace que vence) y `features/avisos` (bandeja en Bitácora). Las fotos del servicio las sube `HttpRepository` antes de mandar la acción.
 
 **Decisiones abiertas (para ti o Edgar):**
 
-1. Proveedor de almacenamiento: R2, B2, Supabase Storage o S3. El código sirve para cualquiera con API S3.
-2. WhatsApp Cloud API: cuenta de Meta, plantillas aprobadas y número. Falta solo el adaptador del `Notificador`.
-3. Dónde vive la API: Vercel (SSE limitado, sin disco) o un servicio Node siempre encendido (Render, Railway, VPS), donde SSE llega a todos.
+1. **Cerrado para el piloto:** datos y fotos en Supabase (Postgres normal y almacén compatible con S3). No se usa el ingreso de Supabase. Si Supabase no se puede abrir, Neon para los datos; el código no cambia. La versión oficial, después, va en un servidor propio con un volcado de la base.
+2. WhatsApp Cloud API: cuenta de Meta, plantillas aprobadas y número. Falta el adaptador del `Notificador`. La propuesta está en `docs/propuesta-avisos-y-despliegue.docx`.
+3. **Cerrado para el piloto:** la web en Vercel y la API en Render (siempre encendida: códigos, avisos al momento y borrado de fotos). Vercel solo no alcanza, porque cada función avisa nada más lo suyo.
 4. Retención: días por defecto del dominio; se cambian con `FIXER_RETENCION_*`. Falta programar el cron.
 
 ---
@@ -77,7 +77,7 @@ Fuente: `docs/evaluacion-flujos-opus.md`. Plan: `docs/plan-flujos-reales.md`.
 | Privacidad | Sin metros cuadrados. Dirección exacta, referencias y acceso: el equipo los ve (queda en bitácora); el proveedor, solo si ya está asignado y desde el día anterior, y se ocultan 2 h después de terminar. Pin del mapa (2A, cambia lo anterior): igual que la dirección exacta; sirve para llegar y para medir la llegada. Sin fotos del interior en el alta. Fotos del servicio: cliente y equipo; se borran a los 30 días si no hay reclamo. Texto legal de privacidad lo redacta FIXO (fuera de alcance). |
 | Verificación | No solo PIN. Cinco piezas: quién llega (foto + identidad verificada); llegada con hora, ubicación y foto de fachada; código de 4 dígitos si hay alguien (si no, igual se marca y el cliente recibe «¿No es así?»); ≥3 fotos antes y ≥3 después, tomadas en el momento; 24 h para confirmar o reclamar (si no responde, se confirma solo; al proveedor se le paga al confirmar). Reclamo lo resuelve el equipo con toda la evidencia. Efectivo permitido, con contraste de montos. |
 | Login | Tres entradas separadas, un solo mecanismo: teléfono + código de 6 dígitos (vale 10 min, 5 intentos, 3 códigos por teléfono por hora, de un solo uso; sesión de 30 días). Sin contraseña ni PIN. `/ingresar` solo clientes (también desde la landing; si el teléfono no tiene cuenta, sigue el alta: nombre + primera casa). Equipo: `/equipo/entrar`, sin enlace en la landing; el rol sale de la cuenta. Proveedor: `/proveedor/entrar`, solo aprobados y activos. |
-| Estado pegado | El borrador y el estado se limpian al cerrar sesión o cambiar de cuenta. **Cambio (30 nov, dueño):** vuelve el selector de rol de la landing original. «Necesito un servicio»: Ingresar (`/ingresar`) y Crear cuenta (`/crear-cuenta`). «Quiero trabajar»: Ingresar (`/proveedor/entrar`) y Postularme (`/trabaja`). El rol se recuerda solo en la pestaña (`fx-rol`); con sesión, la landing lleva a lo suyo. |
+| Estado pegado | El borrador y el estado se limpian al cerrar sesión o cambiar de cuenta. **Cambio (30 nov, dueño):** vuelve el selector de rol de la landing original. «Necesito un servicio»: Ingresar (`/ingresar`) y Crear cuenta (`/crear-cuenta`). «Quiero dar servicio»: Ingresar (`/proveedor/entrar`) y Postularme (`/trabaja`). El rol se recuerda solo en la pestaña (`fx-rol`); con sesión, la landing lleva a lo suyo. |
 | «Carrito» | No hay carrito de tienda. Hay un resumen fijo **«Tu solicitud»** (columna derecha en escritorio, barra abajo en móvil): casa, servicio, extras, fecha y precio «desde». |
 | Landing | **Cambio (30 nov, dueño):** vuelve la landing original de `develop` (historia animada de Don Neto, Equipo, Confianza) más «Qué es Fixer», con los textos corregidos al producto actual. |
 | Producto real | Semilla casi vacía: catálogo, 2 del equipo, 3 proveedores aprobados. 0 clientes, 0 solicitudes, 0 postulaciones. Sin «entrar con cuenta de ejemplo». |
@@ -292,7 +292,7 @@ No hay clientes de ejemplo: en `/ingresar` escribe cualquier teléfono de 8 díg
 
 **Equipo** — `/equipo/entrar`:
 
-- Andrea Ramírez (admin) · `55550201`
+- Andrea Ramírez (admin) · `55550201` en mock/demo y, con API HTTP, el valor de `FIXER_ADMIN_TELEFONO` (por defecto también `55550201`)
 - Lucía Pérez (agente) · `55550202`
 
 **Proveedores** ya aprobados — `/proveedor/entrar`:

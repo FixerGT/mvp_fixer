@@ -137,6 +137,8 @@ export function crearRecurrenciaEn(
   if (p.data.primeraSolicitudId) {
     const primera = e.solicitudes.find((s) => s.id === p.data.primeraSolicitudId)
     if (!primera || primera.clienteId !== actor.id) return invalidos('No encontramos la primera visita.')
+    if (primera.recurrenciaId) return invalidos('Esta visita ya es parte de una limpieza fija.')
+    if (primera.fecha !== p.data.primeraFecha) return invalidos('La fecha tiene que ser la de esa visita.')
   }
   const r = crearRecurrencia(p.data, { id: deps.id, ahora: deps.ahora, clienteId: actor.id, config: deps.config })
   if (!r.ok) return invalidos(r.error.mensaje)
@@ -185,7 +187,8 @@ export function cambiarRecurrenciaEn(
 
 /**
  * Crea, al leer, la solicitud de cada visita a la que ya le toca (unos días antes). Cada una
- * sigue el flujo de siempre. Si la casa ya no existe, la serie se queda quieta.
+ * sigue el flujo de siempre. Si la casa ya no está, la serie se pausa: si no, cada lectura
+ * la vería pendiente y no avanzaría.
  */
 export function recurrenciasAlDia(
   e: EstadoDemo,
@@ -200,7 +203,23 @@ export function recurrenciasAlDia(
     const { fechas, proximaFecha } = visitasPorCrear(r, hoy, config)
     if (proximaFecha === r.proximaFecha) continue
     const hogar = (estado.hogares ?? []).find((h) => h.id === r.hogarId && !h.archivada)
-    if (!hogar) continue
+    if (!hogar) {
+      const sistema: Actor = { tipo: 'sistema', id: 'sistema', nombre: 'Limpieza fija' }
+      estado = {
+        ...estado,
+        recurrencias: (estado.recurrencias ?? []).map((x) =>
+          x.id === r.id ? { ...x, estado: 'pausada', actualizadaEn: ahora } : x,
+        ),
+      }
+      eventos.push(
+        evento(sistema, ahora, 'limpieza_fija_pausar', 'cliente', r.clienteId, {
+          recurrenciaId: r.id,
+          estado: 'pausada',
+          motivo: 'casa_archivada',
+        }),
+      )
+      continue
+    }
     const nuevas: string[] = []
     let contador = estado.contador
     let solicitudes = estado.solicitudes

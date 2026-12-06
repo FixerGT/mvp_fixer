@@ -35,6 +35,9 @@ describe('vistaSeguimientoPorEnlace', () => {
     const ubicacion = { lat: 14.6, lng: -90.5, precisionM: 10, distanciaM: 20 }
     const s = {
       id: 's-1',
+      notas: 'Llaves bajo el tapete',
+      llamadaCierre: { resultado: 'contestó' },
+      disputa: { motivo: 'No quedó bien' },
       verificacion: {
         ...verificacionVacia(),
         llegada: {
@@ -59,6 +62,11 @@ describe('vistaSeguimientoPorEnlace', () => {
     expect(v.verificacion.llegada?.fotoFachada).toBeNull()
     expect(v.verificacion.salida?.ubicacion).toBeNull()
     expect(v.verificacion.fotos).toEqual([])
+    expect(v.notas).toBe('')
+    expect(v.llamadaCierre).toBeNull()
+    expect(v.disputa).toBeNull()
     expect(JSON.stringify(v)).not.toContain('14.6')
+    expect(JSON.stringify(v)).not.toContain('Llaves')
+    expect(JSON.stringify(v)).not.toContain('No quedó bien')
   })
 })

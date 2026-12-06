@@ -3,6 +3,7 @@
 import {
   ETIQUETA_MOTIVO_RECLAMO,
   ETIQUETA_RESULTADO_RECLAMO,
+  ETIQUETA_FRECUENCIA,
   etiquetaTurno,
   formatoFechaHora,
   formatoFechaServicio,
@@ -189,7 +190,7 @@ function Ficha({ f }: { f: FichaCliente }) {
                 {f.limpiezasFijas.map((x) => (
                   <li key={x.id}>
                     <p className="font-semibold">
-                      {x.casa} · {x.frecuencia === 'semanal' ? FICHA.semanal : FICHA.quincenal}
+                      {x.casa} · {ETIQUETA_FRECUENCIA[x.frecuencia]}
                     </p>
                     <p className="text-[13px] text-mut">
                       {etiquetaTurno(x.turno)} · {FICHA.proxima(formatoFechaServicio(x.proximaFecha))}

@@ -1,13 +1,23 @@
 import type { TipoCuenta } from '@fixer/domain'
-import type { Entorno } from '../config'
+import type { ConfigApi, Entorno } from '../config'
+import { enviadorResend } from './correo'
 import { telefonoOculto } from './secretos'
 
+/** Lo que hay que mandar. `correo` es el de la cuenta, si tiene; el enviador no lo busca. */
+export interface PedidoCodigo {
+  tipo: TipoCuenta
+  telefono: string
+  codigo: string
+  expiraEn: string
+  correo: string | null
+}
+
 /**
- * Envío del código de acceso. En producción irá por WhatsApp o SMS (con presupuesto aprobado);
- * por ahora solo existe la consola de desarrollo. La API no conoce el proveedor: recibe uno de estos.
+ * Envío del código de acceso. WhatsApp es el camino de la clienta y todavía no está.
+ * El correo (Resend) queda preparado y apagado sin llave. La API no conoce el proveedor.
  */
 export interface EnviadorCodigos {
-  enviar(d: { tipo: TipoCuenta; telefono: string; codigo: string; expiraEn: string }): Promise<void>
+  enviar(d: PedidoCodigo): Promise<void>
 }
 
 /**
@@ -29,6 +39,23 @@ export function enviadorConsola(
       salida(
         `[acceso] sin envío real configurado: el código de ${tipo} no salió por WhatsApp ni SMS`,
       )
+    },
+  }
+}
+
+/** Consola de desarrollo y, si hay llave, el correo. Sin llave el correo no hace nada. */
+export function enviadorDe(config: ConfigApi): EnviadorCodigos {
+  const consola = enviadorConsola(config.entorno)
+  const correo = enviadorResend({
+    entorno: config.entorno,
+    apiKey: config.correo.apiKey,
+    correoPrueba: config.correo.prueba,
+    desde: config.correo.desde,
+  })
+  return {
+    async enviar(pedido) {
+      await consola.enviar(pedido)
+      await correo.enviar(pedido)
     },
   }
 }

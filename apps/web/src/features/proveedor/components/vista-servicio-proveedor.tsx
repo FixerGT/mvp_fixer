@@ -14,7 +14,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSesion, claveDeCuenta } from '@/features/acceso/hooks/use-sesion'
 import { useEnLinea } from '@/shared/lib/en-linea'
 import { crearObtenerUbicacion } from '@/shared/lib/ubicacion'
-import { procesarFotoServicio } from '@/shared/lib/fotos'
+import { mensajeAlSubir } from '@/features/archivos/hooks/use-subir-archivo'
+import { blobDeDataUrl, procesarFotoServicio } from '@/shared/lib/fotos'
 import { repositorio, useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { Alerta } from '@/shared/ui/alerta'
 import { Boton } from '@/shared/ui/boton'
@@ -22,6 +23,44 @@ import { ChatServicio } from '@/features/chat/components/chat-servicio'
 import { drenarCola, encolar, type AccionEnCola } from '../model/cola'
 import { VoyEnCamino } from '@/features/en-camino/components/voy-en-camino'
 import { ConfirmarLlegada, type ResultadoEnvio } from './confirmar-llegada'
+
+const MAX_FOTO_BYTES = 2 * 1024 * 1024
+
+/**
+ * Sube la foto antes de la acción. En el momento se prefiere el JPEG completo; si no cabe,
+ * o si la acción venía de la cola, se usa la miniatura. La miniatura se queda en la acción
+ * para poder verla en la demo. Si ya hay archivoId, no se sube otra vez.
+ */
+async function asegurarFoto(
+  solicitudId: string,
+  accion: AccionInput,
+  fotoCompleta?: string,
+): Promise<{ ok: true; accion: AccionInput } | { ok: false; mensaje: string }> {
+  if (accion.tipo !== 'registrar_llegada' && accion.tipo !== 'subir_foto') return { ok: true, accion }
+  if (accion.foto.archivoId) return { ok: true, accion }
+  const completa = fotoCompleta?.startsWith('data:') ? blobDeDataUrl(fotoCompleta) : null
+  const cabe =
+    completa != null &&
+    completa.size > 0 &&
+    completa.size <= MAX_FOTO_BYTES &&
+    (completa.type === 'image/jpeg' || completa.type === 'image/webp')
+  const blob = cabe ? completa : blobDeDataUrl(accion.foto.miniatura)
+  if (!blob || blob.size <= 0) {
+    return { ok: false, mensaje: 'No pudimos leer la foto. Tómala otra vez.' }
+  }
+  const extension = blob.type === 'image/jpeg' ? 'jpg' : 'webp'
+  const subido = await repositorio().subirArchivo({
+    proposito: 'foto_servicio',
+    archivo: blob,
+    nombre: `${accion.foto.momento}-${accion.foto.id}.${extension}`,
+    solicitudId,
+  })
+  if (!subido.ok) return { ok: false, mensaje: mensajeAlSubir(subido.error) }
+  return {
+    ok: true,
+    accion: { ...accion, foto: { ...accion.foto, archivoId: subido.valor.archivoId } },
+  }
+}
 
 export function VistaServicioProveedor() {
   const { id } = useParams<{ id: string }>()
@@ -72,7 +111,9 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
 
   const ejecutarRemoto = useCallback(
     async (solicitudId: string, accion: AccionInput) => {
-      const r = await repositorio().ejecutar(solicitudId, accion, {
+      const lista = await asegurarFoto(solicitudId, accion)
+      if (!lista.ok) return { ok: false }
+      const r = await repositorio().ejecutar(solicitudId, lista.accion, {
         tipo: 'proveedor',
         id: proveedorId,
         nombre: proveedorNombre,
@@ -94,6 +135,7 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
     accion: AccionInput,
     idempotencyKey: string,
     silencioso = false,
+    fotoCompleta?: string,
   ): Promise<ResultadoEnvio> {
     setEnviando(true)
     setError(null)
@@ -110,7 +152,16 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
       setEnviando(false)
       return { ok: 'en_cola' }
     }
-    const r = await repositorio().ejecutar(s.id, accion, {
+    const lista = await asegurarFoto(s.id, accion, fotoCompleta)
+    if (!lista.ok) {
+      setEnviando(false)
+      if (!silencioso) setError(lista.mensaje)
+      return {
+        ok: false,
+        error: { codigo: 'DATOS_INVALIDOS', mensaje: lista.mensaje, campos: { foto: lista.mensaje } },
+      }
+    }
+    const r = await repositorio().ejecutar(s.id, lista.accion, {
       tipo: 'proveedor',
       id: proveedorId,
       nombre: proveedorNombre,
@@ -153,7 +204,7 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
             miniatura: foto.miniatura,
           },
         }
-        await enviar(accion, `foto:${s.id}:${momento}:${foto.tomadaEn}:${i}`)
+        await enviar(accion, `foto:${s.id}:${momento}:${foto.tomadaEn}:${i}`, false, foto.dataUrl)
       } catch (e) {
         setError(e instanceof Error ? e.message : 'No pudimos subir una foto.')
         return
@@ -186,27 +237,32 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-6 font-ui text-[16px]">
-      <Link href="/proveedor" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-anil underline">
-        ← Mis servicios
-      </Link>
-      <h1 className="font-head text-[26px] font-bold text-ink">Servicio {s.codigo}</h1>
-      <Alerta mensaje={error} />
-      {guardadoOffline && (
-        <p className="rounded-card bg-soft p-3 text-[15px] text-ink">
-          Guardado. Se enviará cuando tengas señal.
-        </p>
-      )}
-      {!online && (
-        <p className="text-[15px] text-mut">
-          Sin conexión. Tus acciones se guardan en el teléfono.
-        </p>
-      )}
+    <div className="space-y-6 font-ui text-[16px] lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="space-y-3 lg:col-span-2">
+        <Link href="/proveedor" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-anil underline">
+          ← Mis servicios
+        </Link>
+        <h1 className="font-head text-[26px] font-bold text-ink">Servicio {s.codigo}</h1>
+        <Alerta mensaje={error} />
+        {guardadoOffline && (
+          <p className="rounded-card bg-soft p-3 text-[15px] text-ink">
+            Guardado. Se enviará cuando tengas señal.
+          </p>
+        )}
+        {!online && (
+          <p className="text-[15px] text-mut">
+            Sin conexión. Tus acciones se guardan en el teléfono.
+          </p>
+        )}
+      </div>
 
       <VoyEnCamino solicitud={s} actor={{ tipo: 'proveedor', id: proveedorId, nombre: proveedorNombre }} />
 
       {puedeLlegada && (
-        <ConfirmarLlegada solicitud={s} enviar={(accion, clave) => enviar(accion, clave, true)} />
+        <ConfirmarLlegada
+          solicitud={s}
+          enviar={(accion, clave, fotoCompleta) => enviar(accion, clave, true, fotoCompleta)}
+        />
       )}
 
       {enCurso && fotosAntes < 3 && (
@@ -313,10 +369,12 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
         <p className="text-[16px] text-mut">Esperamos la confirmación del cliente.</p>
       )}
 
-      <ChatServicio
-        solicitudId={s.id}
-        actor={{ tipo: 'proveedor', id: proveedorId, nombre: proveedorNombre }}
-      />
+      <div className="lg:col-span-2">
+        <ChatServicio
+          solicitudId={s.id}
+          actor={{ tipo: 'proveedor', id: proveedorId, nombre: proveedorNombre }}
+        />
+      </div>
     </div>
   )
 }

@@ -45,7 +45,7 @@ describe('crearPostulacion', () => {
   it('crea una postulación válida y devuelve la referencia', async () => {
     const r = repositorio()
     const result = await r.crearPostulacion({
-      idempotencyKey: 'test-key-001',
+      idempotencyKey: '7f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
       nombre: 'Juana Pérez',
       telefono: '55110011',
       municipioId: 'mixco',
@@ -65,7 +65,7 @@ describe('crearPostulacion', () => {
   it('es idempotente con la misma idempotencyKey', async () => {
     const r = repositorio()
     const primera = await r.crearPostulacion({
-      idempotencyKey: 'key-idempotente',
+      idempotencyKey: '8f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
       nombre: 'Ana Ramos',
       telefono: '55220022',
       municipioId: 'guatemala',
@@ -75,7 +75,7 @@ describe('crearPostulacion', () => {
       aceptaPrivacidad: true,
     })
     const segunda = await r.crearPostulacion({
-      idempotencyKey: 'key-idempotente',
+      idempotencyKey: '8f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
       nombre: 'Ana Ramos',
       telefono: '55220022',
       municipioId: 'guatemala',
@@ -94,7 +94,7 @@ describe('crearPostulacion', () => {
   it('rechaza datos inválidos (teléfono corto)', async () => {
     const r = repositorio()
     const result = await r.crearPostulacion({
-      idempotencyKey: 'key-invalida',
+      idempotencyKey: '9f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
       nombre: 'x',
       telefono: '123',
       municipioId: 'mixco',
@@ -112,7 +112,7 @@ describe('crearPostulacion', () => {
   it('agrega la postulación a la bitácora', async () => {
     const r = repositorio()
     await r.crearPostulacion({
-      idempotencyKey: 'key-bitacora',
+      idempotencyKey: 'af1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
       nombre: 'Lucía Cruz',
       telefono: '56330033',
       municipioId: 'villa-nueva',

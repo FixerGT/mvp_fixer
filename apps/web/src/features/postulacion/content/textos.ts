@@ -17,7 +17,7 @@ export const CTA_OFICIO = {
 } as const
 
 export const TRABAJA = {
-  titulo: 'Trabaja con Fixer',
+  titulo: 'Postúlate como personal',
   lateral: {
     titulo: 'Tu experiencia puede abrir nuevas puertas',
     puntos: [
@@ -39,4 +39,5 @@ export const EXITO_POSTULACION = {
   queSigue:
     'Revisamos tu perfil y te contactamos si hay una oportunidad en tu zona. Enviar tu postulación no garantiza contratación ni servicios asignados.',
   inicio: 'Volver al inicio',
+  verComoVa: 'Ver cómo va',
 } as const

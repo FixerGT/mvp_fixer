@@ -111,9 +111,11 @@ Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo 
    - **Horas tras el servicio** (24) y **límite** (20 mensajes por minuto por persona).
    - Los teléfonos, correos y enlaces se ocultan con «•••». Los números escritos con letras no se detectan.
 2. **WhatsApp:**
+   - Recomendación escrita en `docs/propuesta-avisos-y-despliegue.docx`: WhatsApp para la clienta (código, precio listo, quién va, en camino, cambio de fecha y servicio nuevo para el personal). El correo no lo reemplaza. El piloto va en Vercel + Render + Supabase; la versión oficial, después, en un servidor propio.
    - ¿qué avisos manda Fixer? Por ejemplo: código de acceso, cotización lista, persona asignada, en camino, "¿todo bien?";
    - ¿con qué número?
    - La versión automática (WhatsApp Business API) tiene costo por conversación.
+   - ¿Quién administra la cuenta de Meta? Hace falta verificar el negocio y aprobar las plantillas. El 3000-3380 se queda para cuando una persona escribe.
 3. **Atención al cliente:**
    - ¿horario?
    - ¿quién contesta?

@@ -9,6 +9,8 @@ export function destinoAlAbrir(sesion: { tipo: TipoCuenta } | null): string {
       return '/proveedor'
     case 'equipo':
       return '/panel/resumen'
+    case 'postulante':
+      return '/trabaja/estado'
     default:
       return '/'
   }

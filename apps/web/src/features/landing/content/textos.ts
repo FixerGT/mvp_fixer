@@ -48,9 +48,9 @@ export const HERO: Record<Rol, { pestana: string; titulo: string; texto: string 
     texto: 'Pides la limpieza, te confirmamos el precio y llega personal verificado el día y el turno que elegiste.',
   },
   oficio: {
-    pestana: 'Quiero trabajar',
-    titulo: 'Tu oficio, con más trabajo.',
-    texto: 'Te postulas, nuestro equipo revisa tu perfil y te asigna servicios cerca de ti, en tu horario.',
+    pestana: 'Quiero dar servicio',
+    titulo: 'Tu trabajo, con más servicios.',
+    texto: 'Te postulas como personal de limpieza, nuestro equipo revisa tu perfil y te asigna servicios cerca de ti, en tu horario.',
   },
 }
 
@@ -164,7 +164,7 @@ export const QUE_ES_FIXER = {
     'Limpieza de casas y apartamentos en el departamento de Guatemala, con personal verificado y precio confirmado antes de agendar.',
   valores: ['Honestidad', 'Responsabilidad', 'Respeto', 'Inclusión'],
   inclusion: 'Abrimos oportunidades a personas de 40 años o más y a migrantes guatemaltecos que retornaron.',
-  enlace: 'Trabaja con Fixer',
+  enlace: 'Postularme como personal',
 } as const
 
 export const DESCRIPCION_OFICIO: Record<(typeof OFICIOS)[number]['id'], string> = {
@@ -231,7 +231,7 @@ export const CTA_FINAL: Record<Rol, { titulo: string; texto: string }> = {
     texto: 'Te confirmamos el precio antes de agendar.',
   },
   oficio: {
-    titulo: 'Suma tu oficio a Fixer.',
+    titulo: 'Suma tu servicio a Fixer.',
     texto: 'Postúlate. Te llamamos si hay servicios cerca.',
   },
 }
@@ -257,13 +257,17 @@ export const ACCESO_POR_ROL: Record<Rol, { ingresar: Enlace; alta: Enlace }> = {
 }
 
 /** Con sesión abierta, la portada lleva a lo suyo. No cambia con el selector de rol. */
-export const CTA_POR_SESION: Record<'cliente' | 'equipo' | 'proveedor', { principal: Enlace; secundario?: Enlace }> = {
+export const CTA_POR_SESION: Record<
+  'cliente' | 'equipo' | 'proveedor' | 'postulante',
+  { principal: Enlace; secundario?: Enlace }
+> = {
   cliente: {
     principal: { texto: 'Mi hogar', href: ENLACES.miHogar },
     secundario: { texto: 'Pedir limpieza', href: ENLACES.solicitar },
   },
   equipo: { principal: { texto: 'Ir al panel', href: ENLACES.panel } },
   proveedor: { principal: { texto: 'Mis servicios', href: ENLACES.proveedor } },
+  postulante: { principal: { texto: 'Ver cómo va', href: RUTAS.estadoPostulacion } },
 }
 
 export const PIE = {
@@ -271,6 +275,6 @@ export const PIE = {
   terminos: 'Términos',
   privacidad: 'Privacidad',
   miHogar: 'Mi hogar',
-  trabaja: 'Trabaja con Fixer',
+  trabaja: 'Postularme como personal',
   derechos: '© 2026 Fixer · Guatemala',
 } as const

@@ -2,16 +2,21 @@
 
 import {
   FIXO_CONFIG,
+  enlaceGoogleCalendar,
   enlaceGoogleMaps,
   etiquetaTurno,
   formatoFechaServicio,
   nombreMunicipio,
   resumen,
   situacionChat,
+  textoIcs,
+  type Actor,
+  type DatosEventoCalendario,
   type ServicioCatalogo,
 } from '@fixer/domain'
 import type { ServicioEnAgenda } from '@fixer/data'
 import Link from 'next/link'
+import { useState } from 'react'
 import { useActorPersonal } from '@/features/ofertas/hooks/use-personal'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { RUTAS } from '@/shared/lib/rutas'
@@ -30,21 +35,55 @@ export function AgendaPersonal() {
   const actor = useActorPersonal()
   const agenda = useAgenda(actor)
   const catalogo = useConsulta('servicios', (r) => r.listarServicios())
+  const [elegida, setElegida] = useState<string | null>(null)
 
   if (!enCliente || !actor || agenda === undefined || agenda === null || !catalogo) {
     return <p className="py-8 text-center text-mut">Cargando…</p>
   }
   if (!agenda.ok) return <Alerta mensaje={agenda.error.mensaje} />
   const { dias, enPausa } = agenda.valor
+  const hoy = dias.find((d) => d.esHoy)?.fecha ?? dias[0]?.fecha ?? null
+  const visible = dias.some((d) => d.fecha === elegida) ? elegida : hoy
 
   return (
     <div className="space-y-6">
       {enPausa && <AvisoPausa />}
-      <ol className="grid gap-4 lg:grid-cols-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <Link
+          href={RUTAS.disponibilidad}
+          className="inline-flex min-h-11 items-center font-semibold text-anil underline underline-offset-4"
+        >
+          {AGENDA.cambiar}
+        </Link>
+        <SuscribirCalendario actor={actor} />
+      </div>
+      {dias.length > 0 && (
+        <div className="hidden gap-2 lg:flex lg:flex-wrap" role="tablist" aria-label="Días de la agenda">
+          {dias.map((d) => {
+            const activo = d.fecha === visible
+            return (
+              <button
+                key={d.fecha}
+                type="button"
+                role="tab"
+                aria-selected={activo}
+                onClick={() => setElegida(d.fecha)}
+                className={`min-h-11 rounded-full px-4 text-[14px] font-semibold ${
+                  activo ? 'bg-anil text-white' : 'bg-soft text-ink hover:bg-anil-l'
+                }`}
+              >
+                {d.esHoy ? `${AGENDA.hoy} · ` : ''}
+                <span className="first-letter:uppercase">{formatoFechaServicio(d.fecha)}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      <ol className="grid gap-4">
         {dias.map((d) => {
           const titulo = formatoFechaServicio(d.fecha)
           return (
-            <li key={d.fecha} className="min-w-0">
+            <li key={d.fecha} className={d.fecha === visible ? 'min-w-0' : 'min-w-0 lg:hidden'}>
               <section
                 aria-labelledby={`dia-${d.fecha}`}
                 className={`h-full rounded-card border bg-white p-4 ${d.esHoy ? 'border-2 border-anil' : 'border-line'}`}
@@ -58,7 +97,7 @@ export function AgendaPersonal() {
                     {d.libre === 'dia_libre' ? AGENDA.diaLibre : AGENDA.noTrabaja}
                   </p>
                 )}
-                <ul className="mt-3 space-y-3">
+                <ul className="mt-3 space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
                   {d.turnos.map((t) => (
                     <li key={t.turno}>
                       <p className="text-[14px] font-semibold text-mut">{etiquetaTurno(t.turno)}</p>
@@ -83,13 +122,41 @@ export function AgendaPersonal() {
           )
         })}
       </ol>
-      <p>
-        <Link href={RUTAS.disponibilidad} className="inline-flex min-h-11 items-center font-semibold text-anil underline underline-offset-4">
-          {AGENDA.cambiar}
-        </Link>
-      </p>
     </div>
   )
+}
+
+/** Enlace firmado en la API, o un archivo en la demo. No se escribe la dirección en ningún lado. */
+function SuscribirCalendario({ actor }: { actor: Actor }) {
+  const cal = useConsulta(`calendario:${actor.id}`, (r) => r.calendarioPersonal(actor.id, actor))
+  if (!cal?.ok) return null
+  const { url, eventos } = cal.valor
+  if (url) {
+    return (
+      <a href={url} className="inline-flex min-h-11 items-center font-semibold text-anil underline underline-offset-4">
+        {AGENDA.suscribir}
+      </a>
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => descargarIcs(textoIcs(eventos))}
+      className="inline-flex min-h-11 items-center font-semibold text-anil underline underline-offset-4"
+    >
+      {AGENDA.descargar}
+    </button>
+  )
+}
+
+function descargarIcs(texto: string) {
+  const blob = new Blob([texto], { type: 'text/calendar;charset=utf-8' })
+  const href = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = href
+  a.download = 'fixer-agenda.ics'
+  a.click()
+  URL.revokeObjectURL(href)
 }
 
 /** Acciones compactas dentro de la agenda (ninguna es la principal de la pantalla). */
@@ -109,9 +176,19 @@ function ServicioDelTurno({
     r.obtenerHogarPara(s.hogarId, s.id, { tipo: 'proveedor', id: proveedorId }),
   )
   const r = resumen(s.items, catalogo, s.hogarSnapshot)
+  const municipio = nombreMunicipio(s.hogarSnapshot.municipioId)
   const zona = s.hogarSnapshot.zona ? `, zona ${s.hogarSnapshot.zona}` : ''
-  const lugar = `${nombreMunicipio(s.hogarSnapshot.municipioId)}${zona}`
+  const lugar = `${municipio}${zona}`
   const privado = hogar?.privado ?? null
+  const calle = privado?.direccion.trim() ?? ''
+  const evento: DatosEventoCalendario = {
+    id: s.id,
+    titulo: cliente ? `Limpieza · ${cliente}` : 'Limpieza',
+    fecha: s.fecha,
+    turno: s.turno,
+    detalle: s.hogarSnapshot.zona ? `Zona ${s.hogarSnapshot.zona}, ${municipio}` : municipio,
+    ...(calle ? { lugar: calle } : {}),
+  }
   const chatAbierto = situacionChat(s, new Date().toISOString(), FIXO_CONFIG).estado === 'abierto'
   const ruta = `/proveedor/servicio/${s.id}`
 
@@ -127,6 +204,9 @@ function ServicioDelTurno({
         <Link href={ruta} className={`${ACCION} border-2 border-anil`}>
           {AGENDA.abrir}
         </Link>
+        <a href={enlaceGoogleCalendar(evento)} target="_blank" rel="noopener noreferrer" className={ACCION}>
+          {AGENDA.ponerEnCalendario}
+        </a>
         {privado && (
           <a
             href={enlaceGoogleMaps(privado.coordenadas ?? { texto: `${privado.direccion}, ${lugar}, Guatemala` })}

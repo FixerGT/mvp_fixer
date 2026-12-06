@@ -3,7 +3,7 @@ import { MarcoIngresar } from '@/features/acceso/components/marco-ingresar'
 import { VistaEntrarProveedor } from '@/features/acceso/components/vista-entrar-proveedor'
 
 export const metadata: Metadata = {
-  title: 'Entrar como proveedor',
+  title: 'Entrar a Mis servicios',
   robots: { index: false },
 }
 

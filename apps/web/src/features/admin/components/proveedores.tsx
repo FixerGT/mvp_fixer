@@ -56,12 +56,12 @@ export function Proveedores() {
       <div className="h-1 shrink-0 bg-sol" aria-hidden />
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line bg-white px-4 py-3 lg:px-5">
         <div>
-          <p className="text-[12px] font-semibold text-sol-d">Proveedores</p>
+          <p className="text-[12px] font-semibold text-sol-d">Personal</p>
           <h1 className="font-ui text-[18px] font-semibold text-ink">Directorio</h1>
         </div>
         {esAdmin && (
           <BotonPanel variante="principal" onClick={() => setEditando('nuevo')}>
-            Nuevo proveedor
+            Agregar persona
           </BotonPanel>
         )}
       </header>
@@ -78,14 +78,14 @@ export function Proveedores() {
         <p className="p-4 text-mut">Cargando…</p>
       ) : proveedores.length === 0 ? (
         <Vacio
-          titulo="Aún no hay proveedores"
+          titulo="Aún no hay personal"
           texto={esAdmin ? 'Agrega a la primera persona del equipo.' : 'Un admin puede agregarlos.'}
         />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
           <ul
             className="min-h-0 flex-col overflow-y-auto border-line bg-white lg:flex lg:border-r max-lg:group-has-[[data-detalle-prov]]/prov:hidden"
-            aria-label="Proveedores"
+            aria-label="Personal"
           >
             {proveedores.map((p) => {
               const prox = proximos(p, solicitudes)
@@ -154,7 +154,7 @@ export function Proveedores() {
             ) : (
               <div className="grid h-full place-items-center max-lg:hidden">
                 <Vacio
-                  titulo="Elige una proveedora"
+                  titulo="Elige a alguien"
                   texto="Aquí ves municipios, situación y los servicios que tiene por delante."
                 />
               </div>
@@ -312,7 +312,7 @@ function FormularioProveedor({
     <Dialogo
       abierto={abierto}
       alCerrar={alCerrar}
-      titulo={proveedor ? `Editar a ${proveedor.nombre}` : 'Nuevo proveedor'}
+      titulo={proveedor ? `Editar a ${proveedor.nombre}` : 'Agregar persona'}
       descripcion="Solo los datos mínimos. Qué más se guarda: pendiente de confirmar con FIXO."
     >
       <form onSubmit={enviar} noValidate className="space-y-3">

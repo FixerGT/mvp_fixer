@@ -42,13 +42,14 @@ function guardarRol(rol: Rol) {
  * Qué grupo de botones de entrada toca:
  * sin sesión, los del rol elegido; con sesión, los de esa cuenta (no cambian con el selector).
  */
-export type ClaveAcceso = Rol | 'sesion-cliente' | 'sesion-equipo' | 'sesion-proveedor'
+export type ClaveAcceso = Rol | 'sesion-cliente' | 'sesion-equipo' | 'sesion-proveedor' | 'sesion-postulante'
 export const CLAVES_ACCESO: readonly ClaveAcceso[] = [
   'cliente',
   'oficio',
   'sesion-cliente',
   'sesion-equipo',
   'sesion-proveedor',
+  'sesion-postulante',
 ]
 
 interface ContextoLanding {

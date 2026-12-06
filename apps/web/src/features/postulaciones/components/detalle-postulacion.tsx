@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  ETAPAS_POSTULACION,
   ETIQUETA_ETAPA,
   enlaceWhatsApp,
   formatoFechaHora,
@@ -28,6 +29,57 @@ import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
 import { EtapaChip } from './etapa-chip'
 import { ETIQUETA_ACCION, destinosDesde } from '../model/acciones'
 import { EnlaceArchivo } from '@/features/archivos/components/enlace-archivo'
+
+/** Frases del equipo. No viven en el dominio: no cambian si una etapa es válida. */
+const FRASE_ETAPA: Record<EtapaPostulacion, string> = {
+  nueva: 'Llegó. Todavía no la abrimos.',
+  en_revision: 'Estamos viendo su experiencia y su CV.',
+  entrevista: 'Ya hay una cita para conocerla.',
+  aprobada: 'Ya puede entrar a Mis servicios.',
+  rechazada: 'No sigue.',
+}
+
+const CAMINO: EtapaPostulacion[] = ['nueva', 'en_revision', 'entrevista', 'aprobada']
+
+function CaminoEtapas({ etapa }: { etapa: EtapaPostulacion }) {
+  const actual = CAMINO.indexOf(etapa)
+  return (
+    <section aria-label="Cómo va" className="mb-4">
+      <ol className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {CAMINO.map((paso, i) => {
+          const esActual = etapa !== 'rechazada' && i === actual
+          const hecha = etapa !== 'rechazada' && i < actual
+          return (
+            <li
+              key={paso}
+              aria-current={esActual ? 'step' : undefined}
+              className={`rounded-control border px-3 py-2 ${
+                esActual ? 'border-anil bg-anil-l' : hecha ? 'border-line bg-soft' : 'border-line bg-white'
+              }`}
+            >
+              <p className="text-[13px] font-semibold text-ink">{ETIQUETA_ETAPA[paso]}</p>
+              <p className="mt-1 text-[13px] leading-snug text-mut">{FRASE_ETAPA[paso]}</p>
+            </li>
+          )
+        })}
+      </ol>
+      {etapa === 'rechazada' && (
+        <p className="mt-2 text-[14px] font-semibold text-coral-d">{FRASE_ETAPA.rechazada}</p>
+      )}
+    </section>
+  )
+}
+
+function NotaItem({ nota }: { nota: Postulacion['notas'][number] }) {
+  return (
+    <li>
+      <p>{nota.texto}</p>
+      <p className="mt-0.5 text-mut">
+        {nota.por.nombre} · {formatoFechaHora(nota.en)}
+      </p>
+    </li>
+  )
+}
 
 export function DetallePostulacion({
   postulacion,
@@ -107,10 +159,12 @@ export function DetallePostulacion({
           <p className="mb-4 rounded-control bg-ok-l px-3 py-2 text-[13px] font-medium text-ok">
             Ya es parte del equipo.{' '}
             <Link href="/panel/proveedores" className="font-semibold underline underline-offset-2">
-              Ver en proveedores
+              Ver en personal
             </Link>
           </p>
         )}
+
+        <CaminoEtapas etapa={p.etapa} />
 
         {error && <ErrorEnLinea>{error}</ErrorEnLinea>}
 
@@ -175,16 +229,32 @@ export function DetallePostulacion({
           {p.notas.length === 0 ? (
             <p className="text-mut">Sin notas todavía.</p>
           ) : (
-            <ul className="flex flex-col gap-3 text-[13px]">
-              {p.notas.map((n) => (
-                <li key={`${n.en}-${n.texto}`}>
-                  <p>{n.texto}</p>
-                  <p className="mt-0.5 text-mut">
-                    {n.por.nombre} · {formatoFechaHora(n.en)}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-col gap-4">
+              {p.notas.some((n) => !n.etapa) && (
+                <ul className="flex flex-col gap-3 text-[13px]">
+                  {p.notas
+                    .filter((n) => !n.etapa)
+                    .map((n) => (
+                      <NotaItem key={`${n.en}-${n.texto}`} nota={n} />
+                    ))}
+                </ul>
+              )}
+              {ETAPAS_POSTULACION.map((etapa) => {
+                const delPaso = p.notas.filter((n) => n.etapa === etapa)
+                if (delPaso.length === 0) return null
+                return (
+                  <div key={etapa}>
+                    <p className="text-[13px] font-semibold text-ink">{ETIQUETA_ETAPA[etapa]}</p>
+                    <p className="text-[13px] text-mut">{FRASE_ETAPA[etapa]}</p>
+                    <ul className="mt-2 flex flex-col gap-3 text-[13px]">
+                      {delPaso.map((n) => (
+                        <NotaItem key={`${n.en}-${n.texto}`} nota={n} />
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })}
+            </div>
           )}
           <label htmlFor={idNota} className={`${claseEtiqueta} mt-4`}>
             Agregar nota

@@ -35,9 +35,9 @@ export async function estadoGuardado(page: Page): Promise<EstadoGuardado> {
 }
 
 /*
- * Sesiones guardadas por página. Cada teléfono puede pedir 3 códigos por hora (según el reloj
- * del mock, que en las pruebas está fijo), así que los flujos largos entran una sola vez por
- * cuenta y después solo cambian la sesión guardada.
+ * Sesiones guardadas por página. Entre códigos de la misma entrada hay espera (reloj fijo en
+ * pruebas), así que los flujos largos entran una sola vez por cuenta y después solo cambian
+ * la sesión guardada.
  */
 const sesiones = new WeakMap<Page, Map<string, { local: string; cookie: Cookie | null }>>()
 

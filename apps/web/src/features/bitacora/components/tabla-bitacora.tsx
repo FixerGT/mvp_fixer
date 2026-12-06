@@ -15,7 +15,7 @@ const OPCIONES: Array<{ valor: FiltroEntidad; texto: string }> = [
   { valor: 'todas', texto: 'Todo' },
   { valor: 'solicitud', texto: 'Solicitudes' },
   { valor: 'cliente', texto: 'Clientes' },
-  { valor: 'proveedor', texto: 'Proveedores' },
+  { valor: 'proveedor', texto: 'Personal' },
   { valor: 'usuario', texto: 'Usuarios' },
   { valor: 'servicio', texto: 'Servicios' },
 ]

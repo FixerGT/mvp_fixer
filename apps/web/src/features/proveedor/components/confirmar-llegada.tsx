@@ -34,7 +34,7 @@ export function ConfirmarLlegada({
   enviar,
 }: {
   solicitud: Solicitud
-  enviar: (accion: AccionInput, clave: string) => Promise<ResultadoEnvio>
+  enviar: (accion: AccionInput, clave: string, fotoCompleta?: string) => Promise<ResultadoEnvio>
 }) {
   const puedeLeerQr = usePuedeLeerQr()
   const bloqueada = s.verificacion.bloqueada === true
@@ -88,6 +88,7 @@ export function ConfirmarLlegada({
             ...(presencial ? { presencial } : {}),
           },
           `llegada:${s.id}:${ahora}`,
+          procesada.dataUrl,
         )
         if (r.ok === false) {
           // Tras un rechazo la cámara se apaga: se vuelve a abrir solo si la persona lo pide.

@@ -29,6 +29,7 @@ import {
   hogares,
   hogaresPrivado,
   permisosAlta,
+  postulaciones,
   proveedores,
   sesiones,
   usuarios,
@@ -115,6 +116,13 @@ export async function solicitarCodigo(
   const r = await deps.conexion.db.transaction(async (tx) => {
     await bloquearTelefono(tx, telefono)
     const lista = await codigosDeLaUltimaHora(tx, telefono, ahora)
+    // Tope por teléfono, aparte del de la IP: una conexión no puede invalidar el código de otra persona.
+    if (lista.filter((c) => c.tipo === tipo).length >= 8) {
+      return falla(
+        'DEMASIADOS_CODIGOS',
+        'Ya pediste varios códigos. Espera un rato e intenta de nuevo.',
+      )
+    }
     // No se mira si existe la cuenta: la respuesta es la misma para cualquier teléfono válido.
     const e = emitirCodigo(lista, {
       tipo,
@@ -147,10 +155,49 @@ export async function solicitarCodigo(
   })
   if (!r.ok) return r
 
-  await deps.enviador.enviar({ tipo, telefono, codigo, expiraEn: r.valor })
+  // El aviso de la bandeja ya quedó con el código oculto. El correo, si hay llave y la cuenta
+  // tiene correo, lleva el código al mandarlo. Sin llave no sale nada.
+  const correo = await correoDeCuenta(deps.conexion.db, tipo, telefono)
   const enPantalla =
     deps.config.codigoEnPantalla && esTelefonoDePrueba(telefono, deps.config.telefonosPrueba)
+  try {
+    await deps.enviador.enviar({ tipo, telefono, codigo, expiraEn: r.valor, correo })
+  } catch {
+    deps.registro('[acceso] el código no salió por correo')
+    if (!enPantalla) {
+      return falla(
+        'ERROR_SERVIDOR',
+        'No pudimos enviar el código por correo. Espera un momento e intenta de nuevo.',
+      )
+    }
+  }
   return ok({ expiraEn: r.valor, ...(enPantalla ? { codigoDemo: codigo } : {}) })
+}
+
+/** Correo ya guardado en la cuenta. No se pide uno nuevo para entrar. */
+async function correoDeCuenta(
+  db: Ejecutor,
+  tipo: TipoCuenta,
+  telefono: string,
+): Promise<string | null> {
+  if (tipo === 'cliente') {
+    const [fila] = await db
+      .select({ correo: clientes.correo })
+      .from(clientes)
+      .where(eq(clientes.telefono, telefono))
+    return fila?.correo?.trim() || null
+  }
+  if (tipo === 'postulante') {
+    const filas = await db
+      .select({ datos: postulaciones.datos })
+      .from(postulaciones)
+      .where(eq(postulaciones.telefono, telefono))
+    const ultima = filas
+      .map((f) => f.datos)
+      .sort((a, b) => b.actualizadaEn.localeCompare(a.actualizadaEn))[0]
+    return ultima?.correo?.trim() || null
+  }
+  return null
 }
 
 async function cuentaActiva(
@@ -169,6 +216,18 @@ async function cuentaActiva(
       .from(proveedores)
       .where(and(eq(proveedores.telefono, telefono), eq(proveedores.activo, true)))
     return p ? { id: p.id, nombre: p.nombre } : null
+  }
+  if (tipo === 'postulante') {
+    const filas = await tx
+      .select({ datos: postulaciones.datos })
+      .from(postulaciones)
+      .where(eq(postulaciones.telefono, telefono))
+    if (filas.length === 0) return null
+    const ultima = filas
+      .map((f) => f.datos)
+      .sort((a, b) => b.actualizadaEn.localeCompare(a.actualizadaEn))[0]!
+    // La sesión no es una cuenta: el id es el teléfono ya verificado.
+    return { id: telefono, nombre: ultima.nombre }
   }
   const [u] = await tx
     .select()
@@ -253,7 +312,9 @@ export async function verificarCodigo(
       'SIN_CUENTA',
       tipo === 'equipo'
         ? 'Ese teléfono no tiene acceso al panel. Pide a un admin que te agregue.'
-        : 'Ese teléfono no tiene una cuenta de proveedor activa. Si te postulaste, te avisamos al aprobarte.',
+        : tipo === 'postulante'
+          ? 'No encontramos una postulación con este teléfono.'
+          : 'Ese teléfono no tiene una cuenta de proveedor activa. Si te postulaste, te avisamos al aprobarte.',
     )
   })
 }
@@ -332,6 +393,21 @@ export async function crearCuentaCliente(
   })
 }
 
+/** Sesión de quien se postuló. No es un actor: no abre solicitudes ni el panel. */
+export async function postulanteDe(
+  deps: Dependencias,
+  token: string | undefined,
+): Promise<{ telefono: string } | null> {
+  if (!token || token.length > 200) return null
+  const ahora = deps.reloj()
+  const [s] = await deps.conexion.db
+    .select()
+    .from(sesiones)
+    .where(and(eq(sesiones.tokenHash, hashToken(token)), gt(sesiones.expiraEn, ahora)))
+  if (s?.tipo !== 'postulante') return null
+  return { telefono: s.cuentaId }
+}
+
 export async function cerrarSesion(deps: Dependencias, token: string | undefined): Promise<void> {
   if (!token) return
   await deps.conexion.db.delete(sesiones).where(eq(sesiones.tokenHash, hashToken(token)))
@@ -371,6 +447,7 @@ export async function quienEs(
       actor: { tipo: 'cliente', id: c.id, nombre: c.nombre },
     }
   }
+  if (s.tipo === 'postulante') return null
   if (s.tipo === 'proveedor') {
     const [p] = await db.select().from(proveedores).where(eq(proveedores.id, s.cuentaId))
     // Si se desactiva a la persona, su sesión deja de servir en ese momento.

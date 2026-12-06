@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { DATOS_QUE_NO_PEDIMOS, INVENTARIO_DATOS } from '../privacidad/inventario'
 import {
   REGLAS_ACCESO,
-  codigosEnLaUltimaHora,
   comprobarCodigo,
   crearPermisoAlta,
   crearSesion,
   emitirCodigo,
+  enEsperaDeCodigo,
   permisoAltaVigente,
   sesionVigente,
   type CodigoAcceso,
@@ -27,12 +27,12 @@ function emitir(codigos: CodigoAcceso[], codigo = '123456') {
 }
 
 describe('reglas del código de acceso', () => {
-  it('son las acordadas: 6 dígitos, 10 min, 5 intentos, 3 por hora, 30 días', () => {
+  it('son las acordadas: 6 dígitos, 10 min, 5 intentos, 30 s entre códigos por entrada, 30 días', () => {
     expect(REGLAS_ACCESO).toMatchObject({
       digitosCodigo: 6,
       minutosValidezCodigo: 10,
       intentosMaximosCodigo: 5,
-      codigosPorHora: 3,
+      segundosEntreCodigos: 30,
       diasSesion: 30,
     })
   })
@@ -72,22 +72,42 @@ describe('reglas del código de acceso', () => {
   })
 
   it('pedir otro código anula el anterior', () => {
-    const codigos = emitir(emitir([], '111111'), '222222')
-    const viejo = comprobarCodigo(codigos, { tipo: 'cliente', telefono: TEL, codigo: '111111', ahora: AHORA })
+    const primero = emitir([], '111111')
+    const despues = new Date(new Date(AHORA).getTime() + 31_000).toISOString()
+    const r = emitirCodigo(primero, { tipo: 'cliente', telefono: TEL, codigo: '222222', ahora: despues })
+    if (!r.ok) throw new Error(r.error.mensaje)
+    const codigos = r.valor.codigos
+    const viejo = comprobarCodigo(codigos, { tipo: 'cliente', telefono: TEL, codigo: '111111', ahora: despues })
     expect(viejo.resultado.ok).toBe(false)
-    const nuevo = comprobarCodigo(codigos, { tipo: 'cliente', telefono: TEL, codigo: '222222', ahora: AHORA })
+    const nuevo = comprobarCodigo(codigos, { tipo: 'cliente', telefono: TEL, codigo: '222222', ahora: despues })
     expect(nuevo.resultado.ok).toBe(true)
   })
 
-  it('máximo 3 códigos por teléfono por hora, sumando las tres entradas', () => {
-    const codigos = emitir(emitir(emitir([], '111111'), '222222'), '333333')
-    expect(codigosEnLaUltimaHora(codigos, TEL, AHORA)).toBe(3)
-    const cuarto = emitirCodigo(codigos, { tipo: 'equipo', telefono: TEL, codigo: '444444', ahora: AHORA })
-    expect(!cuarto.ok && cuarto.error.codigo).toBe('DEMASIADOS_CODIGOS')
+  it('espera 30 s entre códigos de la misma entrada; cliente, proveedor y equipo no se mezclan', () => {
+    const uno = emitir([], '111111')
+    expect(enEsperaDeCodigo(uno, { tipo: 'cliente', telefono: TEL, ahora: AHORA })).toBe(true)
+    const mismo = emitirCodigo(uno, { tipo: 'cliente', telefono: TEL, codigo: '222222', ahora: AHORA })
+    expect(!mismo.ok && mismo.error.codigo).toBe('DEMASIADOS_CODIGOS')
+    // Otra entrada con el mismo teléfono sí puede.
+    const equipo = emitirCodigo(uno, { tipo: 'equipo', telefono: TEL, codigo: '333333', ahora: AHORA })
+    expect(equipo.ok).toBe(true)
+    const proveedor = emitirCodigo(equipo.ok ? equipo.valor.codigos : uno, {
+      tipo: 'proveedor',
+      telefono: TEL,
+      codigo: '444444',
+      ahora: AHORA,
+    })
+    expect(proveedor.ok).toBe(true)
     // Otro teléfono no se ve afectado.
-    expect(emitirCodigo(codigos, { tipo: 'cliente', telefono: '55551111', codigo: '1', ahora: AHORA }).ok).toBe(true)
-    // Una hora después se puede volver a pedir.
-    expect(emitirCodigo(codigos, { tipo: 'cliente', telefono: TEL, codigo: '5', ahora: masMinutos(AHORA, 61) }).ok).toBe(true)
+    expect(emitirCodigo(uno, { tipo: 'cliente', telefono: '55551111', codigo: '1', ahora: AHORA }).ok).toBe(true)
+    // Pasada la espera, se puede volver a pedir en la misma entrada.
+    const luego = emitirCodigo(uno, {
+      tipo: 'cliente',
+      telefono: TEL,
+      codigo: '555555',
+      ahora: new Date(new Date(AHORA).getTime() + 31_000).toISOString(),
+    })
+    expect(luego.ok).toBe(true)
   })
 
   it('la sesión dura 30 días', () => {

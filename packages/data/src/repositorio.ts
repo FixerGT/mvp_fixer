@@ -21,6 +21,8 @@ import type {
   EnCaminoVisible,
   ErrorRegla,
   Estado,
+  EstadoPostulacionPropio,
+  DatosEventoCalendario,
   EventoBitacora,
   NuevaSolicitudInput,
   NuevaSolicitudPorEquipoInput,
@@ -426,6 +428,19 @@ export interface FixerRepository {
   calificacionesPersonal(proveedorId: string, actor: Actor): Promise<ResultadoRepo<CalificacionesPersonal>>
   /** Agenda de hoy y los próximos días con su disponibilidad. Solo la propia persona. */
   agendaPersonal(proveedorId: string, actor: Actor): Promise<ResultadoRepo<AgendaPersonal>>
+  /**
+   * Servicios listos para Google Calendar. `url` es el enlace firmado para suscribirse
+   * (null en la demo: ahí se descarga el archivo). La calle solo va si ya se puede ver.
+   */
+  calendarioPersonal(
+    proveedorId: string,
+    actor: Actor,
+  ): Promise<ResultadoRepo<{ url: string | null; eventos: DatosEventoCalendario[] }>>
+  /**
+   * Cómo va la postulación de quien entró con su teléfono. En la demo, `token` es el de la
+   * sesión guardada. Con la API se ignora: el teléfono sale de la cookie.
+   */
+  estadoPostulacionPropia(token?: string): Promise<ResultadoRepo<EstadoPostulacionPropio>>
 
   // ---------- archivos ----------
   // Las reglas (tipo, tamaño, quién ve y cuándo se borra) viven en `archivos/reglas.ts`.

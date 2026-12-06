@@ -36,5 +36,12 @@ describe('llegada del personal', () => {
       '4 intentos',
     )
     expect(mensajeLlegada({ codigo: 'LLEGADA_BLOQUEADA', mensaje: 'x' })).toContain('sin código')
+    expect(
+      mensajeLlegada({
+        codigo: 'DATOS_INVALIDOS',
+        mensaje: 'No pudimos guardar la foto. Tómala otra vez.',
+        campos: { foto: 'No pudimos guardar la foto. Tómala otra vez.' },
+      }),
+    ).toBe('No pudimos guardar la foto. Tómala otra vez.')
   })
 })

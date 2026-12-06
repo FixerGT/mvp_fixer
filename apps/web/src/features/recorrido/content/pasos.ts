@@ -44,7 +44,7 @@ export const PASOS_RECORRIDO: PasoRecorrido[] = [
     familia: 'nav',
     titulo: 'Postulaciones y equipo',
     descripcion:
-      'Personas que quieren unirse a Fixer: referencia PO- y acento sol. También llegas a la lista de proveedoras activas.',
+      'Personas que quieren unirse a Fixer: referencia PO- y acento sol. También llegas a la lista de personal activo.',
     ancla: '[data-tour="grupo-proveedores"]',
     anclaMovil: '[data-tour="nav-postulaciones-movil"]',
     ruta: '/panel',
@@ -150,7 +150,7 @@ export const PASOS_RECORRIDO: PasoRecorrido[] = [
   {
     id: 'proveedores',
     familia: 'seccion',
-    titulo: 'Proveedores activos',
+    titulo: 'Personal activo',
     descripcion: 'Quién está en campo, municipios y contacto.',
     ancla: '[data-tour="proveedores"]',
     anclaMovil: '[data-tour="nav-proveedores-movil"]',

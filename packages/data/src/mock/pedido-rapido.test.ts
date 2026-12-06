@@ -170,4 +170,76 @@ describe('limpiezas fijas', () => {
     const cancelada = await r.cambiarRecurrencia(rec.valor.id, 'cancelar', cliente)
     expect(cancelada.ok && cancelada.valor.estado).toBe('cancelada')
   })
+
+  it('no abre otra serie sobre la misma visita', async () => {
+    const { r } = mundo()
+    const primera = await r.crearSolicitud(
+      {
+        idempotencyKey: crypto.randomUUID(),
+        hogarId: 'h1',
+        items: ITEMS,
+        fecha: '2026-11-30',
+        turno: 'manana',
+        metodoPago: 'transferencia',
+        aceptaPrivacidad: true,
+      },
+      cliente,
+    )
+    if (!primera.ok) throw new Error(primera.error.mensaje)
+    const entrada = {
+      hogarId: 'h1',
+      items: ITEMS,
+      turno: 'manana' as const,
+      metodoPago: 'transferencia' as const,
+      frecuencia: 'semanal' as const,
+      primeraFecha: '2026-11-30',
+      primeraSolicitudId: primera.valor.id,
+    }
+    const fechaMala = await r.crearRecurrencia({ ...entrada, primeraFecha: '2026-12-07' }, cliente)
+    expect(!fechaMala.ok && fechaMala.error.mensaje).toBe('La fecha tiene que ser la de esa visita.')
+    expect(await r.listarRecurrencias('c1')).toHaveLength(0)
+    const rec = await r.crearRecurrencia(entrada, cliente)
+    if (!rec.ok) throw new Error(rec.error.mensaje)
+    const otra = await r.crearRecurrencia(entrada, cliente)
+    expect(!otra.ok && otra.error.mensaje).toBe('Esta visita ya es parte de una limpieza fija.')
+    expect(await r.listarRecurrencias('c1')).toHaveLength(1)
+    expect((await r.obtenerSolicitud(primera.valor.id))?.recurrenciaId).toBe(rec.valor.id)
+  })
+
+  it('pausa la serie si la casa se archiva, y no la deja pendiente en cada lectura', async () => {
+    const { r, mover } = mundo()
+    const primera = await r.crearSolicitud(
+      {
+        idempotencyKey: crypto.randomUUID(),
+        hogarId: 'h1',
+        items: ITEMS,
+        fecha: '2026-11-30',
+        turno: 'manana',
+        metodoPago: 'transferencia',
+        aceptaPrivacidad: true,
+      },
+      cliente,
+    )
+    if (!primera.ok) throw new Error(primera.error.mensaje)
+    const rec = await r.crearRecurrencia(
+      {
+        hogarId: 'h1',
+        items: ITEMS,
+        turno: 'manana',
+        metodoPago: 'transferencia',
+        frecuencia: 'semanal',
+        primeraFecha: '2026-11-30',
+        primeraSolicitudId: primera.valor.id,
+      },
+      cliente,
+    )
+    expect(rec.ok).toBe(true)
+    expect((await r.archivarHogar('h1', cliente)).ok).toBe(true)
+    mover('2026-12-01T16:00:00.000Z')
+    expect(await r.listarSolicitudesDeCliente('c1')).toHaveLength(1)
+    expect((await r.listarRecurrencias('c1'))[0]?.estado).toBe('pausada')
+    mover('2026-12-20T16:00:00.000Z')
+    expect(await r.listarSolicitudesDeCliente('c1')).toHaveLength(1)
+    expect((await r.listarRecurrencias('c1'))[0]?.estado).toBe('pausada')
+  })
 })

@@ -41,7 +41,12 @@ export const hogarSchema = z.object({
   mascotas: z.boolean(),
   ubicacion: z.object({
     municipioId: z.enum(MUNICIPIO_IDS),
-    zona: z.number().int().min(1).max(25).nullable(),
+    zona: z
+      .number()
+      .int('La zona va del 1 al 25.')
+      .min(1, 'La zona va del 1 al 25.')
+      .max(25, 'La zona va del 1 al 25.')
+      .nullable(),
   }),
   privado: privadoHogarSchema,
   archivada: z.boolean(),

@@ -109,12 +109,27 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
     await mundo.cerrar()
   })
 
+  /** Avanza el reloj solo si hace falta pedir otro código de la misma entrada. */
+  function pasarEsperaDeCodigo() {
+    ahora = new Date(new Date(ahora).getTime() + 31_000).toISOString()
+  }
+
+  async function pedirCodigo(r: ReturnType<Mundo['navegador']>, tipo: TipoCuenta, telefono: string) {
+    let pedido = await r.solicitarCodigo({ tipo, telefono })
+    if (!pedido.ok && pedido.error.codigo === 'DEMASIADOS_CODIGOS') {
+      pasarEsperaDeCodigo()
+      pedido = await r.solicitarCodigo({ tipo, telefono })
+    }
+    return pedido
+  }
+
   async function entrar(tipo: TipoCuenta, telefono: string, rol?: Actor['tipo']) {
     const r = mundo.navegador()
-    const pedido = await r.solicitarCodigo({ tipo, telefono })
+    const pedido = await pedirCodigo(r, tipo, telefono)
     if (!pedido.ok) throw new Error(`no se pudo pedir el código: ${pedido.error.codigo}`)
     const v = await r.verificarCodigo({ tipo, telefono, codigo: CODIGO })
     if (!v.ok || v.valor.resultado !== 'sesion') throw new Error(`no entró: ${JSON.stringify(v)}`)
+    if (tipo === 'postulante') throw new Error('La sesión de postulante no abre servicios.')
     const actor: Actor = {
       tipo: rol ?? (tipo === 'equipo' ? 'agente' : tipo),
       id: v.valor.cuenta.id,
@@ -125,7 +140,7 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
 
   async function nuevoCliente(telefono = '55551234', nombre = 'Ana Morales') {
     const r = mundo.navegador()
-    const pedido = await r.solicitarCodigo({ tipo: 'cliente', telefono })
+    const pedido = await pedirCodigo(r, 'cliente', telefono)
     if (!pedido.ok) throw new Error(pedido.error.codigo)
     const v = await r.verificarCodigo({ tipo: 'cliente', telefono, codigo: CODIGO })
     if (!v.ok || v.valor.resultado !== 'alta') throw new Error('se esperaba alta')
@@ -294,14 +309,14 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       expect(!otraVez.ok && otraVez.error.codigo).toBe('CODIGO_VENCIDO')
     })
 
-    it('máximo 3 códigos por teléfono por hora, sumando las entradas', async () => {
+    it('espera entre códigos por entrada; cliente, proveedor y equipo no se mezclan', async () => {
       const r = mundo.navegador()
       expect((await r.solicitarCodigo({ tipo: 'cliente', telefono: '55551234' })).ok).toBe(true)
       expect((await r.solicitarCodigo({ tipo: 'proveedor', telefono: '55551234' })).ok).toBe(true)
       expect((await r.solicitarCodigo({ tipo: 'equipo', telefono: '55551234' })).ok).toBe(true)
-      const cuarto = await r.solicitarCodigo({ tipo: 'cliente', telefono: '55551234' })
-      expect(!cuarto.ok && cuarto.error.codigo).toBe('DEMASIADOS_CODIGOS')
-      ahora = '2026-11-28T16:00:00.001Z'
+      const repetido = await r.solicitarCodigo({ tipo: 'cliente', telefono: '55551234' })
+      expect(!repetido.ok && repetido.error.codigo).toBe('DEMASIADOS_CODIGOS')
+      ahora = '2026-11-28T15:00:31.000Z'
       expect((await r.solicitarCodigo({ tipo: 'cliente', telefono: '55551234' })).ok).toBe(true)
     })
 
@@ -753,7 +768,7 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
 
     it('postulaciones: se postula sin cuenta; el equipo anota, mueve y al aprobar nace el personal', async () => {
       const datos = {
-        idempotencyKey: 'postulacion-1',
+        idempotencyKey: 'cf1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
         nombre: 'Marta Sánchez',
         telefono: '55556666',
         correo: null,

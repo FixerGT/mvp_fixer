@@ -5,9 +5,13 @@ import { useState } from 'react'
 import {
   FormularioHogar,
   borradorAHogar,
+  erroresHogar,
+  erroresHogarDesdeCampos,
   hogarVacio,
+  primerCampoConError,
   validarBorradorHogar,
   type BorradorHogar,
+  type ErroresHogar,
 } from '@/features/hogar/components/formulario-hogar'
 import { CasaIsometrica } from '@/features/hogar/components/casa-isometrica'
 import { repositorio } from '@/shared/lib/repositorio'
@@ -42,15 +46,24 @@ export function PasoCasa({
   const [borradorHogar, setBorradorHogar] = useState<BorradorHogar>(hogarVacio())
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [erroresCasa, setErroresCasa] = useState<ErroresHogar>({})
   const id = idCampo('hogarId')
 
   async function guardarCasa() {
+    const mapa = erroresHogar(borradorHogar)
+    if (primerCampoConError(mapa)) {
+      setErroresCasa(mapa)
+      setError(null)
+      return
+    }
     const err = validarBorradorHogar(borradorHogar)
     if (err) {
       setError(err)
       return
     }
     setGuardando(true)
+    setError(null)
+    setErroresCasa({})
     const hogar = borradorAHogar(borradorHogar, clienteId)
     const r = await repositorio().guardarHogar(
       hogar,
@@ -58,6 +71,13 @@ export function PasoCasa({
     )
     setGuardando(false)
     if (!r.ok) {
+      if (r.error.codigo === 'DATOS_INVALIDOS') {
+        const delServidor = erroresHogarDesdeCampos(r.error.campos)
+        if (primerCampoConError(delServidor)) {
+          setErroresCasa(delServidor)
+          return
+        }
+      }
       setError(r.error.mensaje)
       return
     }
@@ -131,8 +151,15 @@ export function PasoCasa({
     >
       <FormularioHogar
         valor={borradorHogar}
-        onChange={setBorradorHogar}
+        onChange={(v) => {
+          setBorradorHogar(v)
+          if (primerCampoConError(erroresCasa) || error) {
+            setErroresCasa({})
+            setError(null)
+          }
+        }}
         error={error}
+        errores={erroresCasa}
         mostrarVistaPrevia={false}
         permitirUbicacion={!actor || actor.tipo === 'cliente'}
       />

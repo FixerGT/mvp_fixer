@@ -10,6 +10,7 @@ import { secureHeaders } from 'hono/secure-headers'
 import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 import { firmaVigente } from './archivos/almacen'
+import { firmaCalendarioVigente } from './calendario/firma'
 import { leToca } from './eventos/difusor'
 import { conHoraDePrueba, horaValida } from './reloj'
 import * as acceso from './servicios/acceso'
@@ -193,11 +194,20 @@ export function crearApp(deps: Dependencias) {
   const responderSolicitud = async (c: Context<Entorno>, r: Resultado<Solicitud>) =>
     responder(c, r.ok ? { ok: true, valor: await conFotos(c, r.valor) } : r)
 
-  /** La IP de quien llama. Detrás de un proxy de confianza, la de `X-Forwarded-For`. */
+  /**
+   * La IP de quien llama. Detrás de un proxy de confianza, `X-Real-IP` (Vercel o Nginx
+   * con `$remote_addr`). Si solo llega `X-Forwarded-For`, se usa el último valor: el
+   * primero lo puede escribir el cliente.
+   */
   async function ipDe(c: Context<Entorno>): Promise<string> {
     if (config.confiarProxy) {
-      const reenviada = c.req.header('X-Forwarded-For')?.split(',')[0]?.trim()
-      return reenviada || c.req.header('X-Real-IP') || 'desconocida'
+      const real = c.req.header('X-Real-IP')?.trim()
+      if (real && !real.includes(',')) return real
+      const partes = (c.req.header('X-Forwarded-For') ?? '')
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean)
+      return partes.at(-1) || 'desconocida'
     }
     try {
       const { getConnInfo } = await import('@hono/node-server/conninfo')
@@ -580,6 +590,11 @@ export function crearApp(deps: Dependencias) {
     if (r.ok) deps.difusor.publicar({ tipo: 'postulacion', soloEquipo: true })
     return responder(c, r)
   })
+  app.get('/v1/postulaciones/mias', async (c) => {
+    const quien = await acceso.postulanteDe(deps, getCookie(c, COOKIE))
+    if (!quien) return sinSesion(c)
+    return responder(c, await postulaciones.estadoPropio(deps, quien.telefono))
+  })
   app.get('/v1/postulaciones', async (c) => {
     const actor = actorDe(c)
     if (!actor) return sinSesion(c)
@@ -811,6 +826,26 @@ export function crearApp(deps: Dependencias) {
     const actor = actorDe(c)
     if (!actor) return sinSesion(c)
     return responder(c, await personal.agenda(deps, actor, c.req.param('id')))
+  })
+  app.get('/v1/proveedores/:id/calendario', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await personal.calendario(deps, actor, c.req.param('id'), baseDe(c)))
+  })
+  // Google vuelve a pedir este archivo sin la cookie. La firma dice quién es y vence a los 7 días.
+  app.get('/v1/calendario/personal.ics', async (c) => {
+    const id = firmaCalendarioVigente(
+      deps.config.archivos.secreto,
+      { p: c.req.query('p'), exp: c.req.query('exp'), f: c.req.query('f') },
+      deps.ahoraReal(),
+    )
+    if (!id) return c.body(null, 404)
+    const r = await personal.textoCalendario(deps, id)
+    if (!r.ok) return c.body(null, 404)
+    return c.body(r.valor, 200, {
+      'Content-Type': 'text/calendar; charset=utf-8',
+      'Cache-Control': 'private, max-age=300',
+    })
   })
 
   // ---------- operación del equipo ----------

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { MUNICIPIO_IDS } from '../catalogo/municipios'
 import type { Actor, Proveedor } from '../solicitud/tipos'
 import type {
+  EstadoPostulacionPropio,
   EtapaPostulacion,
   NuevaPostulacionInput,
   NotaPostulacion,
@@ -49,7 +50,7 @@ const archivoCvSchema = z.object({
 })
 
 export const nuevaPostulacionSchema = z.object({
-  idempotencyKey: z.string().min(1),
+  idempotencyKey: z.uuid('La clave de la postulación no es válida.'),
   nombre: z.string().trim().min(2, 'Escribe tu nombre completo.').max(120),
   telefono: z.string().regex(/^[2-7]\d{7}$/, 'El teléfono debe tener 8 dígitos.'),
   correo: z.string().email('Escribe un correo válido.').max(200).nullish(),
@@ -168,7 +169,7 @@ export function moverPostulacion(
   const notas: NotaPostulacion[] = opciones.nota?.trim()
     ? [
         ...p.notas,
-        { texto: opciones.nota.trim(), por: opciones.actor, en: opciones.ahora },
+        { texto: opciones.nota.trim(), por: opciones.actor, en: opciones.ahora, etapa: hacia },
       ]
     : p.notas
 
@@ -294,7 +295,7 @@ export function agregarNotaPostulacion(
       postulacion: {
         ...p,
         actualizadaEn: ctx.ahora,
-        notas: [...p.notas, { texto: limpio, por: ctx.actor, en: ctx.ahora }],
+        notas: [...p.notas, { texto: limpio, por: ctx.actor, en: ctx.ahora, etapa: p.etapa }],
       },
       evento: {
         en: ctx.ahora,
@@ -306,6 +307,42 @@ export function agregarNotaPostulacion(
         despues: { nota: limpio },
       },
     },
+  }
+}
+
+/**
+ * Respuesta al repetir el envío del formulario. La persona ya tiene su referencia;
+ * las notas del equipo, el motivo y el historial interno no vuelven a salir.
+ */
+export function postulacionParaQuienLaEnvio(p: Postulacion): Postulacion {
+  return {
+    ...p,
+    notas: [],
+    motivoRechazo: null,
+    historial: [{ etapa: p.etapa, en: p.actualizadaEn, por: POSTULANTE_WEB }],
+    cv: p.cv
+      ? {
+          nombreArchivo: p.cv.nombreArchivo,
+          tipoMime: p.cv.tipoMime,
+          tamanoBytes: p.cv.tamanoBytes,
+        }
+      : null,
+  }
+}
+
+/**
+ * Lo que puede ver quien se postuló. Solo nombre, referencia y etapa.
+ * Las notas, el CV, el teléfono y el historial no salen de aquí.
+ */
+export function estadoPropioDe(postulaciones: readonly Postulacion[]): EstadoPostulacionPropio {
+  const orden = [...postulaciones].sort((a, b) => b.actualizadaEn.localeCompare(a.actualizadaEn))
+  return {
+    nombre: orden[0]?.nombre ?? '',
+    postulaciones: orden.map((p) => ({
+      referencia: p.referencia,
+      etapa: p.etapa,
+      actualizadaEn: p.actualizadaEn,
+    })),
   }
 }
 

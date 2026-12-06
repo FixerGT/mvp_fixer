@@ -151,49 +151,55 @@ function Asistente() {
     setErrorEnvio(null)
     const actor = { tipo: 'cliente' as const, id: cliente.id, nombre: cliente.nombre }
     const r = await repositorio().crearSolicitud(aEntrada(f.borrador, f.idempotencyKey), actor)
-    setEnviando(false)
-    if (r.ok) {
-      const b = f.borrador
-      const s = r.valor
-      // La serie y la limpieza de siempre van después: si fallan, la solicitud ya quedó.
-      if (b.frecuencia) {
-        await repositorio().crearRecurrencia(
-          {
-            hogarId: s.hogarId,
-            items: s.items,
-            turno: s.turno,
-            metodoPago: s.metodoPago,
-            frecuencia: b.frecuencia,
-            primeraFecha: s.fecha,
-            primeraSolicitudId: s.id,
-            modo: s.modo,
-            personaPreferidaId: s.personaPreferidaId ?? null,
-            notas: s.notas ?? '',
-          },
-          actor,
+    if (!r.ok) {
+      setEnviando(false)
+      setErrorEnvio(r.error.mensaje)
+      if (r.error.codigo === 'DATOS_INVALIDOS') {
+        const campos = mensajesDeError(
+          Object.entries(r.error.campos).map(([k, message]) => ({ path: k.split('.'), message })),
         )
+        const paso = primerPasoConError(campos)
+        if (paso && paso !== f.paso) f.irAPaso(paso)
+        if (paso) mostrarErrores(erroresDelPaso(campos, paso))
       }
-      if (b.guardarComoSiempre) {
-        await repositorio().guardarPreferenciaHogar(
-          s.hogarId,
-          { items: s.items, turno: s.turno, metodoPago: s.metodoPago, notas: s.notas ?? '' },
-          actor,
-        )
-      }
-      f.marcarEnviada()
-      router.push(`/mi-hogar/servicios/${s.id}`)
       return
     }
-    setErrorEnvio(r.error.mensaje)
-    if (r.error.codigo === 'DATOS_INVALIDOS') {
-      const campos = mensajesDeError(
-        Object.entries(r.error.campos).map(([k, message]) => ({ path: k.split('.'), message })),
-      )
-      const paso = primerPasoConError(campos)
-      if (paso && paso !== f.paso) f.irAPaso(paso)
-      if (paso) mostrarErrores(erroresDelPaso(campos, paso))
+  const b = f.borrador
+  const s = r.valor
+  // La serie va después: si falla, la visita ya quedó y no se sale de esta pantalla.
+  if (b.frecuencia) {
+    const rec = await repositorio().crearRecurrencia(
+      {
+        hogarId: s.hogarId,
+        items: s.items,
+        turno: s.turno,
+        metodoPago: s.metodoPago,
+        frecuencia: b.frecuencia,
+        primeraFecha: s.fecha,
+        primeraSolicitudId: s.id,
+        modo: s.modo,
+        personaPreferidaId: s.personaPreferidaId ?? null,
+        notas: s.notas ?? '',
+      },
+      actor,
+    )
+    if (!rec.ok) {
+      setEnviando(false)
+      setErrorEnvio(rec.error.mensaje)
+      return
     }
   }
+  if (b.guardarComoSiempre) {
+    await repositorio().guardarPreferenciaHogar(
+      s.hogarId,
+      { items: s.items, turno: s.turno, metodoPago: s.metodoPago, notas: s.notas ?? '' },
+      actor,
+    )
+  }
+  setEnviando(false)
+  f.marcarEnviada()
+  router.push(`/mi-hogar/servicios/${s.id}`)
+}
 
   const ultimo = f.paso === 4
 

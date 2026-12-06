@@ -111,7 +111,7 @@ Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo 
    - **Horas tras el servicio** (24) y **límite** (20 mensajes por minuto por persona).
    - Los teléfonos, correos y enlaces se ocultan con «•••». Los números escritos con letras no se detectan.
 2. **WhatsApp:**
-   - Recomendación escrita en `docs/propuesta-avisos-y-despliegue.docx`: WhatsApp para la clienta (código, precio listo, quién va, en camino, cambio de fecha y servicio nuevo para el personal). El correo no lo reemplaza. El piloto va en Vercel + Render + Supabase; la versión oficial, después, en un servidor propio.
+   - Recomendación escrita en `docs/propuesta-avisos-y-despliegue.docx`: WhatsApp para la clienta (código, precio listo, quién va, en camino, cambio de fecha y servicio nuevo para el personal). El correo no lo reemplaza. El servidor a comprar es un VPS de Vultr en Miami (4 GB, unos $24 al mes con respaldo): la base va en ese mismo servidor y cada noche sale una copia. Si nadie lo cuida, el piloto sigue en Vercel + Render + Supabase.
    - ¿qué avisos manda Fixer? Por ejemplo: código de acceso, cotización lista, persona asignada, en camino, "¿todo bien?";
    - ¿con qué número?
    - La versión automática (WhatsApp Business API) tiene costo por conversación.

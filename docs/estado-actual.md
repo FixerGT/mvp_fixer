@@ -31,9 +31,9 @@ En `http` la web funciona igual que en `mock` para el recorrido base de 3B. Todo
 
 **Decisiones abiertas (para ti o Edgar):**
 
-1. **Cerrado para el piloto:** datos y fotos en Supabase (Postgres normal y almacén compatible con S3). No se usa el ingreso de Supabase. Si Supabase no se puede abrir, Neon para los datos; el código no cambia. La versión oficial, después, va en un servidor propio con un volcado de la base.
-2. WhatsApp Cloud API: cuenta de Meta, plantillas aprobadas y número. Falta el adaptador del `Notificador`. La propuesta está en `docs/propuesta-avisos-y-despliegue.docx`.
-3. **Cerrado para el piloto:** la web en Vercel y la API en Render (siempre encendida: códigos, avisos al momento y borrado de fotos). Vercel solo no alcanza, porque cada función avisa nada más lo suyo.
+1. **Servidor a comprar:** un VPS de Vultr en Miami (2 procesadores, 4 GB, 80 GB, unos $24 al mes con respaldo). La base y las fotos viven ahí. Cada noche sale una copia fuera del disco. No se compra un Postgres aparte. Si nadie va a cuidarlo, el piloto sigue en Vercel + Render + Supabase (Postgres normal y almacén S3; Neon si Supabase no abre). Detalle en `docs/propuesta-avisos-y-despliegue.docx`.
+2. WhatsApp Cloud API: cuenta de Meta, plantillas aprobadas y número. Falta el adaptador del `Notificador`. La propuesta está en el mismo Word.
+3. **Mientras el VPS no esté comprado:** la web en Vercel y la API en Render (siempre encendida: códigos, avisos al momento y borrado de fotos). Vercel solo no alcanza, porque cada función avisa nada más lo suyo.
 4. Retención: días por defecto del dominio; se cambian con `FIXER_RETENCION_*`. Falta programar el cron.
 
 ---

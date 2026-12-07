@@ -23,6 +23,15 @@ export function olvidarEscena() {
   }
 }
 
+/** Deja guardada la escena que el recorrido leerá al armarse. */
+export function recordarEscena(indice: number) {
+  try {
+    localStorage.setItem(CLAVE_PASO, String(indiceValido(indice)))
+  } catch {
+    /* nada */
+  }
+}
+
 /** ¿La tecla viene de un lugar donde las flechas ya hacen otra cosa? */
 function teclaOcupada(e: KeyboardEvent): boolean {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return true
@@ -33,10 +42,10 @@ function teclaOcupada(e: KeyboardEvent): boolean {
 
 /**
  * Escena actual del recorrido. Se recuerda en este navegador (solo por comodidad)
- * y se cambia con las flechas ← y → del teclado.
+ * y, si `teclado` está activo, se cambia con las flechas ← y →.
  * Solo se usa en el navegador: lee localStorage al empezar.
  */
-export function useRecorrido() {
+export function useRecorrido(teclado = true) {
   const [indice, setIndice] = useState(leerPaso)
 
   useEffect(() => {
@@ -52,6 +61,7 @@ export function useRecorrido() {
   const retroceder = useCallback(() => setIndice((i) => Math.max(i - 1, 0)), [])
 
   useEffect(() => {
+    if (!teclado) return
     function alPresionar(e: KeyboardEvent) {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
       if (teclaOcupada(e)) return
@@ -61,7 +71,7 @@ export function useRecorrido() {
     }
     window.addEventListener('keydown', alPresionar)
     return () => window.removeEventListener('keydown', alPresionar)
-  }, [avanzar, retroceder])
+  }, [avanzar, retroceder, teclado])
 
   return {
     indice,

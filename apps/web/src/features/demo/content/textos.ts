@@ -23,6 +23,15 @@ export const TEXTOS_DEMO = {
     boton: (nombre: string) => `Entrar como ${nombre}`,
     entrando: 'Entrando…',
   },
+  video: {
+    preparar: 'Preparar el video',
+    prepararCorto: 'Video',
+    pausa: 'Pausa',
+    seguir: 'Reanudar',
+    volver: 'Volver',
+    listo: 'Listo. El recorrido terminó.',
+    otraVez: 'Intentar otra vez',
+  },
   recorrido: {
     titulo: 'El servicio de punta a punta',
     escena: (n: number, total: number) => `Escena ${n} de ${total}`,

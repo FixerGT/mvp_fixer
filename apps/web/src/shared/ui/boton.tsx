@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 
 type Variante = 'principal' | 'secundario' | 'sol' | 'fantasma' | 'peligro'
 
@@ -18,10 +18,19 @@ const variantes: Record<Variante, string> = {
 
 export interface BotonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: Variante
+  ref?: Ref<HTMLButtonElement>
 }
 
-export function Boton({ variante = 'principal', className, type = 'button', ...props }: BotonProps) {
-  return <button type={type} className={`${base} ${variantes[variante]} ${className ?? ''}`} {...props} />
+export function Boton({
+  variante = 'principal',
+  className,
+  type = 'button',
+  ref,
+  ...props
+}: BotonProps) {
+  return (
+    <button ref={ref} type={type} className={`${base} ${variantes[variante]} ${className ?? ''}`} {...props} />
+  )
 }
 
 /** Clases para usar el mismo estilo en un <a> o <Link>. */

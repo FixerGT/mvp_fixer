@@ -2,7 +2,7 @@
 
 import '../demo.css'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cerrarSesion, guardarSesion } from '@/features/acceso/hooks/use-sesion'
 import { repositorio, useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { modoPrueba } from '@/shared/lib/rutas'
@@ -12,14 +12,23 @@ import { Logo } from '@/shared/ui/logo'
 import { TEXTOS_DEMO } from '../content/textos'
 import { depsDemo } from '../hooks/use-abrir-como'
 import { useEscritorio } from '../hooks/use-medidas'
-import { olvidarEscena, useRecorrido } from '../hooks/use-recorrido'
+import { olvidarEscena, recordarEscena, useRecorrido } from '../hooks/use-recorrido'
 import { sesionesDemo } from '../hooks/sesiones-demo'
 import { atajosDisponibles, ejecutarAtajo, sesionDe } from '../model/atajos'
 import { estadoRecorrido } from '../model/contexto'
 import { GUION, resolverDestino, vistaDe } from '../model/guion'
 import { PERSONAS_DEMO } from '../model/personas'
+import {
+  LECTURA_MS,
+  actuaSolo,
+  callarGuia,
+  lineaDeToma,
+  pasoDeToma,
+  type PasoToma,
+} from '../model/toma'
 import { Controlador, ListaEscenas, type AvisoEscena } from './controlador'
 import { EntrarComo } from './entrar-como'
+import { EscenarioToma, type AccionToma } from './escenario-toma'
 import { IconoPreguntas, IconoRecargar } from './iconos'
 import { MarcoPantalla } from './marco-pantalla'
 import { PanelPreguntas } from './panel-preguntas'
@@ -52,7 +61,14 @@ function Pagina({ conCuentas }: { conCuentas: boolean }) {
   const [verPreguntas, setVerPreguntas] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
   const [reinicios, setReinicios] = useState(0)
+  const [enToma, setEnToma] = useState(false)
   const contexto = useConsulta(`demo:contexto:${reinicios}`, estadoRecorrido)
+
+  function prepararVideo() {
+    callarGuia()
+    recordarEscena(0)
+    setEnToma(true)
+  }
 
   function empezarDeNuevo() {
     repositorio().reiniciar()
@@ -61,6 +77,19 @@ function Pagina({ conCuentas }: { conCuentas: boolean }) {
     cerrarSesion()
     setConfirmar(false)
     setReinicios((n) => n + 1)
+  }
+
+  if (enToma && conCuentas) {
+    return (
+      <div className="min-h-dvh bg-bg font-ui text-ink">
+        <Recorrido
+          toma
+          reinicio={false}
+          cuentas={conCuentas}
+          onSalir={() => setEnToma(false)}
+        />
+      </div>
+    )
   }
 
   return (
@@ -77,6 +106,12 @@ function Pagina({ conCuentas }: { conCuentas: boolean }) {
           {t.titulo}
         </h1>
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          {conCuentas && (
+            <Boton variante="secundario" onClick={prepararVideo} className={claseBotonBarra}>
+              <span className="sm:hidden">{t.video.prepararCorto}</span>
+              <span className="max-sm:hidden">{t.video.preparar}</span>
+            </Boton>
+          )}
           <Boton
             variante="secundario"
             onClick={() => setVerPreguntas(true)}
@@ -176,9 +211,18 @@ interface Pantalla {
 }
 
 /** Una escena a la vez: el guion a un lado y la pantalla real de quien la vive al otro. */
-function Recorrido({ reinicio, cuentas }: { reinicio: boolean; cuentas: boolean }) {
+function Recorrido({
+  reinicio,
+  cuentas,
+  toma = false,
+  onSalir,
+}: {
+  reinicio: boolean
+  cuentas: boolean
+  toma?: boolean
+  onSalir?: () => void
+}) {
   const t = TEXTOS_DEMO.recorrido
-  const { indice, escena, esPrimero, esUltimo, ir, avanzar, retroceder } = useRecorrido()
   const escritorio = useEscritorio()
   const [recargas, setRecargas] = useState(0)
   const [pantalla, setPantalla] = useState<Pantalla | null>(null)
@@ -186,7 +230,20 @@ function Recorrido({ reinicio, cuentas }: { reinicio: boolean; cuentas: boolean 
     reinicio ? { indice: 0, ok: true, mensaje: TEXTOS_DEMO.reinicio.hecho } : null,
   )
   const [haciendo, setHaciendo] = useState(false)
+  const [pausada, setPausada] = useState(false)
+  const [fallo, setFallo] = useState<{ indice: number; mensaje: string } | null>(null)
+  const [hechoEn, setHechoEn] = useState<number | null>(null)
+  const [leida, setLeida] = useState<string | null>(null)
+  const [intento, setIntento] = useState(0)
+  const movimiento = useMovimiento()
+  const reducido = movimiento === 'no'
+  // En la toma las flechas no saltan escenas mientras corre sola.
+  const { indice, escena, total, esPrimero, esUltimo, ir, avanzar, retroceder } = useRecorrido(
+    !toma || pausada || reducido,
+  )
   const persona = PERSONAS_DEMO[escena.quien]
+  const hacerRef = useRef<() => void>(() => {})
+  const visto = useRef({ indice: -1, intento: -1, marca: null as string | null })
 
   // Cada escena entra con la cuenta de quien la vive y abre su pantalla.
   useEffect(() => {
@@ -205,6 +262,7 @@ function Recorrido({ reinicio, cuentas }: { reinicio: boolean; cuentas: boolean 
         if (!vigente) return
         if (!r.ok) {
           setAviso({ indice, ok: false, mensaje: r.mensaje })
+          if (toma) setFallo({ indice, mensaje: r.mensaje })
           return
         }
         guardarSesion(r.sesion)
@@ -213,12 +271,15 @@ function Recorrido({ reinicio, cuentas }: { reinicio: boolean; cuentas: boolean 
       if (vigente) setPantalla({ clave: `${indice}:${recargas}:${url}`, url })
     }
     preparar().catch(() => {
-      if (vigente) setAviso({ indice, ok: false, mensaje: TEXTOS_DEMO.falloAtajo })
+      if (!vigente) return
+      const mensaje = TEXTOS_DEMO.falloAtajo
+      setAviso({ indice, ok: false, mensaje })
+      if (toma) setFallo({ indice, mensaje })
     })
     return () => {
       vigente = false
     }
-  }, [cuentas, escena, indice, recargas])
+  }, [cuentas, escena, indice, recargas, toma])
 
   async function hacerPorMi() {
     if (!escena.atajo || haciendo) return
@@ -227,15 +288,111 @@ function Recorrido({ reinicio, cuentas }: { reinicio: boolean; cuentas: boolean 
     try {
       const r = await ejecutarAtajo(escena.atajo, depsDemo(cuentas))
       setAviso({ indice: en, ...r })
-      if (r.ok) setRecargas((n) => n + 1)
+      if (r.ok) {
+        setHechoEn(en)
+        setRecargas((n) => n + 1)
+      } else if (toma) {
+        setFallo({ indice: en, mensaje: r.mensaje })
+      }
     } catch {
-      setAviso({ indice: en, ok: false, mensaje: TEXTOS_DEMO.falloAtajo })
+      const mensaje = TEXTOS_DEMO.falloAtajo
+      setAviso({ indice: en, ok: false, mensaje })
+      if (toma) setFallo({ indice: en, mensaje })
     } finally {
       setHaciendo(false)
     }
   }
 
+  useEffect(() => {
+    hacerRef.current = hacerPorMi
+  })
+
+  const generacion = `${indice}:${recargas}`
+  const lista = pantalla?.clave.startsWith(`${generacion}:`) ?? false
   const url = pantalla?.clave.startsWith(`${indice}:`) ? pantalla.url : null
+  const falloAqui = fallo?.indice === indice ? fallo.mensaje : null
+  const paso = pasoDeToma({
+    lista,
+    tieneAtajo: Boolean(escena.atajo),
+    atajoHecho: hechoEn === indice,
+    haciendo,
+    fallo: Boolean(falloAqui),
+    lecturaLista: leida === generacion,
+    haySiguiente: !esUltimo,
+    pausada,
+  })
+
+  useEffect(() => {
+    if (!toma || movimiento === 'pendiente') return
+    if (visto.current.indice !== indice || visto.current.intento !== intento) {
+      visto.current = { indice, intento, marca: null }
+    }
+    if (!actuaSolo(paso, reducido)) return
+    if (visto.current.marca === paso) return
+    const marca = paso
+    let vigente = true
+    // El siguiente tick deja que un remontaje de desarrollo cancele el disparo doble.
+    const id = window.setTimeout(() => {
+      if (!vigente || visto.current.marca === marca) return
+      visto.current.marca = marca
+      if (marca === 'hacer') void hacerRef.current()
+      else avanzar()
+    }, 0)
+    return () => {
+      vigente = false
+      window.clearTimeout(id)
+    }
+  }, [toma, movimiento, paso, reducido, indice, intento, avanzar])
+
+  useEffect(() => {
+    if (!toma || movimiento !== 'si' || paso !== 'leer') return
+    const marca = generacion
+    const id = window.setTimeout(() => setLeida(marca), LECTURA_MS)
+    return () => window.clearTimeout(id)
+  }, [toma, movimiento, paso, generacion])
+
+  function reanudar() {
+    const sinPantalla = !pantalla?.clave.startsWith(`${indice}:${recargas}:`)
+    setPausada(false)
+    setFallo(null)
+    setIntento((n) => n + 1)
+    if (sinPantalla) setRecargas((n) => n + 1)
+  }
+
+  if (toma && onSalir) {
+    return (
+      <EscenarioToma
+        linea={lineaDeToma(persona.corto, escena.titulo)}
+        escena={t.escena(indice + 1, total)}
+        fallo={falloAqui}
+        termino={paso === 'fin'}
+        alVolver={onSalir}
+        accion={accionDeLaToma({
+          paso,
+          reducido,
+          movimientoListo: movimiento !== 'pendiente',
+          fallo: Boolean(falloAqui),
+          pausada,
+          haciendo,
+          haySiguiente: !esUltimo,
+          alPausar: () => setPausada(true),
+          alSeguir: reanudar,
+          alHacer: () => void hacerPorMi(),
+          alAvanzar: avanzar,
+        })}
+      >
+        <MarcoPantalla
+          limpio
+          vista={vistaDe(escena.quien)}
+          url={url}
+          clave={pantalla?.clave ?? ''}
+          nombre={persona.corto}
+          escritorio={escritorio}
+          alRecargar={() => setRecargas((n) => n + 1)}
+        />
+      </EscenarioToma>
+    )
+  }
 
   return (
     <section aria-labelledby="demo-recorrido" className="space-y-3">
@@ -270,4 +427,52 @@ function Recorrido({ reinicio, cuentas }: { reinicio: boolean; cuentas: boolean 
       </div>
     </section>
   )
+}
+
+function useMovimiento(): 'pendiente' | 'si' | 'no' {
+  const [movimiento, setMovimiento] = useState<'pendiente' | 'si' | 'no'>('pendiente')
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const leer = () => setMovimiento(mq.matches ? 'no' : 'si')
+    leer()
+    mq.addEventListener('change', leer)
+    return () => mq.removeEventListener('change', leer)
+  }, [])
+  return movimiento
+}
+
+/** Un solo botón principal: Pausa mientras corre, el paso a mano si hay menos movimiento. */
+function accionDeLaToma(o: {
+  paso: PasoToma
+  reducido: boolean
+  movimientoListo: boolean
+  fallo: boolean
+  pausada: boolean
+  haciendo: boolean
+  haySiguiente: boolean
+  alPausar: () => void
+  alSeguir: () => void
+  alHacer: () => void
+  alAvanzar: () => void
+}): AccionToma | null {
+  const v = TEXTOS_DEMO.video
+  const r = TEXTOS_DEMO.recorrido
+  if (!o.movimientoListo) return { etiqueta: v.pausa, alClick: () => {}, deshabilitada: true }
+  if (o.fallo) return { etiqueta: v.otraVez, alClick: o.alSeguir }
+  if (o.pausada) return { etiqueta: v.seguir, alClick: o.alSeguir }
+  if (o.paso === 'fin') return null
+  if (!o.reducido) return { etiqueta: v.pausa, alClick: o.alPausar }
+  if (o.paso === 'hacer') {
+    return {
+      etiqueta: o.haciendo ? r.haciendo : r.hacerlo,
+      alClick: o.alHacer,
+      ocupada: o.haciendo,
+      deshabilitada: o.haciendo,
+    }
+  }
+  if (o.paso === 'esperar' || !o.haySiguiente) {
+    if (!o.haySiguiente && o.paso !== 'esperar') return null
+    return { etiqueta: r.siguiente, alClick: () => {}, deshabilitada: true }
+  }
+  return { etiqueta: r.siguiente, alClick: o.alAvanzar }
 }

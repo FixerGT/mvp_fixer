@@ -13,17 +13,19 @@ describe('semilla de la demo', () => {
     expect(s.proveedores).toEqual(PROVEEDORES_DEMO)
   })
 
-  it('los proveedores demo tienen teléfono ficticio 5555-01xx', () => {
+  it('los proveedores demo tienen teléfono ficticio', () => {
     for (const p of PROVEEDORES_DEMO) {
-      expect(p.telefono).toMatch(/^555501/)
+      expect(p.telefono).toMatch(/^5555/)
       expect(p.identidadVerificadaEn).toBeTruthy()
     }
+    expect(PROVEEDORES_DEMO.filter((p) => p.id !== 'p-prueba').every((p) => /^555501/.test(p.telefono))).toBe(true)
   })
 
-  it('el equipo de prueba entra con teléfono ficticio 5555-02xx, sin PIN', () => {
+  it('el equipo de prueba entra con teléfono ficticio, sin PIN', () => {
     expect(USUARIOS_DEMO.map((u) => [u.nombre, u.rol, u.telefono])).toEqual([
       ['Andrea Ramírez', 'admin', '55550201'],
       ['Lucía Pérez', 'agente', '55550202'],
+      ['Cuenta de prueba', 'admin', '55550900'],
     ])
     expect(JSON.stringify(crearSemilla())).not.toMatch(/"pin"|contrasena/i)
   })

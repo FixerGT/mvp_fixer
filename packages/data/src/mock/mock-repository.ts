@@ -972,6 +972,38 @@ export class MockRepository implements FixerRepository {
     return this.pasoAcceso(acceso.verificarCodigo(this.leer(), input, this.depsAcceso))
   }
 
+  /**
+   * Abre la puerta cuando el servidor ya comprobó el código del piloto.
+   * El código que escribió la persona no se guarda ni se muestra.
+   */
+  async entrarConCodigoDePiloto(
+    input: Pick<VerificarCodigoInput, 'tipo' | 'telefono'>,
+  ): Promise<ResultadoRepo<AccesoVerificado>> {
+    const ahora = this.ahora()
+    const codigo = acceso.codigoAleatorio()
+    const e = this.leer()
+    const expiraEn = new Date(Date.parse(ahora) + 10 * 60_000).toISOString()
+    const codigosAcceso = (e.codigosAcceso ?? []).map((c) =>
+      c.tipo === input.tipo && c.telefono === input.telefono && !c.usado ? { ...c, usado: true } : c,
+    )
+    this.guardar({
+      ...e,
+      codigosAcceso: [
+        ...codigosAcceso,
+        {
+          tipo: input.tipo,
+          telefono: input.telefono,
+          codigo,
+          creadoEn: ahora,
+          expiraEn,
+          intentos: 0,
+          usado: false,
+        },
+      ],
+    })
+    return this.verificarCodigo({ tipo: input.tipo, telefono: input.telefono, codigo })
+  }
+
   async crearCuentaCliente(
     input: CrearCuentaInput & { primerHogar: NuevoHogarInput },
   ): Promise<ResultadoRepo<{ cliente: Cliente; sesion: SesionAcceso }>> {

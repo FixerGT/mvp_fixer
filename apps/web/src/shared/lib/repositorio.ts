@@ -32,6 +32,23 @@ function relojE2E(): string {
   return relojFijado() ?? new Date().toISOString()
 }
 
+/** El código del piloto lo confirma el servidor. En la página no aparece. */
+async function codigoDePiloto(codigo: string): Promise<boolean> {
+  if (!/^\d{6}$/.test(codigo)) return false
+  try {
+    const respuesta = await fetch('/api/piloto/comprobar', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ codigo }),
+    })
+    if (!respuesta.ok) return false
+    const cuerpo = (await respuesta.json()) as { aceptado?: boolean }
+    return cuerpo.aceptado === true
+  } catch {
+    return false
+  }
+}
+
 export function repositorio(): FixerRepository & { reiniciar(): void } {
   if (MODO_DATOS === 'http') {
     instanciaHttp ??= new HttpRepository({
@@ -42,11 +59,22 @@ export function repositorio(): FixerRepository & { reiniciar(): void } {
     })
     return instanciaHttp
   }
-  instancia ??= new MockRepository({
-    almacen: almacenLocal('fixer-demo-v3'),
-    semilla: () => crearSemilla(),
-    reloj: relojE2E,
-  })
+  if (!instancia) {
+    const base = new MockRepository({
+      // v4: incluye la cuenta de prueba. Quien ya abrió una versión anterior empieza de cero.
+      almacen: almacenLocal('fixer-demo-v4'),
+      semilla: () => crearSemilla(),
+      reloj: relojE2E,
+    })
+    const verificar = base.verificarCodigo.bind(base)
+    base.verificarCodigo = async (input) => {
+      if (await codigoDePiloto(input.codigo)) {
+        return base.entrarConCodigoDePiloto({ tipo: input.tipo, telefono: input.telefono })
+      }
+      return verificar(input)
+    }
+    instancia = base
+  }
   return instancia
 }
 

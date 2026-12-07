@@ -8,14 +8,31 @@ import {
 } from '@fixer/domain'
 import type { EstadoDemo } from './mock-repository'
 
+/**
+ * Teléfono ficticio para quien revisa el piloto. El mismo número entra al panel y al personal.
+ * En clientes no hay cuenta: la primera vez registra sus datos. El código no vive aquí.
+ */
+export const TELEFONO_PRUEBA = '55550900'
+
 /** Equipo de prueba. Entra en /equipo/entrar con su teléfono ficticio 5555-02xx y un código. */
 export const USUARIOS_DEMO: UsuarioInterno[] = [
   { id: 'u-andrea', nombre: 'Andrea Ramírez', telefono: '55550201', rol: 'admin', activo: true },
   { id: 'u-lucia', nombre: 'Lucía Pérez', telefono: '55550202', rol: 'agente', activo: true },
+  { id: 'u-prueba', nombre: 'Cuenta de prueba', telefono: TELEFONO_PRUEBA, rol: 'admin', activo: true },
 ]
 
 /** Personal aprobado en municipios distintos, teléfono ficticio 5555-01xx. */
 export const PROVEEDORES_DEMO: Proveedor[] = [
+  {
+    id: 'p-prueba',
+    nombre: 'Cuenta de prueba',
+    telefono: TELEFONO_PRUEBA,
+    municipios: ['guatemala', 'mixco'],
+    activo: true,
+    foto: null,
+    identidadVerificadaEn: '2026-01-01T00:00:00.000Z',
+    reclamosPerdidos: 0,
+  },
   {
     id: 'p-rosa',
     nombre: 'Rosa Méndez',

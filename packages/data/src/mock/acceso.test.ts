@@ -2,7 +2,7 @@ import type { Actor, TipoCuenta } from '@fixer/domain'
 import { describe, expect, it } from 'vitest'
 import { almacenEnMemoria } from './almacen'
 import { MockRepository, type EstadoDemo } from './mock-repository'
-import { crearSemilla } from './semilla'
+import { TELEFONO_PRUEBA, crearSemilla } from './semilla'
 
 const INICIO = '2026-11-28T15:00:00.000Z'
 const CODIGO = '123456'
@@ -45,6 +45,18 @@ function repo(semilla: () => EstadoDemo = crearSemilla) {
     },
   }
 }
+
+it('la cuenta de prueba entra al panel y al personal, y en clientes registra', async () => {
+  const { r } = repo()
+  const panel = await r.entrarConCodigoDePiloto({ tipo: 'equipo', telefono: TELEFONO_PRUEBA })
+  expect(panel.ok && panel.valor.resultado === 'sesion' && panel.valor.cuenta.nombre).toBe('Cuenta de prueba')
+  const personal = await r.entrarConCodigoDePiloto({ tipo: 'proveedor', telefono: TELEFONO_PRUEBA })
+  expect(personal.ok && personal.valor.resultado === 'sesion' && personal.valor.cuenta.nombre).toBe(
+    'Cuenta de prueba',
+  )
+  const cliente = await r.entrarConCodigoDePiloto({ tipo: 'cliente', telefono: TELEFONO_PRUEBA })
+  expect(cliente.ok && cliente.valor.resultado).toBe('alta')
+})
 
 async function entrar(r: MockRepository, tipo: TipoCuenta, telefono: string) {
   const pedido = await r.solicitarCodigo({ tipo, telefono })
@@ -255,6 +267,6 @@ describe('equipo (mock)', () => {
     const almacen = almacenEnMemoria()
     almacen.escribir(JSON.stringify(viejo))
     const r = new MockRepository({ almacen, semilla: crearSemilla, reloj: () => INICIO, generarCodigoAcceso: () => CODIGO })
-    expect((await r.listarUsuarios()).map((u) => u.telefono)).toEqual([ANDREA, LUCIA])
+    expect((await r.listarUsuarios()).map((u) => u.telefono)).toEqual([ANDREA, LUCIA, TELEFONO_PRUEBA])
   })
 })

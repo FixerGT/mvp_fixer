@@ -26,6 +26,7 @@ export function MenuCliente() {
         nombre={nombre}
         destinoSalida={RUTAS.inicio}
         enlaces={MENU.secciones.map((s) => ({ href: s.href, texto: s.texto }))}
+        marca="menu-cliente"
       />
     </div>
   )

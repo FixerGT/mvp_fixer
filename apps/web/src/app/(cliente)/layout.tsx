@@ -3,6 +3,8 @@ import { Suspense, type ReactNode } from 'react'
 import { AvisoEntrada } from '@/features/acceso/components/aviso-entrada'
 import { ProtegerCliente } from '@/features/acceso/components/proteger-cliente'
 import { MenuCliente } from '@/features/cuenta/components/menu-cliente'
+import { ArranqueGuia } from '@/features/recorrido/components/arranque-guia'
+import { BotonAyuda } from '@/features/recorrido/components/boton-ayuda'
 import { Logo } from '@/shared/ui/logo'
 
 /** Barra simple de las pantallas del cliente. */
@@ -24,9 +26,13 @@ export default function LayoutCliente({ children }: { children: ReactNode }) {
               <Logo />
             </span>
           </Link>
-          <Suspense fallback={null}>
-            <MenuCliente />
-          </Suspense>
+          <div className="flex items-center gap-1">
+            <BotonAyuda puerta="cliente" />
+            <Suspense fallback={null}>
+              <MenuCliente />
+            </Suspense>
+          </div>
+          <ArranqueGuia puerta="cliente" />
         </div>
       </header>
       <div className="print:hidden">

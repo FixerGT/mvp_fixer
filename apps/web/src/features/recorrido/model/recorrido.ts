@@ -5,12 +5,65 @@ export const ID_CLIENTE_DEMO_RECORRIDO = 'cli-gabriela'
 export const ANCHO_ESCRITORIO_MIN = 768
 export const ESPERA_ANCLA_MS = 3000
 
+/** Cada puerta recuerda por su cuenta si ya vio la guía. */
+export type PuertaRecorrido = 'cliente' | 'proveedor' | 'equipo'
+
+export function claveDePuerta(puerta: PuertaRecorrido): string {
+  return `${CLAVE_RECORRIDO_VISTO}:${puerta}`
+}
+
+/** No se borran al cerrar sesión: la guía es de la primera visita, no de cada entrada. */
+export const CLAVES_RECORRIDO_VISTO = [
+  CLAVE_RECORRIDO_VISTO,
+  claveDePuerta('cliente'),
+  claveDePuerta('proveedor'),
+  claveDePuerta('equipo'),
+] as const
+
 export function recorridoYaVisto(almacen: Pick<Storage, 'getItem'> = almacenPorDefecto()): boolean {
   return almacen.getItem(CLAVE_RECORRIDO_VISTO) === '1'
 }
 
 export function marcarRecorridoVisto(almacen: Pick<Storage, 'setItem'> = almacenPorDefecto()): void {
   almacen.setItem(CLAVE_RECORRIDO_VISTO, '1')
+}
+
+export function recorridoDePuertaVisto(
+  puerta: PuertaRecorrido,
+  almacen: Pick<Storage, 'getItem'> = almacenPorDefecto(),
+): boolean {
+  if (almacen.getItem(claveDePuerta(puerta)) === '1') return true
+  // Quien ya cerró la guía larga del panel no la vuelve a ver al entrar.
+  return puerta === 'equipo' && recorridoYaVisto(almacen)
+}
+
+export function marcarRecorridoDePuerta(
+  puerta: PuertaRecorrido,
+  almacen: Pick<Storage, 'setItem'> = almacenPorDefecto(),
+): void {
+  almacen.setItem(claveDePuerta(puerta), '1')
+  if (puerta === 'equipo') marcarRecorridoVisto(almacen)
+}
+
+/** La guía corta arranca sola solo en el inicio de esa puerta. */
+export function esInicioDePuerta(puerta: PuertaRecorrido, pathname: string): boolean {
+  if (puerta === 'cliente') return pathname === '/mi-hogar'
+  if (puerta === 'proveedor') return pathname === '/proveedor'
+  return pathname === '/panel'
+}
+
+/**
+ * Primera visita real. `automatico` es el navegador de las pruebas: ahí no se tapa la página,
+ * pero la persona sí ve la guía al entrar.
+ */
+export function debeArrancarGuia(opts: {
+  puerta: PuertaRecorrido
+  pathname: string
+  visto: boolean
+  automatico: boolean
+}): boolean {
+  if (opts.automatico || opts.visto) return false
+  return esInicioDePuerta(opts.puerta, opts.pathname)
 }
 
 /** localStorage en el navegador; memoria vacía en servidor o pruebas. */
@@ -84,8 +137,3 @@ export function indiceSiguienteDisponible(
   return -1
 }
 
-/** Auto-arranque solo en bandeja o resumen. */
-export function puedeAutoArrancarRecorrido(pathname: string, yaVisto: boolean): boolean {
-  if (yaVisto) return false
-  return pathname === '/panel' || pathname === '/panel/resumen'
-}

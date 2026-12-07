@@ -22,7 +22,7 @@ export function AccesosDelDia({ actor, className }: { actor: Actor; className?: 
   const promedio = calificaciones?.ok ? calificaciones.valor.reputacion.promedio : undefined
 
   return (
-    <nav aria-labelledby={tituloId} className={className}>
+    <nav aria-labelledby={tituloId} data-tour="accesos-personal" className={className}>
       <h2 id={tituloId} className="font-head text-[20px] font-bold text-ink">
         {INICIO.accesos}
       </h2>

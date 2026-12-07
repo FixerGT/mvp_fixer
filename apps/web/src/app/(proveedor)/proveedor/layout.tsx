@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
 import { ProtegerProveedor } from '@/features/acceso/components/proteger-proveedor'
 import { MenuPersonal } from '@/features/cuenta/components/menu-personal'
+import { ArranqueGuia } from '@/features/recorrido/components/arranque-guia'
+import { BotonAyuda } from '@/features/recorrido/components/boton-ayuda'
 import { MensajesPersonal } from '@/features/chat/components/menu-mensajes'
 import { BotonInstalar } from '@/features/pwa/components/boton-instalar'
 import { RUTAS } from '@/shared/lib/rutas'
@@ -37,17 +39,18 @@ export default function LayoutProveedor({ children }: { children: ReactNode }) {
           <Link href="/proveedor" aria-label="Fixer, mis servicios" className="inline-flex min-h-11 items-center text-lg">
             <Logo />
           </Link>
-          <nav aria-label="Secciones" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Secciones" data-tour="nav-personal" className="hidden items-center gap-1 lg:flex">
             <Enlaces />
           </nav>
           <div className="flex shrink-0 items-center gap-1">
             <MensajesPersonal />
+            <BotonAyuda puerta="proveedor" />
             <Suspense fallback={null}>
               <MenuPersonal />
             </Suspense>
           </div>
         </div>
-        <nav aria-label="Secciones" className="mx-auto flex max-w-md gap-1 px-4 pb-2 lg:hidden">
+        <nav aria-label="Secciones" data-tour="nav-personal-movil" className="mx-auto flex max-w-md gap-1 px-4 pb-2 lg:hidden">
           <Enlaces />
         </nav>
       </header>
@@ -58,6 +61,7 @@ export default function LayoutProveedor({ children }: { children: ReactNode }) {
           </div>
         }
       >
+        <ArranqueGuia puerta="proveedor" />
         <ProtegerProveedor>
           <main id="contenido" className="mx-auto max-w-md px-4 py-6 lg:max-w-5xl">
             {children}

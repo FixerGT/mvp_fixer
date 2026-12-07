@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { PASOS_RECORRIDO } from '../content/pasos'
+import { PASOS_PUERTA } from '../content/pasos-puerta'
 import {
   CLAVE_RECORRIDO_VISTO,
+  debeArrancarGuia,
+  marcarRecorridoDePuerta,
   marcarRecorridoVisto,
-  puedeAutoArrancarRecorrido,
+  recorridoDePuertaVisto,
   recorridoYaVisto,
   selectorParaViewport,
   solicitudYPostulacionSeparadas,
@@ -76,11 +79,35 @@ describe('marcar recorrido visto', () => {
     }
   })
 
-  it('auto-arranque solo en /panel o /panel/resumen', () => {
-    expect(puedeAutoArrancarRecorrido('/panel', false)).toBe(true)
-    expect(puedeAutoArrancarRecorrido('/panel/resumen', false)).toBe(true)
-    expect(puedeAutoArrancarRecorrido('/panel/postulaciones', false)).toBe(false)
-    expect(puedeAutoArrancarRecorrido('/panel', true)).toBe(false)
+  it('la guía arranca sola solo la primera vez, en el inicio de cada puerta', () => {
+    expect(debeArrancarGuia({ puerta: 'equipo', pathname: '/panel', visto: false, automatico: false })).toBe(true)
+    expect(debeArrancarGuia({ puerta: 'cliente', pathname: '/mi-hogar', visto: false, automatico: false })).toBe(true)
+    expect(debeArrancarGuia({ puerta: 'proveedor', pathname: '/proveedor', visto: false, automatico: false })).toBe(true)
+    expect(debeArrancarGuia({ puerta: 'equipo', pathname: '/panel/resumen', visto: false, automatico: false })).toBe(false)
+    expect(debeArrancarGuia({ puerta: 'cliente', pathname: '/mi-hogar', visto: true, automatico: false })).toBe(false)
+    expect(debeArrancarGuia({ puerta: 'cliente', pathname: '/mi-hogar', visto: false, automatico: true })).toBe(false)
+  })
+
+  it('cada puerta recuerda su guía, y el panel también la clave anterior', () => {
+    const store = new Map<string, string>()
+    const almacen = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    }
+    expect(recorridoDePuertaVisto('cliente', almacen)).toBe(false)
+    marcarRecorridoDePuerta('cliente', almacen)
+    expect(recorridoDePuertaVisto('cliente', almacen)).toBe(true)
+    expect(recorridoDePuertaVisto('proveedor', almacen)).toBe(false)
+    marcarRecorridoVisto(almacen)
+    expect(recorridoDePuertaVisto('equipo', almacen)).toBe(true)
+  })
+
+  it('la guía corta de cada puerta empieza sin tapar un elemento y no repite ids', () => {
+    for (const pasos of Object.values(PASOS_PUERTA)) {
+      expect(pasos[0]?.sinAncla).toBe(true)
+      expect(pasos[0]?.titulo).toBe('Te damos la bienvenida')
+      expect(new Set(pasos.map((p) => p.id)).size).toBe(pasos.length)
+    }
   })
 })
 describe('pasos de detalle', () => {

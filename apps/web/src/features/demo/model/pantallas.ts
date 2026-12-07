@@ -29,6 +29,11 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
     pantallas: [
       { ruta: '/', destino: RUTAS.inicio, que: 'Inicio de Fixer para quien busca limpieza.' },
       { ruta: '/trabaja', destino: RUTAS.trabaja, que: 'Postulación para trabajar con Fixer.' },
+      {
+        ruta: '/trabaja/estado',
+        destino: RUTAS.estadoPostulacion,
+        que: 'Cómo va la postulación, con el teléfono y el código. Aún sin cuenta.',
+      },
       { ruta: '/terminos', destino: '/terminos', que: 'Términos del servicio.' },
       { ruta: '/privacidad', destino: '/privacidad', que: 'Aviso de privacidad.' },
       {
@@ -48,6 +53,11 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
     titulo: 'Cliente',
     pantallas: [
       { ruta: '/ingresar', destino: RUTAS.ingresar, que: 'Entrada con teléfono y código.' },
+      {
+        ruta: '/crear-cuenta',
+        destino: RUTAS.crearCuenta,
+        que: 'Cuenta nueva: teléfono, código, nombre y casa.',
+      },
       {
         ruta: RUTAS.crearCuenta,
         destino: RUTAS.crearCuenta,
@@ -160,6 +170,12 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
         quien: 'rosa',
       },
       {
+        ruta: '/proveedor/datos',
+        destino: RUTAS.datosPersonal,
+        que: 'Nombre, teléfono y municipios.',
+        quien: 'rosa',
+      },
+      {
         ruta: '/proveedor/servicio/[id]',
         destino: conDato('/proveedor/servicio/{servicio.id}', RUTAS.personal),
         que: '«Voy en camino», llegada, fotos, chat y salida.',
@@ -260,6 +276,12 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
         que: 'Ajustes y borrar datos de prueba.',
         quien: 'andrea',
       },
+      {
+        ruta: '/panel/cuenta',
+        destino: RUTAS.cuentaPanel,
+        que: 'Nombre de quien entra y cerrar sesión.',
+        quien: 'andrea',
+      },
     ],
   },
   {
@@ -269,7 +291,7 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
       {
         ruta: '/demo',
         destino: RUTAS.demo,
-        que: 'Esta página: el recorrido completo, solo en modo de prueba.',
+        que: 'Esta página: el recorrido completo, para grabar las tres puertas.',
       },
     ],
   },

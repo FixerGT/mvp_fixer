@@ -2,6 +2,7 @@
 
 import type { SesionAcceso, TipoCuenta } from '@fixer/domain'
 import { useCallback, useSyncExternalStore } from 'react'
+import { CLAVES_RECORRIDO_VISTO } from '@/features/recorrido/model/recorrido'
 import { CLAVE_DATOS_DEMO, CLAVE_SESION } from '../lib/claves'
 
 export type TipoSesion = TipoCuenta
@@ -35,6 +36,7 @@ export const CLAVES_DEL_NAVEGADOR = [
   'fixer-demo-v3',
   'fixer-panel-sidebar',
   'fx-intro',
+  ...CLAVES_RECORRIDO_VISTO,
 ] as const
 
 let respaldo: SesionFixer | null = null

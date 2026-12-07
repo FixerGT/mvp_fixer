@@ -3,6 +3,15 @@ export const TEXTOS_DEMO = {
   descripcion: 'El servicio de punta a punta, visto por el cliente, nuestro equipo y el personal.',
   irAlInicio: 'Fixer, ir al inicio',
   cargando: 'Preparando el recorrido…',
+  puerta: {
+    texto: 'Esta vista es para grabar el recorrido: de la cuenta nueva al cierre, con el cliente, nuestro equipo y el personal.',
+    codigo: 'Código',
+    ayuda: '6 dígitos. Solo quien graba entra aquí.',
+    entrar: 'Entrar',
+    entrando: 'Entrando…',
+    mal: 'Ese código no es.',
+    revisando: 'Revisando el acceso…',
+  },
   sinModoPrueba: {
     titulo: 'El recorrido necesita el modo de prueba',
     texto:

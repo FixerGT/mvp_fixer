@@ -5,9 +5,11 @@ import { PASOS_RECORRIDO, type PasoRecorrido } from '../content/pasos'
 import { elementoVisible, primerAnclaVisible } from '../model/dom'
 import {
   ESPERA_ANCLA_MS,
+  marcarRecorridoDePuerta,
   marcarRecorridoVisto,
   recorridoYaVisto,
   selectorParaViewport,
+  type PuertaRecorrido,
 } from '../model/recorrido'
 import '../styles/recorrido.css'
 
@@ -105,7 +107,11 @@ function hayDialogoAbierto(): boolean {
   return false
 }
 
-function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void) {
+function iniciarDriver(
+  pasos: PasoRecorrido[],
+  navegar: ((ruta: string) => void) | undefined,
+  alVer: () => void,
+) {
   let ruta = typeof window !== 'undefined' ? window.location.pathname : '/panel'
 
   void import('driver.js').then(({ driver }) => {
@@ -135,12 +141,12 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void)
       overlayClickBehavior: 'none',
       steps: pasos.map(pasoADriver),
       onCloseClick: () => {
-        marcarRecorridoVisto()
+        alVer()
         d.destroy()
       },
       onDestroyed: () => {
         vigia.disconnect()
-        marcarRecorridoVisto()
+        alVer()
       },
       onNextClick: (_el, _step, opts) => {
         void avanzar((opts.index ?? 0) + 1, 1)
@@ -149,7 +155,7 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void)
         void avanzar((opts.index ?? 0) - 1, -1)
       },
       onDoneClick: () => {
-        marcarRecorridoVisto()
+        alVer()
         d.destroy()
       },
     })
@@ -185,7 +191,7 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void)
         }
       }
       if (dir === 1) {
-        marcarRecorridoVisto()
+        alVer()
         d.destroy()
       }
     }
@@ -209,21 +215,32 @@ function iniciarDriver(pasos: PasoRecorrido[], navegar?: (ruta: string) => void)
           return
         }
       }
-      marcarRecorridoVisto()
+      alVer()
       d.destroy()
     })()
   })
 }
 
-export async function ejecutarRecorrido(navegar?: (ruta: string) => void) {
-  const pasos = PASOS_RECORRIDO.filter((p) => selectorParaViewport(p, anchoViewport()) !== null)
-  if (pasos.length === 0) {
-    marcarRecorridoVisto()
-    return
-  }
-  iniciarDriver(pasos, navegar)
+export interface OpcionesRecorrido {
+  /** Si viene, se recuerda solo esa puerta. Si no, es la guía larga del panel. */
+  puerta?: PuertaRecorrido
+  pasos?: readonly PasoRecorrido[]
 }
 
-export function lanzarRecorrido(navegar?: (ruta: string) => void) {
-  void ejecutarRecorrido(navegar)
+export async function ejecutarRecorrido(navegar?: (ruta: string) => void, opciones?: OpcionesRecorrido) {
+  const fuente = opciones?.pasos ?? PASOS_RECORRIDO
+  const pasos = fuente.filter((p) => selectorParaViewport(p, anchoViewport()) !== null)
+  const alVer = () => {
+    if (opciones?.puerta) marcarRecorridoDePuerta(opciones.puerta)
+    else marcarRecorridoVisto()
+  }
+  if (pasos.length === 0) {
+    alVer()
+    return
+  }
+  iniciarDriver([...pasos], navegar, alVer)
+}
+
+export function lanzarRecorrido(navegar?: (ruta: string) => void, opciones?: OpcionesRecorrido) {
+  void ejecutarRecorrido(navegar, opciones)
 }

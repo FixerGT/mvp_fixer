@@ -86,7 +86,7 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string } }) {
       <div className="mt-6 md:grid md:grid-cols-[1fr_340px] md:items-start md:gap-8">
         <div className="min-w-0">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href="/solicitar" className={claseBoton('principal', 'w-full sm:w-auto')}>
+            <Link href="/solicitar" data-tour="mi-hogar-nueva" className={claseBoton('principal', 'w-full sm:w-auto')}>
               Pide una limpieza
             </Link>
             {ultima && (
@@ -136,12 +136,12 @@ function MiHogar({ cliente }: { cliente: { id: string; nombre: string } }) {
             </div>
           )}
 
-          <div className="mt-12">
+          <div className="mt-12" data-tour="mi-hogar-solicitudes">
             <ListaSolicitudesCliente solicitudes={solicitudes} ocultarNueva titulo="Tus servicios" />
           </div>
         </div>
 
-        <aside className="mt-12 space-y-8 md:mt-0">
+        <aside className="mt-12 space-y-8 md:mt-0" data-tour="mi-hogar-propiedades">
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-ui text-[18px] font-semibold">Tus casas</h2>

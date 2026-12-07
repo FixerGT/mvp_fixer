@@ -32,7 +32,7 @@ const claseBotonBarra = 'min-h-11! px-4! text-[15px]'
  * («Entrar como…» y una pantalla por escena); sin modo de prueba solo muestra el aviso,
  * el guion y la lista de pantallas.
  */
-export function RecorridoDemo() {
+export function RecorridoDemo({ cuentasDeGrabacion = false }: { cuentasDeGrabacion?: boolean }) {
   // Los datos de prueba viven en el navegador: se arma después de hidratar.
   const enCliente = useEnCliente()
   if (!enCliente) {
@@ -44,7 +44,7 @@ export function RecorridoDemo() {
       </div>
     )
   }
-  return <Pagina conCuentas={modoPrueba()} />
+  return <Pagina conCuentas={cuentasDeGrabacion || modoPrueba()} />
 }
 
 function Pagina({ conCuentas }: { conCuentas: boolean }) {
@@ -104,7 +104,7 @@ function Pagina({ conCuentas }: { conCuentas: boolean }) {
 
       <main className="mx-auto max-w-[1680px] space-y-10 px-4 py-6 lg:px-6">
         {conCuentas ? (
-          <EntrarComo personas={atajosDisponibles(conCuentas)} />
+          <EntrarComo personas={atajosDisponibles(conCuentas)} cuentas={conCuentas} />
         ) : (
           <section
             role="note"
@@ -118,7 +118,7 @@ function Pagina({ conCuentas }: { conCuentas: boolean }) {
           </section>
         )}
 
-        {conCuentas ? <Recorrido key={reinicios} reinicio={reinicios > 0} /> : <GuionSoloTexto />}
+        {conCuentas ? <Recorrido key={reinicios} reinicio={reinicios > 0} cuentas={conCuentas} /> : <GuionSoloTexto />}
 
         <TodasLasPantallas contexto={contexto ?? null} conCuentas={conCuentas} />
       </main>
@@ -176,7 +176,7 @@ interface Pantalla {
 }
 
 /** Una escena a la vez: el guion a un lado y la pantalla real de quien la vive al otro. */
-function Recorrido({ reinicio }: { reinicio: boolean }) {
+function Recorrido({ reinicio, cuentas }: { reinicio: boolean; cuentas: boolean }) {
   const t = TEXTOS_DEMO.recorrido
   const { indice, escena, esPrimero, esUltimo, ir, avanzar, retroceder } = useRecorrido()
   const escritorio = useEscritorio()
@@ -192,7 +192,7 @@ function Recorrido({ reinicio }: { reinicio: boolean }) {
   useEffect(() => {
     let vigente = true
     async function preparar() {
-      const deps = depsDemo()
+      const deps = depsDemo(cuentas)
       const estado = await estadoRecorrido(deps.repo)
       // Si ya se salió del recorrido (p. ej. con «Entrar como…»), no se toca la sesión.
       if (!vigente) return
@@ -218,14 +218,14 @@ function Recorrido({ reinicio }: { reinicio: boolean }) {
     return () => {
       vigente = false
     }
-  }, [escena, indice, recargas])
+  }, [cuentas, escena, indice, recargas])
 
   async function hacerPorMi() {
     if (!escena.atajo || haciendo) return
     const en = indice
     setHaciendo(true)
     try {
-      const r = await ejecutarAtajo(escena.atajo, depsDemo())
+      const r = await ejecutarAtajo(escena.atajo, depsDemo(cuentas))
       setAviso({ indice: en, ...r })
       if (r.ok) setRecargas((n) => n + 1)
     } catch {

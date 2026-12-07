@@ -7,9 +7,15 @@ import type { ResultadoAtajo } from '../model/atajos'
 import { PERSONAS_DEMO, type PersonaId } from '../model/personas'
 
 /** «Entrar como…»: un botón por persona del recorrido. Solo se muestra en modo de prueba. */
-export function EntrarComo({ personas }: { personas: readonly PersonaId[] }) {
+export function EntrarComo({
+  personas,
+  cuentas = false,
+}: {
+  personas: readonly PersonaId[]
+  cuentas?: boolean
+}) {
   const t = TEXTOS_DEMO.entrar
-  const abrirComo = useAbrirComo()
+  const abrirComo = useAbrirComo(cuentas)
   const [entrando, setEntrando] = useState<PersonaId | null>(null)
   const [error, setError] = useState<string | null>(null)
 

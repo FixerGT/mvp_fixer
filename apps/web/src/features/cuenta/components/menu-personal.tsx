@@ -20,6 +20,7 @@ export function MenuPersonal() {
       nombre={nombre}
       destinoSalida={RUTAS.entrarPersonal}
       enlaces={[{ href: RUTAS.datosPersonal, texto: 'Mis datos' }]}
+      marca="menu-personal"
     />
   )
 }

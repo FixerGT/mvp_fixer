@@ -1,15 +1,12 @@
 import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
-import { RecorridoDemo } from '@/features/demo/components/recorrido'
-import { modoPrueba } from '@/shared/lib/rutas'
+import { PuertaDemo } from '@/features/demo/components/puerta-demo'
 
 export const metadata: Metadata = {
   title: { absolute: 'Así funciona Fixer' },
   description: 'El servicio de punta a punta, visto por el cliente, nuestro equipo y el personal.',
+  robots: { index: false, follow: false },
 }
 
 export default function PaginaDemo() {
-  // El recorrido guiado queda para grabarlo. Quien prueba entra por las puertas de verdad.
-  if (!modoPrueba()) redirect('/')
-  return <RecorridoDemo />
+  return <PuertaDemo />
 }

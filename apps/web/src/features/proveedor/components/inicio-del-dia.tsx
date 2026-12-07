@@ -74,7 +74,7 @@ export function InicioDelDia() {
   // ocupan la columna derecha de arriba abajo.
   const izquierda = 'lg:col-start-1'
   return (
-    <div className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-10">
+    <div data-tour="inicio-personal" className="grid min-w-0 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-10">
       {enPausa && <AvisoPausa className={izquierda} />}
       <TeOfrecemos className={izquierda} />
       <AvisosPersonal proveedorId={proveedorId} className={izquierda} />

@@ -1,14 +1,14 @@
 'use client'
 
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import type { Actor } from '@fixer/domain'
 import type { usePaletaComandos } from '@/features/buscador/components/paleta-comandos'
-import { lanzarRecorrido } from '@/features/recorrido/hooks/use-recorrido'
 import Link from 'next/link'
 import { Logo } from '@/shared/ui/logo'
 import { claseAcentoBorde, metaSeccion } from '../model/rutas-panel'
 import { CampanaNotificaciones } from './campana-notificaciones'
-import { IconoAyuda, IconoBuscar } from './iconos'
+import { BotonAyuda } from '@/features/recorrido/components/boton-ayuda'
+import { IconoBuscar } from './iconos'
 import { MenuUsuario } from './menu-usuario'
 
 export function BarraSuperior({
@@ -19,7 +19,6 @@ export function BarraSuperior({
   paleta: ReturnType<typeof usePaletaComandos>
 }) {
   const ruta = usePathname()
-  const router = useRouter()
   const { titulo, migas, acento } = metaSeccion(ruta)
   const borde = claseAcentoBorde(acento)
 
@@ -75,15 +74,7 @@ export function BarraSuperior({
           <IconoBuscar width={18} height={18} />
         </button>
         <CampanaNotificaciones />
-        <button
-          type="button"
-          onClick={() => lanzarRecorrido((r) => router.push(r))}
-          className="flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line bg-soft text-mut hover:text-ink"
-          aria-label="Ver recorrido guiado"
-          data-tour="boton-recorrido"
-        >
-          <IconoAyuda width={18} height={18} />
-        </button>
+        <BotonAyuda puerta="equipo" />
         <MenuUsuario actor={actor} />
       </div>
     </header>

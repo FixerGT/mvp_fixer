@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Suspense, useSyncExternalStore, type ReactNode } from 'react'
 import { PaletaComandos, usePaletaComandos } from '@/features/buscador/components/paleta-comandos'
-import { InvitacionRecorrido } from '@/features/recorrido/components/invitacion-recorrido'
+import { ArranqueGuia } from '@/features/recorrido/components/arranque-guia'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { Logo } from '@/shared/ui/logo'
 import { AvisosProvider } from '../hooks/use-avisos'
@@ -118,11 +118,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
               tabIndex={-1}
               className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] outline-none lg:pb-0"
             >
-              {listo && (
-                <Suspense fallback={null}>
-                  <InvitacionRecorrido />
-                </Suspense>
-              )}
+              {listo && <ArranqueGuia puerta="equipo" />}
               {children}
             </main>
           </div>

@@ -95,7 +95,7 @@ export const PASOS_RECORRIDO: PasoRecorrido[] = [
     id: 'boton-recorrido',
     familia: 'barra',
     titulo: 'Volver a este recorrido',
-    descripcion: 'El signo ? siempre está aquí para repetir la guía.',
+    descripcion: 'El signo ? abre la ayuda y repite la guía corta. La guía larga está en Ayuda.',
     ancla: '[data-tour="boton-recorrido"]',
     ruta: '/panel',
   },

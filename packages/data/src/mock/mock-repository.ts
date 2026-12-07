@@ -19,6 +19,10 @@ import {
   referenciaPostulacion,
   aleatorioReferencia,
   agregarNotaPostulacion as agregarNotaDominio,
+  actualizarDatosProveedor,
+  actualizarNombreCliente,
+  actualizarNombreEquipo,
+  misDatosDe,
   avisoCodigoAcceso,
   avisosDeAccion,
   crearPostulacion as crearPostulacionDominio,
@@ -97,6 +101,8 @@ import type {
   FiltroPostulaciones,
   FiltroSolicitudes,
   FixerRepository,
+  GuardarMisDatosInput,
+  MisDatos,
   ResultadoRepo,
   Conversacion,
   MensajeEnviado,
@@ -1013,6 +1019,78 @@ export class MockRepository implements FixerRepository {
   async cerrarSesion(token?: string): Promise<void> {
     const e = acceso.cerrarSesion(this.leer(), token)
     if (e) this.guardar(e)
+  }
+
+  async obtenerMisDatos(actor: Actor): Promise<MisDatos | null> {
+    const e = this.leer()
+    if (actor.tipo === 'cliente') {
+      const c = (e.clientes ?? []).find((x) => x.id === actor.id)
+      return c ? misDatosDe(c, 'cliente') : null
+    }
+    if (actor.tipo === 'proveedor') {
+      const p = e.proveedores.find((x) => x.id === actor.id)
+      return p ? misDatosDe(p, 'proveedor') : null
+    }
+    if (actor.tipo === 'admin' || actor.tipo === 'agente') {
+      const u = e.usuarios.find((x) => x.id === actor.id)
+      return u ? misDatosDe(u, 'equipo') : null
+    }
+    return null
+  }
+
+  async guardarMisDatos(input: GuardarMisDatosInput, actor: Actor): Promise<ResultadoRepo<MisDatos>> {
+    const e = this.leer()
+    const ctx = { actor, ahora: this.ahora() }
+    if (actor.tipo === 'proveedor') {
+      const actual = e.proveedores.find((x) => x.id === actor.id)
+      if (!actual) return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos tu cuenta.' } }
+      const r = actualizarDatosProveedor(actual, input, ctx)
+      if (!r.ok) return r
+      const nuevo = r.valor.valor
+      if (e.proveedores.some((x) => x.id !== nuevo.id && x.telefono === nuevo.telefono)) {
+        const mensaje = 'Ese teléfono ya es de otra persona.'
+        return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje, campos: { telefono: mensaje } } }
+      }
+      if (r.valor.evento) {
+        this.guardar({
+          ...e,
+          proveedores: e.proveedores.map((x) => (x.id === nuevo.id ? nuevo : x)),
+          bitacora: [...e.bitacora, this.evento(r.valor.evento)],
+        })
+      }
+      return { ok: true, valor: misDatosDe(nuevo, 'proveedor') }
+    }
+    if (actor.tipo === 'cliente') {
+      const actual = (e.clientes ?? []).find((x) => x.id === actor.id)
+      if (!actual) return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos tu cuenta.' } }
+      const r = actualizarNombreCliente(actual, input, ctx)
+      if (!r.ok) return r
+      const nuevo = r.valor.valor
+      if (r.valor.evento) {
+        this.guardar({
+          ...e,
+          clientes: (e.clientes ?? []).map((x) => (x.id === nuevo.id ? nuevo : x)),
+          bitacora: [...e.bitacora, this.evento(r.valor.evento)],
+        })
+      }
+      return { ok: true, valor: misDatosDe(nuevo, 'cliente') }
+    }
+    if (actor.tipo === 'admin' || actor.tipo === 'agente') {
+      const actual = e.usuarios.find((x) => x.id === actor.id)
+      if (!actual) return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos tu cuenta.' } }
+      const r = actualizarNombreEquipo(actual, input, ctx)
+      if (!r.ok) return r
+      const nuevo = r.valor.valor
+      if (r.valor.evento) {
+        this.guardar({
+          ...e,
+          usuarios: e.usuarios.map((x) => (x.id === nuevo.id ? nuevo : x)),
+          bitacora: [...e.bitacora, this.evento(r.valor.evento)],
+        })
+      }
+      return { ok: true, valor: misDatosDe(nuevo, 'equipo') }
+    }
+    return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo puedes cambiar tus propios datos.' } }
   }
 
   /** Solo mock: sesión vigente con ese token (la fase 3 la resuelve el servidor con la cookie). */

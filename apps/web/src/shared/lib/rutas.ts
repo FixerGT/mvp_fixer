@@ -20,6 +20,7 @@ export const RUTAS = {
   ganancias: '/proveedor/ganancias',
   calificaciones: '/proveedor/calificaciones',
   disponibilidad: '/proveedor/disponibilidad',
+  datosPersonal: '/proveedor/datos',
   entrarEquipo: '/equipo/entrar',
   panel: '/panel',
   panelResumen: '/panel/resumen',
@@ -28,6 +29,7 @@ export const RUTAS = {
   reportes: '/panel/reportes',
   nuevaPorTelefono: '/panel/solicitudes/nueva',
   bitacora: '/panel/bitacora',
+  cuentaPanel: '/panel/cuenta',
   demo: '/demo',
 } as const
 

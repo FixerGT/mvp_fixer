@@ -77,6 +77,10 @@ const MAPA: { prueba: (ruta: string) => boolean; meta: MetaSeccion }[] = [
     meta: { titulo: 'Bitácora', migas: [{ texto: 'General' }, { texto: 'Bitácora' }], acento: 'neutro' },
   },
   {
+    prueba: (r) => r.startsWith('/panel/cuenta'),
+    meta: { titulo: 'Mis datos', migas: [{ texto: 'General' }, { texto: 'Mis datos' }], acento: 'neutro' },
+  },
+  {
     prueba: (r) => r.startsWith('/panel/ajustes'),
     meta: { titulo: 'Ajustes', migas: [{ texto: 'General' }, { texto: 'Ajustes' }], acento: 'neutro' },
   },

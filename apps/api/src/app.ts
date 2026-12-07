@@ -18,6 +18,7 @@ import * as archivos from './servicios/archivos'
 import * as avisos from './servicios/avisos'
 import { falla, SIN_SESION, type Dependencias, type Resultado } from './servicios/base'
 import * as catalogo from './servicios/catalogo'
+import * as cuenta from './servicios/cuenta'
 import * as autoservicio from './servicios/autoservicio'
 import * as chat from './servicios/chat'
 import * as enCamino from './servicios/en-camino'
@@ -389,6 +390,29 @@ export function crearApp(deps: Dependencias) {
     // Los eventos del chat que dependen de la hora («se cerró») se registran al leer.
     await solicitudes.alDia(deps)
     return valor(c, await catalogo.listarBitacora(deps, actor, entidadId ? { entidadId } : {}))
+  })
+
+  // ---------- la cuenta de quien entró ----------
+
+  app.get('/v1/cuenta', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    return responder(c, await cuenta.leerCuenta(deps, actor))
+  })
+  app.put('/v1/cuenta', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    const r = await cuenta.guardarCuenta(deps, actor, await cuerpo(c))
+    if (r.ok) {
+      deps.difusor.publicar(
+        actor.tipo === 'cliente'
+          ? { tipo: 'catalogo', clienteId: actor.id }
+          : actor.tipo === 'proveedor'
+            ? { tipo: 'catalogo', proveedorIds: [actor.id] }
+            : { tipo: 'catalogo', soloEquipo: true },
+      )
+    }
+    return responder(c, r)
   })
 
   // ---------- avisos (bandeja de salida) ----------

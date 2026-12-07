@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
 import { ProtegerProveedor } from '@/features/acceso/components/proteger-proveedor'
+import { MenuPersonal } from '@/features/cuenta/components/menu-personal'
 import { MensajesPersonal } from '@/features/chat/components/menu-mensajes'
 import { BotonInstalar } from '@/features/pwa/components/boton-instalar'
 import { RUTAS } from '@/shared/lib/rutas'
@@ -39,7 +40,12 @@ export default function LayoutProveedor({ children }: { children: ReactNode }) {
           <nav aria-label="Secciones" className="hidden items-center gap-1 lg:flex">
             <Enlaces />
           </nav>
-          <MensajesPersonal />
+          <div className="flex shrink-0 items-center gap-1">
+            <MensajesPersonal />
+            <Suspense fallback={null}>
+              <MenuPersonal />
+            </Suspense>
+          </div>
         </div>
         <nav aria-label="Secciones" className="mx-auto flex max-w-md gap-1 px-4 pb-2 lg:hidden">
           <Enlaces />

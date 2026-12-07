@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CLAVE_DATOS_DEMO } from '../lib/claves'
 import {
   CLAVES_DEL_NAVEGADOR,
   cerrarSesion,
@@ -75,6 +76,23 @@ describe('claveDeCuenta', () => {
 })
 
 describe('guardarSesion cambia de cuenta', () => {
+  it('conserva postulaciones y solicitudes, y limpia el borrador de la cuenta anterior', () => {
+    const g = globalThis as unknown as { window?: Window & typeof globalThis }
+    const previo = g.window
+    const { local, session } = mockAlmacen()
+    local.set(CLAVE_DATOS_DEMO, '{"postulaciones":[{"referencia":"PO-1"}]}')
+    session.set('fixer-solicitud-borrador:cliente:a', '{"version":1}')
+    guardarSesion({ tipo: 'cliente', id: 'a', expiraEn: VENCE })
+
+    try {
+      guardarSesion({ tipo: 'equipo', id: 'u-prueba', expiraEn: VENCE })
+      expect(local.get(CLAVE_DATOS_DEMO)).toContain('PO-1')
+      expect(session.has('fixer-solicitud-borrador:cliente:a')).toBe(false)
+    } finally {
+      g.window = previo
+    }
+  })
+
   it('limpia el borrador de la cuenta anterior', () => {
     const g = globalThis as unknown as { window?: Window & typeof globalThis }
     const previo = g.window

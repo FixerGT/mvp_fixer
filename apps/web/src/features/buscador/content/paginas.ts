@@ -28,4 +28,5 @@ export const PAGINAS_PANEL: PaginaPanel[] = [
   { id: 'bitacora', titulo: 'Bitácora', href: '/panel/bitacora', palabrasClave: 'historial cambios' },
   { id: 'ayuda', titulo: 'Ayuda', href: '/panel/ayuda', palabrasClave: 'preguntas recorrido' },
   { id: 'ajustes', titulo: 'Ajustes', href: '/panel/ajustes', palabrasClave: 'admin servicios usuarios' },
+  { id: 'cuenta', titulo: 'Mis datos', href: '/panel/cuenta', palabrasClave: 'nombre cuenta sesión' },
 ]

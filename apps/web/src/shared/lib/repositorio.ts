@@ -8,6 +8,7 @@ import {
   type FixerRepository,
 } from '@fixer/data'
 import { useEffect, useRef, useState } from 'react'
+import { CLAVE_DATOS_DEMO } from '@/features/acceso/lib/claves'
 
 /**
  * Punto único de acceso a datos para las pantallas. Se elige con `NEXT_PUBLIC_FIXER_DATOS`:
@@ -62,7 +63,7 @@ export function repositorio(): FixerRepository & { reiniciar(): void } {
   if (!instancia) {
     const base = new MockRepository({
       // v4: incluye la cuenta de prueba. Quien ya abrió una versión anterior empieza de cero.
-      almacen: almacenLocal('fixer-demo-v4'),
+      almacen: almacenLocal(CLAVE_DATOS_DEMO),
       semilla: () => crearSemilla(),
       reloj: relojE2E,
     })

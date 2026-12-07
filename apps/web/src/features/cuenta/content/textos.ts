@@ -6,8 +6,23 @@ export const MENU = {
     { href: '/mi-hogar', texto: 'Mi hogar' },
     { href: '/mi-hogar/datos', texto: 'Mis datos' },
   ],
-  salir: 'Salir',
+  salir: 'Cerrar sesión',
   saliendo: 'Saliendo…',
+  cerrarMenu: 'Cerrar menú',
+} as const
+
+export const EDITAR = {
+  introPersonal: 'Tu nombre, tu teléfono y los municipios donde puedes trabajar.',
+  introEquipo: 'Tu nombre en el equipo. Entras con tu teléfono y un código.',
+  nombre: 'Nombre',
+  telefono: 'Teléfono',
+  telefonoAyuda: 'Con este número entras.',
+  municipios: 'Municipios donde trabajas',
+  rol: 'Tu lugar en el equipo',
+  guardar: 'Guardar',
+  guardando: 'Guardando…',
+  listo: 'Listo, guardamos tus datos.',
+  noEncontrada: 'No encontramos tu cuenta.',
 } as const
 
 export const DATOS = {

@@ -3,13 +3,13 @@
 import {
   DATOS_QUE_NO_PEDIMOS,
   INVENTARIO_DATOS,
-  formatoTelefono,
   type DatoPersonal,
 } from '@fixer/domain'
 import type { ReactNode } from 'react'
 import { useSesion } from '@/features/acceso/hooks/use-sesion'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { DATOS } from '../content/textos'
+import { FormularioMisDatos } from './formulario-mis-datos'
 
 /** `/mi-hogar/datos`: tu cuenta y qué datos guardamos, para qué y quién los ve. */
 export function MisDatos() {
@@ -31,13 +31,11 @@ export function MisDatos() {
         <h2 id="titulo-cuenta" className="font-ui text-lg font-bold">
           {DATOS.cuenta}
         </h2>
-        {cliente ? (
-          <dl className="mt-2 divide-y divide-line">
-            <Fila termino={DATOS.nombre}>{cliente.nombre}</Fila>
-            <Fila termino={DATOS.telefono}>
-              <span className="tabular-nums">+502 {formatoTelefono(cliente.telefono)}</span>
-            </Fila>
-          </dl>
+        {cliente && sesion?.tipo === 'cliente' ? (
+          <FormularioMisDatos
+            datos={{ tipo: 'cliente', nombre: cliente.nombre, telefono: cliente.telefono }}
+            actor={{ tipo: 'cliente', id: cliente.id, nombre: cliente.nombre }}
+          />
         ) : (
           <p className="mt-2 text-mut" aria-busy="true">
             {DATOS.cargando}

@@ -65,7 +65,9 @@ import type {
   FiltroPostulaciones,
   FiltroSolicitudes,
   FixerRepository,
+  GuardarMisDatosInput,
   MensajeEnviado,
+  MisDatos,
   NuevaOfertaInput,
   RangoFechas,
   RespuestaOfrecimientoInput,
@@ -280,6 +282,14 @@ export class HttpRepository implements FixerRepository {
 
   async cerrarSesion(_token?: string): Promise<void> {
     await this.cambiar<null>('POST', '/v1/acceso/salir', {})
+  }
+
+  obtenerMisDatos(_actor: Actor) {
+    return this.leer<MisDatos | null>('/v1/cuenta', null)
+  }
+
+  guardarMisDatos(input: GuardarMisDatosInput, _actor: Actor) {
+    return this.cambiar<MisDatos>('PUT', '/v1/cuenta', input)
   }
 
   /** Solo http: la sesión de la cookie, o null. Sirve para saber si la cookie sigue viva. */

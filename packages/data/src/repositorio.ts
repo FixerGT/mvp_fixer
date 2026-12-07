@@ -5,6 +5,8 @@ import type {
   CalificacionProveedor,
   Cliente,
   ClientePorEquipoInput,
+  GuardarMisDatosInput,
+  MisDatos,
   CodigosLlegada,
   CompletarCuentaInput,
   CrearCuentaInput,
@@ -63,6 +65,8 @@ import type {
   ReporteOperacion,
   Reputacion,
 } from '@fixer/domain'
+
+export type { GuardarMisDatosInput, MisDatos }
 
 export type ErrorRepo =
   | ErrorRegla
@@ -272,6 +276,11 @@ export interface FixerRepository {
   ): Promise<ResultadoRepo<{ cliente: Cliente; sesion: SesionAcceso }>>
   /** Cierra la sesión. Fase 3: borra la cookie; el token no hace falta. */
   cerrarSesion(token?: string): Promise<void>
+
+  /** Nombre, teléfono y, en el personal, municipios. Solo la cuenta de quien entró. */
+  obtenerMisDatos(actor: Actor): Promise<MisDatos | null>
+  /** Guarda los datos de quien entró. El teléfono del cliente y del equipo no cambia aquí. */
+  guardarMisDatos(input: GuardarMisDatosInput, actor: Actor): Promise<ResultadoRepo<MisDatos>>
 
   listarServiciosDeProveedor(proveedorId: string, rango: RangoFechas): Promise<Solicitud[]>
   obtenerServicioParaProveedor(solicitudId: string, proveedorId: string): Promise<Solicitud | null>

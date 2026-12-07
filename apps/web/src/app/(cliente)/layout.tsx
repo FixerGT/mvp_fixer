@@ -32,7 +32,9 @@ export default function LayoutCliente({ children }: { children: ReactNode }) {
               <MenuCliente />
             </Suspense>
           </div>
-          <ArranqueGuia puerta="cliente" />
+          <Suspense fallback={null}>
+            <ArranqueGuia puerta="cliente" />
+          </Suspense>
         </div>
       </header>
       <div className="print:hidden">

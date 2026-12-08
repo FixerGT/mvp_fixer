@@ -1,6 +1,7 @@
 export * from './catalogo/municipios'
 export * from './catalogo/turnos'
 export * from './catalogo/servicios'
+export * from './catalogo/tarifario'
 export * from './config/fixo.config'
 export * from './solicitud/tipos'
 export * from './solicitud/esquemas'

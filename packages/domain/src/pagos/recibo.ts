@@ -1,4 +1,5 @@
 import type { ServicioCatalogo } from '../catalogo/servicios'
+import { ADICIONALES, tarifaDelDia } from '../catalogo/tarifario'
 import { estimarServicio } from '../hogar/estimacion'
 import type { MetodoPago, Solicitud } from '../solicitud/tipos'
 import type { Centavos } from '../util/dinero'
@@ -56,6 +57,12 @@ function precioAcordado(s: Solicitud): Centavos | null {
 }
 
 /** Conceptos del servicio. Si alguno no tiene precio propio, todos van «incluidos». */
+/** Precio de un adicional en la tarifa del día del servicio (domingo cuesta más). */
+function precioExtra(sv: ServicioCatalogo, fecha: string): number {
+  const a = ADICIONALES.find((x) => `extra-${x.id}` === sv.id)
+  return a ? a.precio[tarifaDelDia(fecha)] : (sv.precioDesdeCentavos ?? 0)
+}
+
 function lineasServicio(
   s: Solicitud,
   servicios: readonly ServicioCatalogo[],
@@ -67,10 +74,10 @@ function lineasServicio(
     if (!sv) continue
     const monto =
       sv.tipo === 'base'
-        ? estimarServicio(s.hogarSnapshot, sv).montoDesdeCentavos
+        ? estimarServicio(s.hogarSnapshot, sv, s.fecha).montoDesdeCentavos
         : sv.precioDesdeCentavos == null
           ? null
-          : sv.precioDesdeCentavos * item.cantidad
+          : precioExtra(sv, s.fecha) * item.cantidad
     lineas.push({
       tipo: sv.tipo === 'base' ? 'servicio' : 'extra',
       concepto: sv.nombre,

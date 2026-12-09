@@ -147,7 +147,7 @@ async function conSolicitud() {
     {
       idempotencyKey: '0b9d2a52-3c1e-4f0a-8d7b-6e5f4a3b2c1d',
       hogarId: ana.hogar.id,
-      items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+      items: [{ servicioId: 'express', cantidad: 1 }],
       fecha: '2026-11-30',
       turno: 'manana',
       metodoPago: 'transferencia',

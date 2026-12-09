@@ -64,7 +64,7 @@ describe('mock verificación', () => {
       {
         idempotencyKey: 'a0b1c2d3-e4f5-6789-a012-3456789abcde',
         hogarId,
-        items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+        items: [{ servicioId: 'express', cantidad: 1 }],
         fecha: '2026-11-28',
         turno: 'manana',
         metodoPago: 'transferencia',

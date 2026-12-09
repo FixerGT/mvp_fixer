@@ -39,7 +39,7 @@ async function pedir(page: Page, o: Opciones = {}) {
   await expect(casa).toBeVisible({ timeout: 30_000 })
   await casa.click({ force: true })
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await page.getByRole('radio', { name: /Limpieza básica/i }).click({ force: true })
+  await page.getByRole('radio', { name: /Express/i }).click({ force: true })
   await page.getByRole('button', { name: 'Continuar' }).click()
 
   await page.getByLabel('Fecha preferida').fill(o.fecha ?? FECHA_SERVICIO)
@@ -109,7 +109,7 @@ test('«Fixer elige»: favorita primero; si no puede, pasa a la siguiente y acep
   await entrarEquipo(page)
   await page.goto(`/panel/solicitud/${id}`)
   await page.getByLabel(/Monto \(Q\)/i).fill('350')
-  await page.getByLabel(/Qué incluye/i).fill('Limpieza básica')
+  await page.getByLabel(/Qué incluye/i).fill('Express')
   await page.getByRole('button', { name: 'Enviar cotización' }).click()
   await expect(page.getByText('Vigente')).toBeVisible({ timeout: 20_000 })
 
@@ -213,7 +213,7 @@ test('la limpieza de siempre llena el pedido y salta directo a la fecha', async 
   await page.goto('/solicitar')
   await page.getByRole('radio', { name: /Casa de 1 nivel/i }).click({ force: true })
   await page.getByRole('button', { name: 'Continuar' }).click()
-  await page.getByRole('radio', { name: /Limpieza básica/i }).click({ force: true })
+  await page.getByRole('radio', { name: /Express/i }).click({ force: true })
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Fecha preferida').fill(FECHA_SERVICIO)
   await page.locator('label').filter({ has: page.getByRole('radio', { name: /Tarde/i }) }).click()

@@ -48,7 +48,7 @@ async function clienteConHogar(r: MockRepository) {
 const input = (hogarId: string): NuevaSolicitudInput => ({
   idempotencyKey: '0b9d2a52-3c1e-4f0a-8d7b-6e5f4a3b2c1d',
   hogarId,
-  items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+  items: [{ servicioId: 'express', cantidad: 1 }],
   fecha: '2026-12-05',
   turno: 'tarde',
   metodoPago: 'transferencia',
@@ -75,7 +75,7 @@ describe('MockRepository', () => {
     const r = repo()
     const { actor, hogar } = await clienteConHogar(r)
     const res = await r.crearSolicitud(
-      { ...input(hogar.id), items: [{ servicioId: 'limpieza-basica', cantidad: 1 }, { servicioId: 'limpieza-profunda', cantidad: 1 }] },
+      { ...input(hogar.id), items: [{ servicioId: 'express', cantidad: 1 }, { servicioId: 'esencial', cantidad: 1 }] },
       actor,
     )
     expect(res.ok).toBe(false)

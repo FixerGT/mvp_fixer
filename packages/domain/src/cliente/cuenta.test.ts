@@ -149,7 +149,7 @@ describe('solicitud pedida por teléfono', () => {
     idempotencyKey: '7f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
     clienteId: 'c-nuevo',
     hogarId: 'h1',
-    items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+    items: [{ servicioId: 'express', cantidad: 1 }],
     fecha: '2026-11-30',
     turno: 'manana' as const,
     metodoPago: 'efectivo' as const,

@@ -1,3 +1,11 @@
+import {
+  PAQUETES,
+  lineasDePaquete,
+  paquete,
+  tarifaDelDia,
+  type PaqueteId,
+  type TarifaDia,
+} from '../catalogo/tarifario'
 import type { ServicioCatalogo } from '../catalogo/servicios'
 import type { HogarSnapshot } from './tipos'
 
@@ -12,21 +20,9 @@ export interface ResultadoEstimacion {
   tamano: TamanoEstimado
   horas: { min: number; max: number }
   personas: 1 | 2
+  /** Precio del paquete con los cuartos y baños adicionales. null = se cotiza a mano. */
   montoDesdeCentavos: number | null
   factores: FactorEstimacion[]
-}
-
-const MULT_SERVICIO: Record<string, number> = {
-  'limpieza-basica': 1,
-  'limpieza-recurrente': 1.12,
-  'limpieza-profunda': 1.38,
-  'limpieza-mudanza': 1.55,
-}
-
-const FACTOR_TAMANO_PRECIO: Record<TamanoEstimado, number> = {
-  pequeno: 1,
-  mediano: 1.35,
-  grande: 1.75,
 }
 
 function puntajeHogar(h: HogarSnapshot): number {
@@ -45,63 +41,60 @@ function tamanoDesdePuntaje(p: number): TamanoEstimado {
   return 'grande'
 }
 
-function horasBase(tamano: TamanoEstimado): { min: number; max: number } {
-  switch (tamano) {
-    case 'pequeno':
-      return { min: 3, max: 4 }
-    case 'mediano':
-      return { min: 4, max: 6 }
-    case 'grande':
-      return { min: 6, max: 9 }
-  }
+function esPaquete(id: string): id is PaqueteId {
+  return PAQUETES.some((p) => p.id === id)
 }
 
 function factores(h: HogarSnapshot, servicio: ServicioCatalogo): FactorEstimacion[] {
   const f: FactorEstimacion[] = []
-  if (h.habitaciones >= 4) {
+  if (!esPaquete(servicio.id)) return f
+  const p = paquete(servicio.id)
+  if (h.habitaciones > p.cuartosIncluidos && p.cuartosIncluidos > 0) {
     f.push({
       concepto: `${h.habitaciones} habitaciones`,
-      efecto: 'Más tiempo en cuartos y closets',
+      efecto: `${h.habitaciones - p.cuartosIncluidos} cuarto(s) adicional(es)`,
     })
   }
-  if (h.banos >= 2) {
-    f.push({ concepto: `${h.banos} baños`, efecto: 'Baños adicionales' })
+  if (h.banos > p.banosIncluidos) {
+    f.push({ concepto: `${h.banos} baños`, efecto: `${h.banos - p.banosIncluidos} baño(s) adicional(es)` })
   }
   if (h.niveles >= 2) {
-    f.push({ concepto: `${h.niveles} niveles`, efecto: 'Escaleras y otra planta' })
-  }
-  if (h.mascotas) {
-    f.push({ concepto: 'Mascotas', efecto: 'Pelos y áreas extra' })
-  }
-  const mult = MULT_SERVICIO[servicio.id] ?? 1.1
-  if (mult > 1) {
-    f.push({ concepto: servicio.nombre, efecto: 'Tipo de limpieza más exigente' })
+    f.push({ concepto: `${h.niveles} niveles`, efecto: 'Casa de dos niveles: la cotizamos contigo' })
   }
   return f
 }
 
 /**
- * Estima tamaño, horas, personas y un monto "desde" a partir del hogar.
- * Si el servicio no tiene precio confirmado, `montoDesdeCentavos` es null.
+ * Estima tamaño, horas y el precio de un paquete según la vivienda: el paquete más los cuartos
+ * y baños que pasen de lo incluido. La tarifa depende del día: pasa la fecha del servicio para
+ * usar la de domingo. Las casas de dos niveles se cotizan a mano (`montoDesdeCentavos` es null).
  */
-export function estimarServicio(hogar: HogarSnapshot, servicio: ServicioCatalogo): ResultadoEstimacion {
-  const puntaje = puntajeHogar(hogar)
-  const tamano = tamanoDesdePuntaje(puntaje)
-  const mult = MULT_SERVICIO[servicio.id] ?? 1.1
-  const base = horasBase(tamano)
-  const minH = Math.round(base.min * mult * 10) / 10
-  const maxH = Math.round(base.max * mult * 10) / 10
-  const personas: 1 | 2 = tamano === 'grande' || maxH >= 7 ? 2 : 1
-
-  let montoDesdeCentavos: number | null = null
-  if (servicio.precioDesdeCentavos != null) {
-    montoDesdeCentavos = Math.round(servicio.precioDesdeCentavos * FACTOR_TAMANO_PRECIO[tamano] * mult)
+export function estimarServicio(
+  hogar: HogarSnapshot,
+  servicio: ServicioCatalogo,
+  fecha?: string,
+): ResultadoEstimacion {
+  const tamano = tamanoDesdePuntaje(puntajeHogar(hogar))
+  if (!esPaquete(servicio.id)) {
+    const horas = servicio.minutosMinimos / 60
+    return { tamano, horas: { min: horas, max: horas }, personas: 1, montoDesdeCentavos: null, factores: [] }
   }
+  const p = paquete(servicio.id)
+  const tarifa: TarifaDia = fecha ? tarifaDelDia(fecha) : 'semana'
+  const montoDesdeCentavos =
+    hogar.niveles >= 2
+      ? null
+      : lineasDePaquete(p.id, tarifa, {
+          cuartos: p.cuartosIncluidos === 0 ? 0 : hogar.habitaciones,
+          banos: hogar.banos,
+          patio: false,
+          mascotas: false,
+        }).reduce((s, l) => s + l.montoCentavos, 0)
 
   return {
     tamano,
-    horas: { min: minH, max: maxH },
-    personas,
+    horas: { min: p.horas, max: p.horas },
+    personas: p.personas,
     montoDesdeCentavos,
     factores: factores(hogar, servicio),
   }

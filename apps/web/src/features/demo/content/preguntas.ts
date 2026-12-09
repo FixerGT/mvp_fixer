@@ -39,7 +39,7 @@ export const PREGUNTAS_EDGAR: readonly SeccionPreguntas[] = [
       },
       {
         pregunta: '¿Qué servicios lanzamos primero?',
-        hoy: 'Limpieza básica, profunda, de mudanza y recurrente.',
+        hoy: 'Cocina y baños limpios, Express y Esencial, con patio y área de mascotas aparte.',
       },
       {
         pregunta:

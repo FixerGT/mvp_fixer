@@ -48,6 +48,8 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       NEXT_PUBLIC_FIXER_MOCK: '1',
+      // El .env.local del equipo puede apuntar a la API real: estas pruebas son siempre del mock.
+      NEXT_PUBLIC_FIXER_DATOS: 'mock',
       // Mapa sin mosaicos externos: las pruebas no cargan OpenStreetMap ni dependen de la red.
       NEXT_PUBLIC_MAPA_ESTILO_URL: `http://127.0.0.1:${PUERTO}/mapa/estilo-sin-mosaicos.json`,
     },

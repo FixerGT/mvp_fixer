@@ -56,7 +56,7 @@ async function asignada(r: MockRepository, idem = 'a0b1c2d3-e4f5-6789-a012-34567
     {
       idempotencyKey: idem,
       hogarId: 'h1',
-      items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+      items: [{ servicioId: 'express', cantidad: 1 }],
       fecha,
       turno: 'manana',
       metodoPago: 'transferencia',

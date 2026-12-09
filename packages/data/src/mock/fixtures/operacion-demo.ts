@@ -110,7 +110,7 @@ export async function crearOperacionDemo(ahora: string): Promise<OperacionDemo> 
           idempotencyKey: `00000000-0000-4000-8000-${String(clave).padStart(12, '0')}`,
           clienteId,
           hogarId,
-          items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+          items: [{ servicioId: 'express', cantidad: 1 }],
           fecha,
           turno,
           metodoPago: 'transferencia',

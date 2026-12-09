@@ -49,7 +49,7 @@ export function TuSolicitud({
     municipioId: hogar.ubicacion.municipioId,
     zona: hogar.ubicacion.zona,
   }
-  const r = resumen(borrador.items, servicios, snap)
+  const r = resumen(borrador.items, servicios, snap, borrador.fecha || undefined)
 
   const contenido = (
     <Seccion className="p-6" titulo={titulo} id={`tu-solicitud-paso-${paso}`}>
@@ -167,7 +167,7 @@ export function BarraTuSolicitud({
         zona: hogar.ubicacion.zona,
       }
     : null
-  const r = servicios && snap ? resumen(borrador.items, servicios, snap) : null
+  const r = servicios && snap ? resumen(borrador.items, servicios, snap, borrador.fecha || undefined) : null
   const lineas = (r?.lineas.length ?? 0) + (hogar ? 1 : 0)
 
   return (

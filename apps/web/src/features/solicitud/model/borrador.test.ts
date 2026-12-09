@@ -11,9 +11,9 @@ describe('borrador solicitud por hogar', () => {
   })
 
   it('arma items con base y extras', () => {
-    let items = cambiarBase([], 'limpieza-basica')
-    items = agregarExtra(items, 'extra-refrigerador')
-    expect(servicioBaseId(items, SERVICIOS_INICIALES)).toBe('limpieza-basica')
+    let items = cambiarBase([], 'express')
+    items = agregarExtra(items, 'extra-patio')
+    expect(servicioBaseId(items, SERVICIOS_INICIALES)).toBe('express')
     const entrada = aEntrada(
       { ...borradorVacio(), hogarId: 'h1', items, fecha: '2026-06-05', turno: 'manana', metodoPago: 'transferencia', quienAbre: 'yo', personaConfianzaId: '', aceptaPrivacidad: true },
       crypto.randomUUID(),
@@ -26,7 +26,7 @@ describe('modos y pedido en 1 toque', () => {
   const base = {
     ...borradorVacio(),
     hogarId: 'h1',
-    items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+    items: [{ servicioId: 'express', cantidad: 1 }],
     fecha: '2026-06-05',
     turno: 'manana' as const,
     aceptaPrivacidad: true,
@@ -53,7 +53,7 @@ describe('modos y pedido en 1 toque', () => {
     const pref = {
       hogarId: 'h1',
       clienteId: 'c1',
-      items: [{ servicioId: 'limpieza-profunda', cantidad: 1 }],
+      items: [{ servicioId: 'esencial', cantidad: 1 }],
       turno: 'tarde' as const,
       metodoPago: 'efectivo' as const,
       notas: 'Perro',

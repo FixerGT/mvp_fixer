@@ -48,7 +48,7 @@ function hacer(
   const datos = nuevaSolicitudSchema.parse({
     idempotencyKey: crypto.randomUUID(),
     hogarId: 'h1',
-    items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+    items: [{ servicioId: 'express', cantidad: 1 }],
     fecha,
     turno,
     metodoPago: 'transferencia',

@@ -274,7 +274,7 @@ async function atajoOfertas(
       {
         idempotencyKey: crypto.randomUUID(),
         hogarId: casa.id,
-        items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+        items: [{ servicioId: 'express', cantidad: 1 }],
         fecha: sumarDias(hoyEnGuatemala(ahoraDe(deps)), 2),
         turno: 'manana',
         metodoPago: 'transferencia',
@@ -344,7 +344,7 @@ export async function ejecutarAtajo(atajo: AtajoId, deps: DepsAtajo): Promise<Re
       {
         idempotencyKey: crypto.randomUUID(),
         hogarId: casa.id,
-        items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+        items: [{ servicioId: 'express', cantidad: 1 }],
         // Para hoy, así se puede seguir el día del servicio sin esperar.
         fecha: hoyEnGuatemala(ahora),
         turno,

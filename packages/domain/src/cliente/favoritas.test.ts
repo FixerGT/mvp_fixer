@@ -103,8 +103,8 @@ describe('limpieza de siempre por casa', () => {
     hogarId: 'h1',
     clienteId: 'c1',
     items: [
-      { servicioId: 'limpieza-profunda', cantidad: 1 },
-      { servicioId: 'extra-horno', cantidad: 1 },
+      { servicioId: 'esencial', cantidad: 1 },
+      { servicioId: 'extra-mascotas', cantidad: 1 },
     ],
     turno: 'tarde',
     metodoPago: 'efectivo',
@@ -114,7 +114,7 @@ describe('limpieza de siempre por casa', () => {
 
   it('se valida contra el catálogo', () => {
     expect(validarPreferencia({ ...base }, SERVICIOS_INICIALES).ok).toBe(true)
-    expect(validarPreferencia({ ...base, items: [{ servicioId: 'extra-horno', cantidad: 1 }] }, SERVICIOS_INICIALES).ok).toBe(false)
+    expect(validarPreferencia({ ...base, items: [{ servicioId: 'extra-mascotas', cantidad: 1 }] }, SERVICIOS_INICIALES).ok).toBe(false)
     expect(validarPreferencia({ ...base, turno: 'noche' }, SERVICIOS_INICIALES).ok).toBe(false)
   })
 
@@ -125,9 +125,9 @@ describe('limpieza de siempre por casa', () => {
   })
 
   it('quita extras que ya no están; sin servicio base no prellena', () => {
-    const sinHorno = SERVICIOS_INICIALES.map((s) => (s.id === 'extra-horno' ? { ...s, activo: false } : s))
-    expect(preferenciaVigente(base, sinHorno)?.items).toEqual([{ servicioId: 'limpieza-profunda', cantidad: 1 }])
-    const sinBase = SERVICIOS_INICIALES.map((s) => (s.id === 'limpieza-profunda' ? { ...s, activo: false } : s))
+    const sinHorno = SERVICIOS_INICIALES.map((s) => (s.id === 'extra-mascotas' ? { ...s, activo: false } : s))
+    expect(preferenciaVigente(base, sinHorno)?.items).toEqual([{ servicioId: 'esencial', cantidad: 1 }])
+    const sinBase = SERVICIOS_INICIALES.map((s) => (s.id === 'esencial' ? { ...s, activo: false } : s))
     expect(preferenciaVigente(base, sinBase)).toBeNull()
   })
 })

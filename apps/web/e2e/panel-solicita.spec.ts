@@ -40,7 +40,7 @@ test('el equipo pide por teléfono para un cliente nuevo; el cliente entra, acep
   await page.getByRole('button', { name: 'Continuar' }).click()
 
   // Servicio, fecha y turno: las mismas piezas del asistente del cliente.
-  await page.getByRole('radio', { name: /Limpieza básica/i }).click({ force: true })
+  await page.getByRole('radio', { name: /Express/i }).click({ force: true })
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Fecha preferida').fill(FECHA_SERVICIO)
   await page.locator('label').filter({ has: page.getByRole('radio', { name: /Mañana/i }) }).click()

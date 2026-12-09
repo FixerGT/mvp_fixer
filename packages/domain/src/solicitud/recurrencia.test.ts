@@ -20,7 +20,7 @@ const AHORA = '2026-11-28T16:00:00.000Z'
 function serie(over: Partial<Recurrencia> = {}): Recurrencia {
   const datos = nuevaRecurrenciaSchema.parse({
     hogarId: 'h1',
-    items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+    items: [{ servicioId: 'express', cantidad: 1 }],
     turno: 'manana',
     metodoPago: 'transferencia',
     frecuencia: 'semanal',
@@ -42,7 +42,7 @@ describe('limpieza fija', () => {
     const q = crearRecurrencia(
       nuevaRecurrenciaSchema.parse({
         hogarId: 'h1',
-        items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+        items: [{ servicioId: 'express', cantidad: 1 }],
         turno: 'tarde',
         metodoPago: 'efectivo',
         frecuencia: 'quincenal',
@@ -58,7 +58,7 @@ describe('limpieza fija', () => {
     const r = crearRecurrencia(
       nuevaRecurrenciaSchema.parse({
         hogarId: 'h1',
-        items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+        items: [{ servicioId: 'express', cantidad: 1 }],
         turno: 'tarde',
         metodoPago: 'efectivo',
         frecuencia: 'quincenal',
@@ -127,7 +127,7 @@ describe('limpieza fija', () => {
     const r = crearRecurrencia(
       nuevaRecurrenciaSchema.parse({
         hogarId: 'h1',
-        items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+        items: [{ servicioId: 'express', cantidad: 1 }],
         turno: 'manana',
         metodoPago: 'transferencia',
         frecuencia: 'diaria',
@@ -163,8 +163,8 @@ describe('repetir la última', () => {
         idempotencyKey: '7f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
         hogarId: 'h1',
         items: [
-          { servicioId: 'limpieza-basica', cantidad: 1 },
-          { servicioId: 'extra-horno', cantidad: 1 },
+          { servicioId: 'express', cantidad: 1 },
+          { servicioId: 'extra-mascotas', cantidad: 1 },
         ],
         fecha: '2026-11-30',
         turno: 'tarde',

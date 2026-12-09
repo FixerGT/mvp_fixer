@@ -58,7 +58,7 @@ async function pedir(r: MockRepository, extra: Record<string, unknown> = {}) {
     {
       idempotencyKey: crypto.randomUUID(),
       hogarId: 'h1',
-      items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+      items: [{ servicioId: 'express', cantidad: 1 }],
       fecha: FECHA,
       turno: 'manana',
       metodoPago: 'transferencia',
@@ -92,7 +92,7 @@ describe('«Fixer elige» en el mock', () => {
     const { r } = mundo()
     const id = await pagada(r, 'p-rosa')
     const candidatas = await ok(r.candidatasParaOfrecer(id, agente))
-    expect(candidatas.map((c) => c.perfil.nombrePila)).toEqual(['Rosa', 'Carmen', 'Ana'])
+    expect(candidatas.map((c) => c.perfil.nombrePila)).toEqual(['Rosa', 'Carmen', 'Ana', 'Cuenta'])
     expect(candidatas[0]).toMatchObject({ favorita: true, perfil: { reputacion: { promedio: 4.8 } } })
     expect((await r.candidatasParaOfrecer(id, cliente)).ok).toBe(false)
 

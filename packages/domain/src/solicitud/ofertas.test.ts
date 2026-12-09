@@ -45,7 +45,7 @@ function publicada(precioSugeridoCentavos: number | null = 300_00, fecha = FECHA
     {
       idempotencyKey: '7f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
       hogarId: 'h1',
-      items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+      items: [{ servicioId: 'express', cantidad: 1 }],
       fecha,
       turno: 'manana',
       metodoPago: 'transferencia',

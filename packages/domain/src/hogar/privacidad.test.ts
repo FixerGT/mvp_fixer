@@ -46,7 +46,7 @@ function solicitud(over: Partial<Solicitud> = {}): Solicitud {
       municipioId: 'guatemala',
       zona: 10,
     },
-    items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+    items: [{ servicioId: 'express', cantidad: 1 }],
     metodoPago: 'transferencia',
     fecha: '2026-12-10',
     turno: 'manana',

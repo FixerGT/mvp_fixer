@@ -45,8 +45,8 @@ function mundo() {
 }
 
 const ITEMS = [
-  { servicioId: 'limpieza-profunda', cantidad: 1 },
-  { servicioId: 'extra-horno', cantidad: 1 },
+  { servicioId: 'esencial', cantidad: 1 },
+  { servicioId: 'extra-mascotas', cantidad: 1 },
 ]
 
 describe('limpieza de siempre', () => {
@@ -56,7 +56,7 @@ describe('limpieza de siempre', () => {
     expect(p.ok && p.valor).toMatchObject({ hogarId: 'h1', turno: 'tarde', notas: 'Perro' })
     expect((await r.guardarPreferenciaHogar('h1', { items: ITEMS, turno: 'tarde', metodoPago: 'efectivo' }, otro)).ok).toBe(false)
     expect((await r.guardarPreferenciaHogar('h1', { items: ITEMS, turno: 'tarde', metodoPago: 'efectivo' }, agente)).ok).toBe(false)
-    const mal = await r.guardarPreferenciaHogar('h1', { items: [{ servicioId: 'extra-horno', cantidad: 1 }], turno: 'tarde', metodoPago: 'efectivo' }, cliente)
+    const mal = await r.guardarPreferenciaHogar('h1', { items: [{ servicioId: 'extra-mascotas', cantidad: 1 }], turno: 'tarde', metodoPago: 'efectivo' }, cliente)
     expect(!mal.ok && mal.error.codigo).toBe('DATOS_INVALIDOS')
     // Se reemplaza, no se duplica.
     await r.guardarPreferenciaHogar('h1', { items: ITEMS, turno: 'manana', metodoPago: 'efectivo' }, cliente)

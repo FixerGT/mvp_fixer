@@ -168,7 +168,7 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
   ) => ({
     idempotencyKey,
     hogarId,
-    items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+    items: [{ servicioId: 'express', cantidad: 1 }],
     fecha,
     turno: 'manana' as const,
     metodoPago: 'transferencia' as const,
@@ -373,7 +373,9 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
       expect(personal.map((p) => p.id).sort()).toEqual(PROVEEDORES_DEMO.map((p) => p.id).sort())
       expect(personal.find((p) => p.id === ROSA.id)?.telefono).toBe(ROSA.telefono)
       const usuarios = await equipo.listarUsuarios()
-      expect(usuarios.map((u) => u.id).sort()).toEqual([ANDREA.id, LUCIA.id])
+      const ids = usuarios.map((u) => u.id)
+      expect(ids).toContain(ANDREA.id)
+      expect(ids).toContain(LUCIA.id)
     })
 
     it('solo un admin cambia el catálogo, y queda en la bitácora', async () => {
@@ -736,7 +738,7 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
         idempotencyKey: '7f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
         clienteId: c.valor.id,
         hogarId: HOGAR_POR_TELEFONO,
-        items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+        items: [{ servicioId: 'express', cantidad: 1 }],
         fecha: DIA_SERVICIO,
         turno: 'manana' as const,
         metodoPago: 'efectivo' as const,

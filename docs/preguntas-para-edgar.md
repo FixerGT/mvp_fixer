@@ -12,7 +12,7 @@ Lo que necesitamos que Edgar decida para cerrar el flujo. Cada pregunta trae lo 
 2. **¿Quién fija el precio?**
    - Hoy: precio "desde" por servicio, más extras (refrigerador, horno, ventanas por dentro, planchado), y el equipo cotiza el final.
    - ¿O quiere precio cerrado y automático según casa y servicio?
-3. **¿Qué servicios lanzamos primero?** Hoy hay limpieza básica, profunda, de mudanza y recurrente. ¿Entran otros oficios (plomería, electricidad, jardinería) y cuándo?
+3. **¿Qué servicios lanzamos primero?** Hoy hay Cocina y baños limpios, Express y Esencial, con patio y área de mascotas aparte. ¿Entran otros oficios (plomería, electricidad, jardinería) y cuándo?
 4. **Servicios recurrentes:**
    - ¿Hay descuento?
    - ¿Se cobra por visita o por mes?

@@ -54,7 +54,7 @@ async function servicioAsignado(opciones: { cerrado?: boolean } = {}) {
     {
       idempotencyKey: 'e2e00000-0000-4000-8000-000000000001',
       hogarId: casa.id,
-      items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+      items: [{ servicioId: 'express', cantidad: 1 }],
       fecha: '2026-11-30',
       turno: 'manana',
       metodoPago: 'transferencia',
@@ -65,7 +65,7 @@ async function servicioAsignado(opciones: { cerrado?: boolean } = {}) {
   if (!creada.ok) throw new Error(creada.error.mensaje)
   const id = creada.valor.id
   const pasos: [Accion, Actor][] = [
-    [{ tipo: 'cotizar', montoCentavos: 35_000, detalle: 'Limpieza básica' }, agente],
+    [{ tipo: 'cotizar', montoCentavos: 35_000, detalle: 'Express' }, agente],
     [{ tipo: 'aceptar_cotizacion', version: 1 }, cliente],
     [{ tipo: 'subir_comprobante', archivo }, cliente],
     [{ tipo: 'verificar_comprobante' }, agente],
@@ -175,7 +175,7 @@ test('califica con etiquetas y propina, y ve el recibo con la propina', async ({
   await page.getByRole('link', { name: 'Ver recibo' }).click()
   await expect(page).toHaveURL(new RegExp(`/mi-hogar/servicios/${id}/recibo$`))
   await expect(page.getByRole('heading', { name: 'Recibo' })).toBeVisible()
-  await expect(page.getByText('Limpieza básica').first()).toBeVisible()
+  await expect(page.getByText('Express').first()).toBeVisible()
   await expect(page.getByText(/Propina/).first()).toBeVisible()
   await expect(page.getByText('Q 380.00').first()).toBeVisible()
   await expect(page.getByText('Este recibo no es una factura.', { exact: false })).toBeVisible()

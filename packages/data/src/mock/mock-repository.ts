@@ -1,4 +1,5 @@
 import {
+  SERVICIOS_INICIALES,
   FIXO_CONFIG,
   accionSchema,
   aplicar,
@@ -345,7 +346,11 @@ export class MockRepository implements FixerRepository {
     if (crudo) {
       try {
         const e = JSON.parse(crudo) as EstadoDemo
-        if (e.version === 1) return acceso.completarTelefonosEquipo(e, this.op.semilla)
+        if (e.version === 1) {
+          // Navegadores con el catálogo anterior: se renueva con los paquetes de hoy.
+          const vigente = e.servicios.some((s) => s.id === 'express') ? e : { ...e, servicios: [...SERVICIOS_INICIALES] }
+          return acceso.completarTelefonosEquipo(vigente, this.op.semilla)
+        }
       } catch {
         /* estado dañado */
       }

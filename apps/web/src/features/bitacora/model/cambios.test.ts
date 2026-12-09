@@ -3,7 +3,7 @@ import { cambiosLegibles, etiquetaAccion, etiquetaActor } from './cambios'
 
 const n = {
   proveedores: { 'p-rosa': 'Rosa Méndez' },
-  servicios: { 'limpieza-basica': 'Limpieza básica' },
+  servicios: { 'express': 'Limpieza básica' },
 }
 const cot = (version: number, q: number, vigente: boolean, aceptadaEn: string | null = null) => ({
   version,
@@ -59,7 +59,7 @@ describe('bitácora legible', () => {
           id: 'x',
           token: 't',
           codigo: 'FX-0001',
-          servicioId: 'limpieza-basica',
+          servicioId: 'express',
           cotizaciones: [],
           zona: null,
         },

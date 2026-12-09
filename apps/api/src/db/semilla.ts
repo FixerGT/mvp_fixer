@@ -1,7 +1,7 @@
 import { PROVEEDORES_DEMO, USUARIOS_DEMO } from '@fixer/data'
 import { REPUTACION_SEMILLA, disponibilidadesSemilla } from '@fixer/data/pasos'
 import { SERVICIOS_INICIALES } from '@fixer/domain'
-import { eq } from 'drizzle-orm'
+import { eq, notInArray } from 'drizzle-orm'
 import type { Ejecutor } from './conexion'
 import { disponibilidades, proveedores, reputaciones, servicios, usuarios } from './esquema'
 
@@ -29,6 +29,11 @@ export async function sembrar(db: Ejecutor, opciones: OpcionesSemilla = {}): Pro
       SERVICIOS_INICIALES.map((s, orden) => ({ id: s.id, orden, activo: s.activo, datos: s })),
     )
     .onConflictDoNothing()
+  // Servicios de versiones anteriores del catálogo: se apagan (no se borran, hay solicitudes que los citan).
+  await db
+    .update(servicios)
+    .set({ activo: false })
+    .where(notInArray(servicios.id, SERVICIOS_INICIALES.map((s) => s.id)))
   await db.insert(usuarios).values(usuariosSemilla).onConflictDoNothing()
   if (adminTelefono) {
     // Si la fila ya existía con el teléfono de la demo, lo actualiza al del entorno.

@@ -17,7 +17,7 @@ const HOY = '2026-11-28'
 const completo = {
   ...borradorVacio(),
   hogarId: 'h-1',
-  items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+  items: [{ servicioId: 'express', cantidad: 1 }],
   fecha: '2026-11-30',
   turno: 'manana' as const,
   metodoPago: 'efectivo' as const,

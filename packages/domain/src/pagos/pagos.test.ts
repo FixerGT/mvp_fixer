@@ -16,8 +16,8 @@ function cerrada(over: Partial<Solicitud> = {}): Solicitud {
       idempotencyKey: '7f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
       hogarId: 'h1',
       items: [
-        { servicioId: 'limpieza-basica', cantidad: 1 },
-        { servicioId: 'extra-refrigerador', cantidad: 1 },
+        { servicioId: 'express', cantidad: 1 },
+        { servicioId: 'extra-patio', cantidad: 1 },
       ],
       fecha: '2026-11-30',
       turno: 'manana',
@@ -132,23 +132,24 @@ describe('recibo', () => {
       personal: 'Rosa',
       esFactura: false,
     })
-    // Sin precio propio en el catálogo, los conceptos van incluidos en el precio acordado.
+    // Con precios del tarifario: concepto por concepto y un descuento si lo acordado es menor.
     expect(r?.lineas).toEqual([
-      { tipo: 'servicio', concepto: 'Limpieza básica', cantidad: 1, montoCentavos: 35_000 },
-      { tipo: 'extra', concepto: 'Refrigerador', cantidad: 1, montoCentavos: null },
+      { tipo: 'servicio', concepto: 'Express', cantidad: 1, montoCentavos: 29_900 },
+      { tipo: 'extra', concepto: 'Patio hasta 20 m²', cantidad: 1, montoCentavos: 6_900 },
+      { tipo: 'descuento', concepto: 'Descuento', cantidad: 1, montoCentavos: -1_800 },
       { tipo: 'propina', concepto: 'Propina para Rosa', cantidad: 1, montoCentavos: 3_000 },
     ])
   })
 
-  it('con precios en el catálogo: desglose por concepto y descuento si la cotización es menor', () => {
+  it('el desglose sale del tarifario, no del precio del catálogo, y ajusta a lo acordado', () => {
     const catalogo: ServicioCatalogo[] = SERVICIOS_INICIALES.map((sv) => ({ ...sv, precioDesdeCentavos: sv.tipo === 'base' ? 30_000 : 8_000 }))
     const r = reciboDe(cerrada(), catalogo, null)
     const servicio = r?.lineas.find((l) => l.tipo === 'servicio')?.montoCentavos ?? 0
     const suma = r?.lineas.reduce((t, l) => t + (l.montoCentavos ?? 0), 0)
     expect(suma).toBe(35_000)
-    expect(r?.lineas.find((l) => l.tipo === 'extra')?.montoCentavos).toBe(8_000)
+    expect(r?.lineas.find((l) => l.tipo === 'extra')?.montoCentavos).toBe(6_900)
     const ajuste = r?.lineas.find((l) => l.tipo === 'descuento' || l.tipo === 'ajuste')
-    expect(ajuste?.montoCentavos).toBe(35_000 - servicio - 8_000)
+    expect(ajuste?.montoCentavos).toBe(35_000 - servicio - 6_900)
   })
 
   it('cancelado tarde: recibo del cargo; cancelado sin cargo o sin cerrar: no hay recibo', () => {

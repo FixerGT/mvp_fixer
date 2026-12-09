@@ -55,7 +55,7 @@ function hecho(
     {
       idempotencyKey: '7f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
       hogarId: 'h1',
-      items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+      items: [{ servicioId: 'express', cantidad: 1 }],
       fecha,
       turno: 'manana',
       metodoPago: 'transferencia',
@@ -138,7 +138,7 @@ async function pedir(r: MockRepository, extra: Record<string, unknown> = {}, fec
     {
       idempotencyKey: crypto.randomUUID(),
       hogarId: 'h1',
-      items: [{ servicioId: 'limpieza-basica', cantidad: 1 }],
+      items: [{ servicioId: 'express', cantidad: 1 }],
       fecha,
       turno: 'manana',
       metodoPago: 'transferencia',
@@ -199,7 +199,7 @@ describe('disponibilidad en el mock', () => {
     const { r } = mundo()
     const id = await pagada(r, { personaPreferidaId: 'p-rosa' })
     const antes = await ok(r.candidatasParaOfrecer(id, agente))
-    expect(antes.map((c) => c.perfil.nombrePila)).toEqual(['Rosa', 'Carmen', 'Ana'])
+    expect(antes.map((c) => c.perfil.nombrePila)).toEqual(['Rosa', 'Carmen', 'Ana', 'Cuenta'])
 
     await ok(r.guardarDisponibilidad({ ...todaLaSemana, enPausa: true }, rosa))
     // Carmen no trabaja los lunes.
@@ -207,7 +207,7 @@ describe('disponibilidad en el mock', () => {
       r.guardarDisponibilidad({ ...todaLaSemana, semana: { ...todaLaSemana.semana, '1': [] }, municipios: ['guatemala'] }, carmen),
     )
     const despues = await ok(r.candidatasParaOfrecer(id, agente))
-    expect(despues.map((c) => c.perfil.nombrePila)).toEqual(['Ana'])
+    expect(despues.map((c) => c.perfil.nombrePila)).toEqual(['Ana', 'Cuenta'])
 
     await ok(r.ejecutar(id, { tipo: 'ofrecer_servicio' }, agente))
     expect((await r.obtenerSolicitud(id))?.ofrecimiento?.proveedorId).toBe('p-ana')

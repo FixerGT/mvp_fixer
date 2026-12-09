@@ -89,9 +89,9 @@ export async function completarSolicitud(
   await page.getByRole('button', { name: 'Continuar' }).click()
   await expect(page.getByRole('heading', { name: /Qué limpieza/i })).toBeVisible()
 
-  await page.getByRole('radio', { name: /Limpieza básica/i }).click({ force: true })
-  await expect(page.getByRole('checkbox', { name: /Refrigerador/i })).toBeVisible({ timeout: 10_000 })
-  for (const extra of ['Refrigerador', 'Horno']) {
+  await page.getByRole('radio', { name: /Express/i }).click({ force: true })
+  await expect(page.getByRole('checkbox', { name: /Patio hasta 20/i })).toBeVisible({ timeout: 10_000 })
+  for (const extra of ['Patio hasta 20 m²', 'Área de mascotas']) {
     await page.locator('label').filter({ hasText: extra }).first().click()
   }
 
@@ -104,9 +104,9 @@ export async function completarSolicitud(
     .isVisible()
     .catch(() => false)
   const resumen = dialogoAbierto ? page.getByRole('dialog') : page.getByLabel('Tu solicitud')
-  await expect(resumen.getByText('Limpieza básica')).toBeVisible()
-  await expect(resumen.getByText('Refrigerador')).toBeVisible()
-  await expect(resumen.getByText('Horno')).toBeVisible()
+  await expect(resumen.getByText('Express')).toBeVisible()
+  await expect(resumen.getByText('Patio hasta 20 m²')).toBeVisible()
+  await expect(resumen.getByText('Área de mascotas')).toBeVisible()
   if (dialogoAbierto) {
     await page.getByRole('button', { name: 'Listo' }).click()
   }
@@ -132,7 +132,7 @@ export async function equipoCotiza(page: Page, solicitudId: string) {
   await entrarEquipo(page)
   await page.goto(`/panel/solicitud/${solicitudId}`)
   await page.getByLabel(/Monto \(Q\)/i).fill('350')
-  await page.getByLabel(/Qué incluye/i).fill('Limpieza básica con extras')
+  await page.getByLabel(/Qué incluye/i).fill('Express con extras')
   await page.getByRole('button', { name: 'Enviar cotización' }).click()
   await expect(page.getByText('Vigente')).toBeVisible({ timeout: 20_000 })
 }

@@ -1,4 +1,5 @@
 import type { ServicioCatalogo } from '../catalogo/servicios'
+import { ADICIONALES, tarifaDelDia } from '../catalogo/tarifario'
 import type { HogarSnapshot } from '../hogar/tipos'
 import { estimarServicio } from '../hogar/estimacion'
 import type { ItemSolicitud } from './tipos'
@@ -68,6 +69,8 @@ export function resumen(
   items: ItemSolicitud[],
   catalogo: readonly ServicioCatalogo[],
   hogarSnapshot: HogarSnapshot,
+  /** Fecha del servicio (YYYY-MM-DD); con domingo se usa la tarifa de domingo. */
+  fecha?: string,
 ): ResumenCarrito {
   const mapa = mapaCatalogo(catalogo)
   const lineas: LineaCarrito[] = []
@@ -86,14 +89,16 @@ export function resumen(
     })
     minutosEstimados += s.minutosMinimos * item.cantidad
     if (s.tipo === 'base') {
-      const est = estimarServicio(hogarSnapshot, s)
+      const est = estimarServicio(hogarSnapshot, s, fecha)
       minutosEstimados = Math.max(minutosEstimados, Math.round(est.horas.min * 60))
       if (est.montoDesdeCentavos == null) desdeCentavos = null
       else if (desdeCentavos != null) desdeCentavos += est.montoDesdeCentavos * item.cantidad
     } else if (s.precioDesdeCentavos == null) {
       desdeCentavos = null
     } else if (desdeCentavos != null) {
-      desdeCentavos += s.precioDesdeCentavos * item.cantidad
+      const adicional = ADICIONALES.find((a) => `extra-${a.id}` === s.id)
+      const precio = adicional && fecha ? adicional.precio[tarifaDelDia(fecha)] : s.precioDesdeCentavos
+      desdeCentavos += precio * item.cantidad
     }
   }
 

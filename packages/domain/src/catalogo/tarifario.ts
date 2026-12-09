@@ -98,6 +98,38 @@ export function ivaIncluido(total: Centavos): Centavos {
   return total - Math.round((total * 100) / (100 + IVA_PORCENTAJE))
 }
 
+export function tarifaDelDia(fecha: string): TarifaDia {
+  return diaDeLaSemana(fecha) === 0 ? 'domingo' : 'semana'
+}
+
+/** Precio de un adicional suelto en la tarifa del día. */
+export function precioAdicional(id: Adicional['id'], tarifa: TarifaDia): Centavos {
+  return ADICIONALES.find((a) => a.id === id)!.precio[tarifa]
+}
+
+/**
+ * Líneas de precio de un paquete: el base, más los cuartos y baños que pasen de lo incluido
+ * (se suman solos según la vivienda), más patio y mascotas si se piden.
+ */
+export function lineasDePaquete(
+  id: PaqueteId,
+  tarifa: TarifaDia,
+  extras: { cuartos: number; banos: number; patio: boolean; mascotas: boolean },
+): LineaCotizacion[] {
+  const p = paquete(id)
+  const lineas: LineaCotizacion[] = [{ concepto: p.nombre, cantidad: 1, montoCentavos: p.precio[tarifa] }]
+  const sumar = (adicional: Adicional['id'], cantidad: number) => {
+    if (cantidad <= 0) return
+    const a = ADICIONALES.find((x) => x.id === adicional)!
+    lineas.push({ concepto: a.nombre, cantidad, montoCentavos: a.precio[tarifa] * cantidad })
+  }
+  sumar('cuarto', Math.max(0, extras.cuartos - p.cuartosIncluidos))
+  sumar('bano', Math.max(0, extras.banos - p.banosIncluidos))
+  sumar('patio', extras.patio ? 1 : 0)
+  sumar('mascotas', extras.mascotas ? 1 : 0)
+  return lineas
+}
+
 export interface EntradaCotizacion {
   paquete: PaqueteId
   cuartos: number
@@ -146,7 +178,7 @@ export function cotizar(e: EntradaCotizacion): CotizacionTarifario {
   if (!zonaCubierta(e.municipioId, e.zona)) return { ok: false, motivo: 'fuera_de_zona' }
   if (e.dosNiveles) return { ok: false, motivo: 'dos_niveles' }
 
-  const tarifa: TarifaDia = diaDeLaSemana(e.fecha) === 0 ? 'domingo' : 'semana'
+  const tarifa = tarifaDelDia(e.fecha)
   if (tarifa === 'domingo') {
     const faltanMs = Date.parse(inicioTurnoIso(e.fecha, e.turno)) - Date.parse(e.ahora)
     if (faltanMs < HORAS_ANTICIPACION_DOMINGO * 3_600_000) {
@@ -154,25 +186,12 @@ export function cotizar(e: EntradaCotizacion): CotizacionTarifario {
     }
   }
 
-  const p = paquete(e.paquete)
   // Cocina y baños no limpia cuartos: con cuartos hay que pasar a Express o Esencial.
-  if (p.cuartosIncluidos === 0 && e.cuartos > 0) return { ok: false, motivo: 'paquete_no_alcanza' }
-
-  const lineas: LineaCotizacion[] = [{ concepto: p.nombre, cantidad: 1, montoCentavos: p.precio[tarifa] }]
-  const precioDe = (id: Adicional['id']) => ADICIONALES.find((a) => a.id === id)!
-
-  const cuartosExtra = Math.max(0, e.cuartos - p.cuartosIncluidos)
-  const banosExtra = Math.max(0, e.banos - p.banosIncluidos)
-  const sumar = (id: Adicional['id'], cantidad: number) => {
-    if (cantidad <= 0) return
-    const a = precioDe(id)
-    lineas.push({ concepto: a.nombre, cantidad, montoCentavos: a.precio[tarifa] * cantidad })
+  if (paquete(e.paquete).cuartosIncluidos === 0 && e.cuartos > 0) {
+    return { ok: false, motivo: 'paquete_no_alcanza' }
   }
-  sumar('cuarto', cuartosExtra)
-  sumar('bano', banosExtra)
-  sumar('patio', e.patio ? 1 : 0)
-  sumar('mascotas', e.mascotas ? 1 : 0)
 
+  const lineas = lineasDePaquete(e.paquete, tarifa, e)
   const totalCentavos = lineas.reduce((s, l) => s + l.montoCentavos, 0)
   return { ok: true, tarifa, lineas, totalCentavos, ivaCentavos: ivaIncluido(totalCentavos) }
 }

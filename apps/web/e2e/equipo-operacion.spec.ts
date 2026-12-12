@@ -1,3 +1,4 @@
+import { CLAVE_DATOS_DEMO } from '../src/features/acceso/lib/claves'
 import { crearOperacionDemo, type OperacionDemo } from '@fixer/data'
 import { expect, test, type Page } from '@playwright/test'
 import { MODO_E2E, entrarEquipo, limpiarAlmacen } from './utils'
@@ -15,7 +16,7 @@ let demo: OperacionDemo
 async function cargarOperacion(page: Page) {
   await limpiarAlmacen(page)
   demo = await crearOperacionDemo(new Date().toISOString())
-  await page.evaluate((estado) => localStorage.setItem('fixer-demo-v3', estado), JSON.stringify(demo.estado))
+  await page.evaluate(([clave, estado]) => localStorage.setItem(clave, estado), [CLAVE_DATOS_DEMO, JSON.stringify(demo.estado)] as const)
   await page.reload()
   await entrarEquipo(page)
 }

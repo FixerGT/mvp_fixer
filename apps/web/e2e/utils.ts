@@ -1,7 +1,8 @@
 import type { Cookie, Locator, Page } from '@playwright/test'
 import { USUARIOS_DEMO } from '@fixer/data'
+import { CLAVE_DATOS_DEMO } from '../src/features/acceso/lib/claves'
 
-const CLAVES_NAVEGADOR = ['fixer-demo-v3', 'fixer-panel-sidebar', 'fx-intro']
+const CLAVES_NAVEGADOR = [CLAVE_DATOS_DEMO, 'fixer-panel-sidebar', 'fx-intro']
 
 /**
  * `mock` (por defecto): los datos viven en el navegador. `http` (playwright.http.config.ts): la web
@@ -30,7 +31,8 @@ export async function estadoGuardado(page: Page): Promise<EstadoGuardado> {
     return ((await r.json()) as { valor: EstadoGuardado }).valor
   }
   return page.evaluate(
-    () => JSON.parse(localStorage.getItem('fixer-demo-v3') ?? '{}') as EstadoGuardado,
+    (clave) => JSON.parse(localStorage.getItem(clave) ?? '{}') as EstadoGuardado,
+    CLAVE_DATOS_DEMO,
   )
 }
 

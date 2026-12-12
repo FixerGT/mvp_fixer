@@ -1,3 +1,4 @@
+import { CLAVE_DATOS_DEMO } from '../src/features/acceso/lib/claves'
 import { expect, test, type Page } from '@playwright/test'
 import { FECHA_SERVICIO, RELOJ_SOLICITUD } from './flujo-helpers'
 import {
@@ -60,8 +61,8 @@ async function pedir(page: Page, o: Opciones = {}) {
 
 /** Deja un servicio como terminado con Rosa, sin recorrer todo el flujo (eso ya se prueba aparte). */
 async function servicioTerminadoConRosa(page: Page, id: string) {
-  await page.evaluate((sid) => {
-    const e = JSON.parse(localStorage.getItem('fixer-demo-v3') ?? '{}') as {
+  await page.evaluate(([sid, clave]) => {
+    const e = JSON.parse(localStorage.getItem(clave) ?? '{}') as {
       solicitudes: Array<{ id: string; estado: string; proveedorId: string | null; fecha: string }>
     }
     for (const s of e.solicitudes) {
@@ -70,8 +71,8 @@ async function servicioTerminadoConRosa(page: Page, id: string) {
       s.proveedorId = 'p-rosa'
       s.fecha = '2026-11-20'
     }
-    localStorage.setItem('fixer-demo-v3', JSON.stringify(e))
-  }, id)
+    localStorage.setItem(clave, JSON.stringify(e))
+  }, [id, CLAVE_DATOS_DEMO] as const)
 }
 
 async function verificarPagoYCasa(page: Page, id: string) {

@@ -69,6 +69,6 @@ describe('carrito', () => {
     expect(r.lineas).toHaveLength(2)
     expect(r.minutosEstimados).toBeGreaterThan(0)
     // Express (3 cuartos, 2 baños) más el área de mascotas.
-    expect(r.desdeCentavos).toBe(29_900 + 7_900)
+    expect(r.desdeCentavos).toBe(31_900 + 7_900)
   })
 })

@@ -22,12 +22,12 @@ describe('estimarServicio', () => {
     expect(r.tamano).toBe('pequeno')
     expect(r.personas).toBe(1)
     expect(r.horas).toEqual({ min: 4, max: 4 })
-    expect(r.montoDesdeCentavos).toBe(29_900)
+    expect(r.montoDesdeCentavos).toBe(31_900)
   })
 
   it('suma los cuartos y baños que pasan de lo incluido', () => {
     const r = estimarServicio(snap({ tipo: 'casa', habitaciones: 4, banos: 3 }), servicio('express'))
-    expect(r.montoDesdeCentavos).toBe(29_900 + 5_900 + 5_900)
+    expect(r.montoDesdeCentavos).toBe(31_900 + 5_900 + 5_900)
     expect(r.factores.map((f) => f.concepto)).toEqual(['4 habitaciones', '3 baños'])
   })
 

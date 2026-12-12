@@ -134,9 +134,9 @@ describe('recibo', () => {
     })
     // Con precios del tarifario: concepto por concepto y un descuento si lo acordado es menor.
     expect(r?.lineas).toEqual([
-      { tipo: 'servicio', concepto: 'Express', cantidad: 1, montoCentavos: 29_900 },
+      { tipo: 'servicio', concepto: 'Express', cantidad: 1, montoCentavos: 31_900 },
       { tipo: 'extra', concepto: 'Patio hasta 20 m²', cantidad: 1, montoCentavos: 6_900 },
-      { tipo: 'descuento', concepto: 'Descuento', cantidad: 1, montoCentavos: -1_800 },
+      { tipo: 'descuento', concepto: 'Descuento', cantidad: 1, montoCentavos: -3_800 },
       { tipo: 'propina', concepto: 'Propina para Rosa', cantidad: 1, montoCentavos: 3_000 },
     ])
   })

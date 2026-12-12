@@ -25,7 +25,7 @@ describe('tarifario de fixer.gt', () => {
 
   it('suma cuartos y baños que pasen de lo incluido', () => {
     const c = cotizar({ ...base, paquete: 'express', cuartos: 4, banos: 3 })
-    expect(c.ok && c.totalCentavos).toBe(29_900 + 5_900 + 5_900)
+    expect(c.ok && c.totalCentavos).toBe(31_900 + 5_900 + 5_900)
     expect(c.ok && c.lineas).toHaveLength(3)
   })
 

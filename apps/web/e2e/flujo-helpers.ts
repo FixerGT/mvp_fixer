@@ -1,3 +1,4 @@
+import { CLAVE_DATOS_DEMO } from '../src/features/acceso/lib/claves'
 import type { BrowserContext, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 import {
@@ -45,15 +46,15 @@ export async function fijarCoordenadasCasa(page: Page, lat: number, lng: number)
     return
   }
   await page.evaluate(
-    ([la, ln]) => {
-      const raw = localStorage.getItem('fixer-demo-v3')
+    ([la, ln, clave]) => {
+      const raw = localStorage.getItem(clave)
       if (!raw) return
       const e = JSON.parse(raw) as { hogares: Array<{ privado?: { coordenadas: unknown } }> }
       const hogar = e.hogares[0]
       if (hogar?.privado) hogar.privado.coordenadas = { lat: la, lng: ln }
-      localStorage.setItem('fixer-demo-v3', JSON.stringify(e))
+      localStorage.setItem(clave, JSON.stringify(e))
     },
-    [lat, lng] as const,
+    [lat, lng, CLAVE_DATOS_DEMO] as const,
   )
 }
 

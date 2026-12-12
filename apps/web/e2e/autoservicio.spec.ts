@@ -1,3 +1,4 @@
+import { CLAVE_DATOS_DEMO } from '../src/features/acceso/lib/claves'
 import { expect, test, type Page } from '@playwright/test'
 import { MockRepository, almacenEnMemoria, crearSemilla } from '@fixer/data'
 import type { Accion, Actor, Hogar } from '@fixer/domain'
@@ -16,7 +17,7 @@ const SABADO = '2026-11-28T16:00:00.000Z'
 const DOMINGO_TARDE = '2026-11-29T20:00:00.000Z'
 const LUNES_NOCHE = '2026-11-30T23:00:00.000Z'
 
-const CLAVE_ESTADO = 'fixer-demo-v3'
+const CLAVE_ESTADO = CLAVE_DATOS_DEMO
 const cliente: Actor = { tipo: 'cliente', id: 'c-e2e', nombre: 'Ana López' }
 const agente: Actor = { tipo: 'agente', id: 'u-lucia', nombre: 'Lucía Pérez' }
 const archivo = { nombre: 'boleta.jpg', tipoMime: 'image/jpeg' as const, tamanoBytes: 1000 }

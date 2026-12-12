@@ -41,7 +41,7 @@ export const SERVICIOS_INICIALES: ServicioCatalogo[] = [
     nombre: 'Express',
     descripcion: 'Mantenimiento: hasta 3 cuartos y 2 baños, hasta 4 horas.',
     tipo: 'base',
-    precioDesdeCentavos: 29_900,
+    precioDesdeCentavos: 31_900,
     minutosMinimos: 240,
     activo: true,
   },

@@ -39,7 +39,7 @@ export const PAQUETES: readonly Paquete[] = [
   {
     id: 'express',
     nombre: 'Express',
-    precio: { semana: 29_900, domingo: 43_900 },
+    precio: { semana: 31_900, domingo: 43_900 },
     horas: 4,
     personas: 1,
     cuartosIncluidos: 3,

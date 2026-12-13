@@ -1,9 +1,18 @@
+import { crearLimitador, ipDe, puertasActivas } from '@/shared/seguridad/limite-intentos'
 import { COOKIE_DEMO, codigoDemoValido, cookieDemoValida, firmaDemo } from '@/features/demo/model/puerta'
 
 /**
  * Código de la demo de grabación (`FIXER_CODIGO_DEMO`). No se muestra en la página
  * y no es el código con el que entra quien prueba las puertas.
  */
+const limitador = crearLimitador()
+
+function cerrada(request: Request): Response | null {
+  if (!puertasActivas()) return new Response(null, { status: 404 })
+  if (!limitador.permitir(ipDe(request))) return Response.json({ aceptado: false, bloqueado: true }, { status: 429 })
+  return null
+}
+
 function esperado(): string {
   return process.env.FIXER_CODIGO_DEMO ?? ''
 }
@@ -18,10 +27,13 @@ function leerCookie(request: Request): string | undefined {
 }
 
 export async function GET(request: Request) {
+  if (!puertasActivas()) return new Response(null, { status: 404 })
   return Response.json({ abierta: cookieDemoValida(leerCookie(request), esperado()) })
 }
 
 export async function POST(request: Request) {
+  const bloqueo = cerrada(request)
+  if (bloqueo) return bloqueo
   const secreto = esperado()
   let codigo = ''
   try {

@@ -865,6 +865,40 @@ export class MockRepository implements FixerRepository {
     return (this.leer().postulaciones ?? []).find((x) => x.id === id) ?? null
   }
 
+  async exportarMisDatos(actor: Actor): Promise<ResultadoRepo<Record<string, unknown>>> {
+    if (actor.tipo !== 'cliente')
+      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo el titular de la cuenta puede hacer esto.' } }
+    const e = this.leer()
+    const cliente = (e.clientes ?? []).find((x) => x.id === actor.id)
+    if (!cliente) return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos tu cuenta.' } }
+    return {
+      ok: true,
+      valor: {
+        generadoEn: this.ahora(),
+        cuenta: { nombre: cliente.nombre, telefono: cliente.telefono, correo: cliente.correo ?? null },
+        casas: (e.hogares ?? []).filter((h) => h.clienteId === actor.id),
+        servicios: e.solicitudes.filter((s) => s.clienteId === actor.id).map(({ token: _t, ...s }) => s),
+      },
+    }
+  }
+
+  async borrarMiCuenta(actor: Actor): Promise<ResultadoRepo<{ borrada: true }>> {
+    if (actor.tipo !== 'cliente')
+      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo el titular de la cuenta puede hacer esto.' } }
+    const e = this.leer()
+    const abiertos = e.solicitudes.some(
+      (s) => s.clienteId === actor.id && !['cerrada', 'cancelada'].includes(s.estado),
+    )
+    if (abiertos)
+      return { ok: false, error: { codigo: 'ESTADO_INVALIDO', mensaje: 'Tienes un servicio en marcha. Podrás borrar tu cuenta cuando termine.' } }
+    this.guardar({
+      ...e,
+      clientes: (e.clientes ?? []).map((c) => (c.id === actor.id ? { ...c, nombre: 'Cuenta eliminada', telefono: `eliminada-${actor.id}`, correo: null } : c)),
+      hogares: (e.hogares ?? []).map((h) => (h.clienteId === actor.id ? { ...h, alias: 'Casa eliminada', archivada: true } : h)),
+    })
+    return { ok: true, valor: { borrada: true } }
+  }
+
   async decidirVerificacionPersonal(
     id: string,
     punto: PuntoVerificacion,

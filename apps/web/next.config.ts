@@ -1,6 +1,29 @@
 import type { NextConfig } from 'next'
 
 /**
+ * Política de contenido para todo el sitio. Sin nonce: con el prerenderizado parcial, los scripts del
+ * cascarón estático no pueden llevarlo. Cierra lo que sí se puede cerrar: nada de objetos, nada de
+ * otros orígenes para scripts, formularios o marcos, y solo se conecta a este sitio, a la API y a los
+ * mosaicos del mapa. `unsafe-inline` queda para los scripts que Next inserta al hidratar.
+ */
+const API = process.env.NEXT_PUBLIC_FIXER_API_URL ?? ''
+const DEV = process.env.NODE_ENV === 'development'
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${DEV ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: https://tile.openstreetmap.org ${API}`.trim(),
+  "font-src 'self'",
+  `connect-src 'self' https://tile.openstreetmap.org ${API}${DEV ? ' ws: wss:' : ''}`.trim(),
+  "worker-src 'self' blob:",
+  "media-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join('; ')
+
+/**
  * Cabeceras de seguridad base. La CSP la afina el agente de seguridad
  * (GSAP se sirve desde el bundle, sin CDNs externos).
  */
@@ -17,6 +40,8 @@ const securityHeaders = [
   // hasta llegar (no se guarda el recorrido). Sin permiso, todo funciona con menos detalle.
   { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(self), payment=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+  { key: 'Content-Security-Policy', value: CSP },
 ]
 
 const nextConfig: NextConfig = {

@@ -259,6 +259,10 @@ export interface FixerRepository {
     opciones?: { nota?: string; motivoRechazo?: string },
   ): Promise<ResultadoRepo<Postulacion>>
   agregarNotaPostulacion(id: string, texto: string, actor: Actor): Promise<ResultadoRepo<Postulacion>>
+  /** Todos los datos del titular, para que se los lleve. Solo el propio cliente. */
+  exportarMisDatos(actor: Actor): Promise<ResultadoRepo<Record<string, unknown>>>
+  /** Borra los datos personales del titular (los servicios y facturas se conservan sin sus datos). */
+  borrarMiCuenta(actor: Actor): Promise<ResultadoRepo<{ borrada: true }>>
   /** Decide un punto del checklist de verificación (7 puntos). Solo nuestro equipo. */
   decidirVerificacionPersonal(
     id: string,

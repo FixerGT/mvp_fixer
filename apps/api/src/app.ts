@@ -20,6 +20,7 @@ import * as avisos from './servicios/avisos'
 import { falla, SIN_SESION, type Dependencias, type Resultado } from './servicios/base'
 import * as catalogo from './servicios/catalogo'
 import * as cuenta from './servicios/cuenta'
+import * as privacidad from './servicios/privacidad'
 import * as autoservicio from './servicios/autoservicio'
 import * as chat from './servicios/chat'
 import * as enCamino from './servicios/en-camino'
@@ -399,6 +400,21 @@ export function crearApp(deps: Dependencias) {
     const actor = actorDe(c)
     if (!actor) return sinSesion(c)
     return responder(c, await cuenta.leerCuenta(deps, actor))
+  })
+  // Privacidad: llevarse los datos y borrar la cuenta. Solo el titular.
+  app.get('/v1/cuenta/exportar', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    c.header('Cache-Control', 'no-store')
+    c.header('Content-Disposition', 'attachment; filename="mis-datos-fixer.json"')
+    return responder(c, await privacidad.exportarCuenta(deps, actor))
+  })
+  app.post('/v1/cuenta/borrar', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    const r = await privacidad.borrarCuenta(deps, actor, await cuerpo(c))
+    if (r.ok) deleteCookie(c, COOKIE, { path: '/', secure: cookieSegura })
+    return responder(c, r)
   })
   app.put('/v1/cuenta', async (c) => {
     const actor = actorDe(c)

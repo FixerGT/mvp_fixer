@@ -485,6 +485,12 @@ export class HttpRepository implements FixerRepository {
       ...opciones,
     })
   }
+  exportarMisDatos(_actor: Actor) {
+    return this.pedir<Record<string, unknown>>('GET', '/v1/cuenta/exportar')
+  }
+  borrarMiCuenta(_actor: Actor) {
+    return this.cambiar<{ borrada: true }>('POST', '/v1/cuenta/borrar', { confirmar: true })
+  }
   decidirVerificacionPersonal(
     id: string,
     punto: PuntoVerificacion,

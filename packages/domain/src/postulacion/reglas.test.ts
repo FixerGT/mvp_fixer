@@ -73,7 +73,7 @@ describe('nuevaPostulacionSchema', () => {
       telefono: '1234',
       municipioId: 'mixco',
       experiencia: '1 a 3 años',
-      disponibilidad: ['Tarde 12:00–17:00'],
+      disponibilidad: ['Tarde 13:00–17:00'],
       sobreTi: 'Texto',
       aceptaPrivacidad: true,
     })
@@ -119,7 +119,7 @@ describe('nuevaPostulacionSchema', () => {
       telefono: '55010004',
       municipioId: 'guatemala',
       experiencia: '3 a 5 años',
-      disponibilidad: ['Tarde 12:00–17:00'],
+      disponibilidad: ['Tarde 13:00–17:00'],
       sobreTi: 'Texto.',
       aceptaPrivacidad: false,
     })

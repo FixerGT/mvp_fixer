@@ -70,7 +70,7 @@ describe('crearPostulacion', () => {
       telefono: '55220022',
       municipioId: 'guatemala',
       experiencia: '1 a 3 años',
-      disponibilidad: ['Tarde 12:00–17:00'],
+      disponibilidad: ['Tarde 13:00–17:00'],
       sobreTi: 'Primera postulación.',
       aceptaPrivacidad: true,
     })
@@ -80,7 +80,7 @@ describe('crearPostulacion', () => {
       telefono: '55220022',
       municipioId: 'guatemala',
       experiencia: '1 a 3 años',
-      disponibilidad: ['Tarde 12:00–17:00'],
+      disponibilidad: ['Tarde 13:00–17:00'],
       sobreTi: 'Primera postulación.',
       aceptaPrivacidad: true,
     })

@@ -1,5 +1,5 @@
 import { nombreMunicipio } from '../catalogo/municipios'
-import { turno as datosTurno } from '../catalogo/turnos'
+import { franjasQueOcupa, turno as datosTurno } from '../catalogo/turnos'
 import { FIXO_CONFIG, type FixoConfig } from '../config/fixo.config'
 import {
   NOMBRE_DIA,
@@ -85,7 +85,8 @@ function motivoSinTurno(d: Disponibilidad, s: Solicitud): string | null {
   const dia = NOMBRE_DIA[diaDeLaSemana(s.fecha)].toLowerCase()
   const turnos = d.semana[diaDeLaSemana(s.fecha)]
   if (turnos.length === 0) return `No trabaja los ${dia === 'sábado' || dia === 'domingo' ? `${dia}s` : dia}`
-  if (!turnos.includes(s.turno)) return `No trabaja el ${dia} en la ${datosTurno(s.turno).nombre.toLowerCase()}`
+  const falta = franjasQueOcupa(s.turno).find((f) => !turnos.includes(f))
+  if (falta) return `No trabaja el ${dia} en la ${datosTurno(falta).nombre.toLowerCase()}`
   return null
 }
 

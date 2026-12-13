@@ -1,4 +1,4 @@
-import type { TurnoId } from '../catalogo/turnos'
+import { turno as datosTurno, type TurnoId } from '../catalogo/turnos'
 
 /**
  * Hora de Guatemala. Todo se guarda en UTC (ISO 8601) y se muestra en America/Guatemala.
@@ -75,16 +75,20 @@ export function sumarHoras(iso: string, horas: number): string {
   return new Date(t).toISOString()
 }
 
-/** Fin del turno en ISO UTC (hora de Guatemala). */
+/** Hora de pared 'HH:MM' de Guatemala → ISO UTC (UTC−6, sin horario de verano). */
+function isoDesdeHoraGt(fecha: string, hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number)
+  return new Date(Date.parse(`${fecha}T00:00:00.000Z`) + ((h ?? 0) + 6) * 3_600_000 + (m ?? 0) * 60_000).toISOString()
+}
+
+/** Fin del turno en ISO UTC (hora de Guatemala). Las horas salen de `TURNOS`. */
 export function finTurnoIso(fecha: string, turno: TurnoId): string {
-  const horaGt = turno === 'manana' ? 12 : 17
-  return `${fecha}T${String(horaGt + 6).padStart(2, '0')}:00:00.000Z`
+  return isoDesdeHoraGt(fecha, datosTurno(turno).fin)
 }
 
 /** Inicio del turno en ISO UTC (hora de Guatemala, UTC−6 sin horario de verano). */
 export function inicioTurnoIso(fecha: string, turno: TurnoId): string {
-  const horaGt = turno === 'manana' ? 8 : 12
-  return `${fecha}T${String(horaGt + 6).padStart(2, '0')}:00:00.000Z`
+  return isoDesdeHoraGt(fecha, datosTurno(turno).inicio)
 }
 
 const diaSemanaCorto = new Intl.DateTimeFormat('es-GT', {

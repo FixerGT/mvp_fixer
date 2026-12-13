@@ -1,8 +1,9 @@
-import type { TurnoId } from '../catalogo/turnos'
+import { turnosSeSuperponen, type TurnoId } from '../catalogo/turnos'
 import type { Solicitud } from '../solicitud/tipos'
 
 /**
- * Un proveedor no puede tener dos servicios en la misma fecha y turno.
+ * Un proveedor no puede tener dos servicios que se pisen en la misma fecha. La jornada completa
+ * choca con la mañana y con la tarde.
  * Devuelve la solicitud con la que choca, o null.
  * En la fase 2, Postgres lo refuerza con una restricción EXCLUDE sobre (proveedor, fecha, turno).
  */
@@ -20,7 +21,7 @@ export function buscarChoque(
         s.proveedorId === proveedorId &&
         s.estado !== 'cancelada' &&
         s.fecha === fecha &&
-        s.turno === turno,
+        turnosSeSuperponen(s.turno, turno),
     ) ?? null
   )
 }

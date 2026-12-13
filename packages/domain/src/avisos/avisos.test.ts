@@ -140,7 +140,7 @@ describe('avisos del cliente', () => {
       'p1',
       AHORA,
     )
-    expect(otraFecha).toMatchObject({ tipo: 'servicio_otra_fecha', texto: 'Ahora es el miércoles 2 de diciembre, entre 12:00 y 17:00.' })
+    expect(otraFecha).toMatchObject({ tipo: 'servicio_otra_fecha', texto: 'Ahora es el miércoles 2 de diciembre, entre 13:00 y 17:00.' })
     const liberado = avisoParaPersonal(
       evento('1', 'reprogramar', cliente, { asignacion: 'se_libera', proveedorAnteriorId: 'p1' }),
       { ...s, proveedorId: null },

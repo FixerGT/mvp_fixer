@@ -11,7 +11,7 @@ import type { ItemSolicitud, MetodoPago } from './tipos'
  * Cada visita genera su propia solicitud unos días antes (`diasAnticipacion`), y desde ahí sigue
  * el flujo de siempre (cotizar, pagar, asignar). El cliente ve la próxima fecha, la pausa,
  * la reanuda o cancela la serie. El descuento por recurrencia es decisión de Edgar.
- * «Todos los días» usa el turno (mañana 8:00–12:00 o tarde 12:00–17:00), no una hora libre.
+ * «Todos los días» usa el turno (mañana 8:00–12:00 o tarde 13:00–17:00), no una hora libre.
  */
 export const FRECUENCIAS = ['diaria', 'semanal', 'quincenal'] as const
 export type Frecuencia = (typeof FRECUENCIAS)[number]

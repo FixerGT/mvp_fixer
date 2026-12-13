@@ -92,9 +92,9 @@ function ctx(actor: Actor, ahora: string, extra: Partial<Contexto> = {}): Contex
 }
 
 describe('plazos del servicio', () => {
-  it('el turno de la mañana empieza a las 8:00 y el de la tarde a las 12:00 (hora de Guatemala)', () => {
+  it('el turno de la mañana empieza a las 8:00 y el de la tarde a las 13:00 (hora de Guatemala)', () => {
     expect(inicioTurnoIso(FECHA, 'manana')).toBe(INICIO)
-    expect(inicioTurnoIso(FECHA, 'tarde')).toBe('2026-11-30T18:00:00.000Z')
+    expect(inicioTurnoIso(FECHA, 'tarde')).toBe('2026-11-30T19:00:00.000Z')
   })
 
   it('dice el límite como una persona: hoy, mañana o el día', () => {

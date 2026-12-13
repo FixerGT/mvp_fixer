@@ -1,4 +1,4 @@
-import { TURNO_IDS, type TurnoId } from '../catalogo/turnos'
+import { TURNO_BASE_IDS, franjasQueOcupa, ordenDelTurno, type TurnoId } from '../catalogo/turnos'
 import type { FixoConfig } from '../config/fixo.config'
 import { diaDeLaSemana, trabajaEn, type Disponibilidad } from '../personal/disponibilidad'
 import { disponibilidadDe } from '../solicitud/asignacion-sugerida'
@@ -82,7 +82,7 @@ function fechasEntre(desde: string, hasta: string): string[] {
 }
 
 const porFechaYTurno = (a: Solicitud, b: Solicitud) =>
-  a.fecha.localeCompare(b.fecha) || TURNO_IDS.indexOf(a.turno) - TURNO_IDS.indexOf(b.turno) || a.codigo.localeCompare(b.codigo)
+  a.fecha.localeCompare(b.fecha) || ordenDelTurno(a.turno) - ordenDelTurno(b.turno) || a.codigo.localeCompare(b.codigo)
 
 export function armarCalendario(
   rango: { desde: string; hasta: string },
@@ -102,11 +102,11 @@ export function armarCalendario(
         proveedor: { id: p.id, nombre: p.nombre, municipios: p.municipios, activo: p.activo },
         total: suyos.length,
         celdas: fechas.flatMap((fecha) =>
-          TURNO_IDS.map((turno) => ({
+          TURNO_BASE_IDS.map((turno) => ({
             fecha,
             turno,
             trabaja: p.activo && trabajaEn(disp, fecha, turno),
-            servicios: suyos.filter((s) => s.fecha === fecha && s.turno === turno).sort(porFechaYTurno),
+            servicios: suyos.filter((s) => s.fecha === fecha && franjasQueOcupa(s.turno).includes(turno)).sort(porFechaYTurno),
           })),
         ),
       }

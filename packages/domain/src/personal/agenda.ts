@@ -1,4 +1,4 @@
-import { TURNO_IDS, type TurnoId } from '../catalogo/turnos'
+import { TURNO_BASE_IDS, franjasQueOcupa, ordenDelTurno, type TurnoId } from '../catalogo/turnos'
 import { sumarDias } from '../util/tiempo'
 import { diaDeLaSemana, type Disponibilidad } from './disponibilidad'
 
@@ -49,11 +49,11 @@ export function agendaDe<T extends { fecha: string; turno: TurnoId }>(
       fecha,
       esHoy: i === 0,
       libre,
-      turnos: TURNO_IDS.map((turno) => ({
+      turnos: TURNO_BASE_IDS.map((turno) => ({
         turno,
         trabaja: libre == null && turnosDelDia.includes(turno),
         // Un servicio ya asignado se muestra aunque el turno ya no esté en su disponibilidad.
-        servicios: servicios.filter((s) => s.fecha === fecha && s.turno === turno),
+        servicios: servicios.filter((s) => s.fecha === fecha && franjasQueOcupa(s.turno).includes(turno)),
       })),
     })
   }
@@ -65,7 +65,7 @@ export function siguienteServicio<T extends { fecha: string; turno: TurnoId }>(
   servicios: readonly T[],
   hoy: string,
 ): T | null {
-  const orden = (t: TurnoId) => TURNO_IDS.indexOf(t)
+  const orden = (t: TurnoId) => ordenDelTurno(t)
   return (
     servicios
       .filter((s) => s.fecha >= hoy)

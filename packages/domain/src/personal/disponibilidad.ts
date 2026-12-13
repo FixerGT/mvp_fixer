@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { MUNICIPIO_IDS, type MunicipioId } from '../catalogo/municipios'
-import { TURNO_IDS, type TurnoId } from '../catalogo/turnos'
+import { TURNO_BASE_IDS, franjasQueOcupa, type TurnoBaseId, type TurnoId } from '../catalogo/turnos'
 
 /**
  * Disponibilidad del personal: qué días y turnos trabaja, en qué municipios y si está en pausa.
@@ -24,7 +24,7 @@ export const NOMBRE_DIA: Record<DiaSemana, string> = {
 export interface Disponibilidad {
   proveedorId: string
   /** Turnos que trabaja cada día de la semana. Un día sin turnos es día libre. */
-  semana: Record<DiaSemana, TurnoId[]>
+  semana: Record<DiaSemana, TurnoBaseId[]>
   /** Municipios donde acepta trabajos. */
   municipios: MunicipioId[]
   /** Días puntuales sin trabajar (`AAAA-MM-DD`), por ejemplo vacaciones o un trámite. */
@@ -35,7 +35,7 @@ export interface Disponibilidad {
 }
 
 export const disponibilidadInputSchema = z.object({
-  semana: z.partialRecord(z.enum(['0', '1', '2', '3', '4', '5', '6']), z.array(z.enum(TURNO_IDS)).max(TURNO_IDS.length)),
+  semana: z.partialRecord(z.enum(['0', '1', '2', '3', '4', '5', '6']), z.array(z.enum(TURNO_BASE_IDS)).max(TURNO_BASE_IDS.length)),
   municipios: z.array(z.enum(MUNICIPIO_IDS)).min(1, 'Elige al menos un municipio.'),
   diasLibres: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(60),
   enPausa: z.boolean(),
@@ -52,7 +52,7 @@ export function diaDeLaSemana(fecha: string): DiaSemana {
  * en los municipios de su ficha. PENDIENTE de Edgar: confirmar este supuesto.
  */
 export function disponibilidadPorDefecto(proveedorId: string, municipios: MunicipioId[], ahora: string): Disponibilidad {
-  const todos = [...TURNO_IDS]
+  const todos = [...TURNO_BASE_IDS]
   return {
     proveedorId,
     semana: { 0: [], 1: todos, 2: todos, 3: todos, 4: todos, 5: todos, 6: todos },
@@ -68,10 +68,10 @@ export function normalizarDisponibilidad(
   input: DisponibilidadInput,
   ahora: string,
 ): Disponibilidad {
-  const semana = {} as Record<DiaSemana, TurnoId[]>
+  const semana = {} as Record<DiaSemana, TurnoBaseId[]>
   for (const dia of DIAS_SEMANA) {
     const turnos = input.semana[String(dia) as `${DiaSemana}`] ?? []
-    semana[dia] = TURNO_IDS.filter((t) => turnos.includes(t))
+    semana[dia] = TURNO_BASE_IDS.filter((t) => turnos.includes(t))
   }
   return {
     proveedorId,
@@ -87,11 +87,12 @@ export function cubreMunicipio(d: Disponibilidad, municipioId: string): boolean 
   return (d.municipios as string[]).includes(municipioId)
 }
 
-/** ¿Puede trabajar ese día y turno? No mira la zona ni los choques con otros servicios. */
+/** ¿Puede trabajar ese día y turno (la jornada pide las dos franjas)? No mira la zona ni los choques con otros servicios. */
 export function trabajaEn(d: Disponibilidad, fecha: string, turno: TurnoId): boolean {
   if (d.enPausa) return false
   if (d.diasLibres.includes(fecha)) return false
-  return d.semana[diaDeLaSemana(fecha)].includes(turno)
+  const hoy = d.semana[diaDeLaSemana(fecha)]
+  return franjasQueOcupa(turno).every((f) => hoy.includes(f))
 }
 
 /** Disponible para un servicio concreto: día, turno y municipio. */

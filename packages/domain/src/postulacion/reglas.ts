@@ -23,7 +23,7 @@ export const OPCIONES_EXPERIENCIA = [
 
 export const OPCIONES_DISPONIBILIDAD = [
   'Mañana 8:00–12:00',
-  'Tarde 12:00–17:00',
+  'Tarde 13:00–17:00',
   'Fin de semana',
 ] as const
 

@@ -42,7 +42,7 @@ export const DETALLES_TEXTO = {
   soloUnaVez: 'Solo esta vez',
   repetirAyuda: 'Cada visita se agenda sola unos días antes. La pausas o cancelas cuando quieras.',
   repetirDiaria:
-    'Se agenda en el turno que elijas: mañana de 8:00 a 12:00 o tarde de 12:00 a 17:00. La pausas cuando quieras.',
+    'Se agenda en el turno que elijas: mañana de 8:00 a 12:00 o tarde de 13:00 a 17:00. La pausas cuando quieras.',
   notas: 'Notas para quien llega',
   notasAyuda: 'Por ejemplo: «el perro es tranquilo» o «empezar por la cocina».',
   guardar: (alias: string) => `Guardar como la limpieza de siempre de ${alias}`,

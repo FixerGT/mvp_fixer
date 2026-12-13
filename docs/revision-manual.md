@@ -34,3 +34,7 @@ Descargar mis datos y borrar mi cuenta (API lista: `/v1/cuenta/exportar` y `/v1/
 - TOTP para el equipo; botones de exportar/borrar cuenta en la web.
 - CSP sin nonce (con `unsafe-inline` para scripts): el nonce rompe el prerenderizado parcial. Decisión pendiente si quieres endurecerla.
 - Pendientes de Edgar: ver `docs/preguntas-para-edgar.md`.
+
+## Estado de las pruebas automáticas
+- Unitarias y de contrato: domain 522, data 145, web 213, api 84, todas pasan. Lint y typecheck en verde; `pnpm build` de la web pasa.
+- **e2e (Playwright, chromium): 35 pasan, 19 fallan.** Causa común: el asistente `/solicitar` cambió (casilla de patio duplicada con el adicional, precio automático, solo tarjeta) y los guiones viejos siguen esperando el flujo anterior (cotización manual, comprobante, aprobar postulación sin checklist). Hay que reescribirlos; no está hecho.

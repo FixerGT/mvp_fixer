@@ -21,6 +21,7 @@ import { falla, SIN_SESION, type Dependencias, type Resultado } from './servicio
 import * as catalogo from './servicios/catalogo'
 import * as cuenta from './servicios/cuenta'
 import * as privacidad from './servicios/privacidad'
+import * as totp from './servicios/totp'
 import * as autoservicio from './servicios/autoservicio'
 import * as chat from './servicios/chat'
 import * as enCamino from './servicios/en-camino'
@@ -408,6 +409,27 @@ export function crearApp(deps: Dependencias) {
     c.header('Cache-Control', 'no-store')
     c.header('Content-Disposition', 'attachment; filename="mis-datos-fixer.json"')
     return responder(c, await privacidad.exportarCuenta(deps, actor))
+  })
+  // Segundo paso del equipo (app de autenticación).
+  app.get('/v1/cuenta/totp', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    if (actor.tipo !== 'admin' && actor.tipo !== 'agente') return responder(c, falla('SIN_PERMISO', 'Solo el equipo tiene segundo paso.'))
+    c.header('Cache-Control', 'no-store')
+    return responder(c, await totp.estadoTotp(deps, actor.id))
+  })
+  app.post('/v1/cuenta/totp/iniciar', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    if (actor.tipo !== 'admin' && actor.tipo !== 'agente') return responder(c, falla('SIN_PERMISO', 'Solo el equipo tiene segundo paso.'))
+    c.header('Cache-Control', 'no-store')
+    return responder(c, await totp.iniciarTotp(deps, actor.id))
+  })
+  app.post('/v1/cuenta/totp/confirmar', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    if (actor.tipo !== 'admin' && actor.tipo !== 'agente') return responder(c, falla('SIN_PERMISO', 'Solo el equipo tiene segundo paso.'))
+    return responder(c, await totp.confirmarTotp(deps, actor.id, await cuerpo(c)))
   })
   app.post('/v1/cuenta/borrar', async (c) => {
     const actor = actorDe(c)

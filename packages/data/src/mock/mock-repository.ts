@@ -882,6 +882,25 @@ export class MockRepository implements FixerRepository {
     }
   }
 
+  /** Demostración: el segundo paso no protege nada en modo de muestra, solo deja ver la pantalla. */
+  private segundoPasoActivo = false
+
+  async estadoSegundoPaso(_actor: Actor): Promise<ResultadoRepo<{ activo: boolean }>> {
+    return { ok: true, valor: { activo: this.segundoPasoActivo } }
+  }
+
+  async iniciarSegundoPaso(_actor: Actor): Promise<ResultadoRepo<{ secreto: string; otpauth: string }>> {
+    const secreto = 'DEMOSECRETODEMOSECRETODEMOSECRET'
+    return { ok: true, valor: { secreto, otpauth: `otpauth://totp/Fixer%3ADemo?secret=${secreto}&issuer=Fixer` } }
+  }
+
+  async confirmarSegundoPaso(_actor: Actor, codigo: string): Promise<ResultadoRepo<{ activo: true }>> {
+    if (!/^\d{6}$/.test(codigo))
+      return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje: 'Revisa el código.', campos: { codigo: 'Son 6 dígitos.' } } }
+    this.segundoPasoActivo = true
+    return { ok: true, valor: { activo: true } }
+  }
+
   async borrarMiCuenta(actor: Actor): Promise<ResultadoRepo<{ borrada: true }>> {
     if (actor.tipo !== 'cliente')
       return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo el titular de la cuenta puede hacer esto.' } }

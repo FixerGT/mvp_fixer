@@ -36,6 +36,13 @@
       "when": 1797140111983,
       "tag": "0004_lethal_payback",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797194046462,
+      "tag": "0005_little_dark_beast",
+      "breakpoints": true
     }
   ]
 }

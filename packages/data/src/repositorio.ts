@@ -263,6 +263,10 @@ export interface FixerRepository {
   exportarMisDatos(actor: Actor): Promise<ResultadoRepo<Record<string, unknown>>>
   /** Borra los datos personales del titular (los servicios y facturas se conservan sin sus datos). */
   borrarMiCuenta(actor: Actor): Promise<ResultadoRepo<{ borrada: true }>>
+  /** Segundo paso del equipo (app de autenticación). Solo nuestro equipo, sobre su propia cuenta. */
+  estadoSegundoPaso(actor: Actor): Promise<ResultadoRepo<{ activo: boolean }>>
+  iniciarSegundoPaso(actor: Actor): Promise<ResultadoRepo<{ secreto: string; otpauth: string }>>
+  confirmarSegundoPaso(actor: Actor, codigo: string): Promise<ResultadoRepo<{ activo: true }>>
   /** Decide un punto del checklist de verificación (7 puntos). Solo nuestro equipo. */
   decidirVerificacionPersonal(
     id: string,

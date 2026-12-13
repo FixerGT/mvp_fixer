@@ -58,3 +58,19 @@ export const PRIVACIDAD = {
   cancelar: 'Mejor no',
   borrarError: 'No pudimos borrar tu cuenta. Intenta de nuevo.',
 } as const
+
+export const SEGUNDO_PASO = {
+  titulo: 'Segundo paso al entrar',
+  texto: 'Con una app de autenticación, nadie entra a tu cuenta solo con el código del teléfono.',
+  activo: 'Activado. Al entrar te pedimos también el código de tu app.',
+  activar: 'Activar segundo paso',
+  preparando: 'Preparando…',
+  paso1: '1. Abre tu app de autenticación y agrega una cuenta con esta clave.',
+  clave: 'Clave',
+  abrirApp: 'Abrir en mi app',
+  paso2: '2. Escribe el código de 6 dígitos que muestra tu app.',
+  codigo: 'Código de tu app',
+  confirmar: 'Confirmar',
+  confirmando: 'Confirmando…',
+  error: 'No pudimos activarlo. Intenta de nuevo.',
+} as const

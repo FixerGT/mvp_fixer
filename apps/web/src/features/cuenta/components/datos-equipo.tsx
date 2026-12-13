@@ -4,6 +4,7 @@ import { usePanel } from '@/features/panel-shell/hooks/use-panel'
 import { useConsulta } from '@/shared/lib/repositorio'
 import { EDITAR } from '../content/textos'
 import { FormularioMisDatos } from './formulario-mis-datos'
+import { SegundoPaso } from './segundo-paso'
 
 /** Quien está en el equipo edita su nombre. El teléfono sigue siendo con el que entra. */
 export function DatosEquipo() {
@@ -22,6 +23,7 @@ export function DatosEquipo() {
       <div className="mx-auto max-w-lg px-4 py-6">
         <p className="text-[15px] text-mut">{EDITAR.introEquipo}</p>
         <FormularioMisDatos datos={datos} actor={actor} />
+        <SegundoPaso actor={actor} />
       </div>
     </div>
   )

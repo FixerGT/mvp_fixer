@@ -488,6 +488,15 @@ export class HttpRepository implements FixerRepository {
   exportarMisDatos(_actor: Actor) {
     return this.pedir<Record<string, unknown>>('GET', '/v1/cuenta/exportar')
   }
+  estadoSegundoPaso(_actor: Actor) {
+    return this.pedir<{ activo: boolean }>('GET', '/v1/cuenta/totp')
+  }
+  iniciarSegundoPaso(_actor: Actor) {
+    return this.cambiar<{ secreto: string; otpauth: string }>('POST', '/v1/cuenta/totp/iniciar', {})
+  }
+  confirmarSegundoPaso(_actor: Actor, codigo: string) {
+    return this.cambiar<{ activo: true }>('POST', '/v1/cuenta/totp/confirmar', { codigo })
+  }
   borrarMiCuenta(_actor: Actor) {
     return this.cambiar<{ borrada: true }>('POST', '/v1/cuenta/borrar', { confirmar: true })
   }

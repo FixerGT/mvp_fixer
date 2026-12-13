@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Campo, claseEntrada } from '@/features/solicitud/components/controles'
 import { repositorio } from '@/shared/lib/repositorio'
 import { Boton } from '@/shared/ui/boton'
-import { CODIGO, type TextosEntrada } from '../content/textos'
+import { CODIGO, SEGUNDO_PASO, type TextosEntrada } from '../content/textos'
 import { guardarSesion, sesionDesdeAcceso } from '../hooks/use-sesion'
 import {
   MENSAJES_ACCESO,
@@ -47,6 +47,8 @@ export function EntrarConCodigo({
   const [paso, setPaso] = useState<'telefono' | 'codigo'>('telefono')
   const [telefono, setTelefono] = useState('')
   const [codigo, setCodigo] = useState('')
+  const [totp, setTotp] = useState('')
+  const [errorTotp, setErrorTotp] = useState<string | null>(null)
   const [codigoPrueba, setCodigoPrueba] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -92,9 +94,19 @@ export function EntrarConCodigo({
     if (codigo.length !== REGLAS_ACCESO.digitosCodigo) return fallar(MENSAJES_ACCESO.codigo)
     setEnviando(true)
     setError(null)
-    const r = await repositorio().verificarCodigo({ tipo, telefono: normalizarTelefono(telefono), codigo })
+    setErrorTotp(null)
+    const r = await repositorio().verificarCodigo({
+      tipo,
+      telefono: normalizarTelefono(telefono),
+      codigo,
+      ...(tipo === 'equipo' && totp ? { totp } : {}),
+    })
     if (!r.ok) {
       setEnviando(false)
+      if (r.error.codigo === 'DATOS_INVALIDOS' && r.error.campos.totp) {
+        setErrorTotp(r.error.campos.totp)
+        return
+      }
       return fallar(mensajeAcceso(r.error, 'codigo'))
     }
     if (r.valor.resultado === 'alta') {
@@ -210,6 +222,31 @@ export function EntrarConCodigo({
             />
           )}
         </Campo>
+        {tipo === 'equipo' && (
+          <Campo
+            id="entrar-equipo-totp"
+            etiqueta={SEGUNDO_PASO.etiqueta}
+            ayuda={SEGUNDO_PASO.ayuda}
+            error={errorTotp ?? undefined}
+          >
+            {(p) => (
+              <input
+                {...p}
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]*"
+                maxLength={6}
+                value={totp}
+                onChange={(e) => {
+                  setTotp(limpiarCodigo(e.target.value).slice(0, 6))
+                  if (errorTotp) setErrorTotp(null)
+                }}
+                className={`${claseEntrada} text-center text-2xl font-bold tracking-[0.4em] tabular-nums`}
+              />
+            )}
+          </Campo>
+        )}
         <p aria-live="polite" className="-mt-2 text-sm font-medium text-ok empty:hidden">
           {aviso}
         </p>

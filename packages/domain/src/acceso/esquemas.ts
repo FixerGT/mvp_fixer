@@ -26,6 +26,8 @@ export const verificarCodigoSchema = z.object({
       new RegExp(`^\\d{${REGLAS_ACCESO.digitosCodigo}}$`),
       `El código tiene ${REGLAS_ACCESO.digitosCodigo} dígitos.`,
     ),
+  /** Código de la app de autenticación. Solo lo pide el equipo que ya activó su segundo paso. */
+  totp: z.string().trim().max(6).optional(),
 })
 
 export type VerificarCodigoInput = z.input<typeof verificarCodigoSchema>

@@ -68,6 +68,11 @@ export const usuarios = pgTable('usuarios', {
   telefono: text('telefono').notNull().unique(),
   rol: text('rol', { enum: ['admin', 'agente'] }).notNull(),
   activo: boolean('activo').notNull(),
+  /** Secreto TOTP cifrado con el pepper. Hasta confirmarlo con un código, `totpActivoEn` es null. */
+  totpSecreto: text('totp_secreto'),
+  totpActivoEn: text('totp_activo_en'),
+  /** Último paso de 30 s aceptado: el mismo código no sirve dos veces. */
+  totpUltimoPaso: integer('totp_ultimo_paso'),
 })
 
 export const proveedores = pgTable('proveedores', {
@@ -90,6 +95,8 @@ export const clientes = pgTable('clientes', {
   /** null = pendiente (cuenta abierta por el equipo); sin valor en las que abre el cliente. */
   privacidadAceptadaEn: text('privacidad_aceptada_en'),
   privacidadPendiente: boolean('privacidad_pendiente').notNull().default(false),
+  /** Versión de términos y privacidad que aceptó (`VERSION_TERMINOS`). */
+  terminosVersion: text('terminos_version'),
   creadoEn: text('creado_en').notNull(),
 })
 

@@ -10,6 +10,7 @@ import {
   type Actor,
   type Cliente,
   type Solicitud,
+  VERSION_TERMINOS,
 } from '@fixer/domain'
 import { eq, sql } from 'drizzle-orm'
 import { tokenAleatorio } from '../acceso/secretos'
@@ -142,6 +143,7 @@ export async function completarCuentaCliente(
         nombre: cliente.nombre,
         privacidadAceptadaEn: cliente.privacidadAceptadaEn ?? ahora,
         privacidadPendiente: false,
+        terminosVersion: VERSION_TERMINOS,
       })
       .where(eq(clientes.id, clienteId))
     await registrarEvento(tx, deps.generarId(), evento)

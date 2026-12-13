@@ -1,4 +1,4 @@
-import type { AccesoVerificado, CodigoEnviado, CuentaAcceso } from '@fixer/data'
+import type { AccesoVerificado, CodigoEnviado, CuentaAcceso, ErrorRepo } from '@fixer/data'
 import {
   avisoCodigoAcceso,
   comprobarCodigo,
@@ -18,10 +18,12 @@ import {
   type NuevoHogarInput,
   type SesionAcceso,
   type TipoCuenta,
+  VERSION_TERMINOS,
 } from '@fixer/domain'
 import { and, eq, gt, lt, sql } from 'drizzle-orm'
 import { esTelefonoDePrueba } from '../config'
 import { hashCodigo, hashToken, tokenAleatorio } from '../acceso/secretos'
+import { descifrarSecreto, verificarTotp } from '../acceso/totp'
 import type { Ejecutor } from '../db/conexion'
 import {
   clientes,
@@ -264,7 +266,7 @@ export async function verificarCodigo(
 ): Promise<Resultado<{ acceso: AccesoVerificado; nueva: SesionNueva | null }>> {
   const p = verificarCodigoSchema.safeParse(input)
   if (!p.success) return falla('DATOS_INVALIDOS', 'Revisa el código.', camposDeError(p.error))
-  const { tipo, telefono, codigo } = p.data
+  const { tipo, telefono, codigo, totp } = p.data
   const ahora = deps.reloj()
 
   return deps.conexion.db.transaction(async (tx) => {
@@ -281,6 +283,10 @@ export async function verificarCodigo(
     if (!c.resultado.ok) return c.resultado
 
     const cuenta = await cuentaActiva(tx, tipo, telefono)
+    if (cuenta && tipo === 'equipo') {
+      const rechazo = await exigirTotp(deps, tx, cuenta.id, totp)
+      if (rechazo) return rechazo
+    }
     if (cuenta) {
       const nueva = await abrirSesion(tx, tipo, cuenta.id, ahora)
       return ok({ acceso: { resultado: 'sesion' as const, sesion: nueva.sesion, cuenta }, nueva })
@@ -317,6 +323,43 @@ export async function verificarCodigo(
           : 'Ese teléfono no tiene una cuenta de proveedor activa. Si te postulaste, te avisamos al aprobarte.',
     )
   })
+}
+
+/**
+ * Segundo paso del equipo: si la persona activó su app de autenticación, el código de 6 dígitos
+ * es obligatorio. Se pide aquí, con el código del teléfono ya verificado, para no revelar a un
+ * extraño que ese teléfono es del equipo.
+ */
+async function exigirTotp(
+  deps: Dependencias,
+  tx: Ejecutor,
+  usuarioId: string,
+  totp: string | undefined,
+): Promise<{ ok: false; error: ErrorRepo } | null> {
+  const [u] = await tx
+    .select({
+      secreto: usuarios.totpSecreto,
+      activoEn: usuarios.totpActivoEn,
+      ultimo: usuarios.totpUltimoPaso,
+    })
+    .from(usuarios)
+    .where(eq(usuarios.id, usuarioId))
+  if (!u?.activoEn || !u.secreto) return null
+  const campo = { totp: 'Escribe el código de tu app de autenticación.' }
+  if (!totp) return falla('DATOS_INVALIDOS', 'Falta el segundo paso.', campo)
+  const paso = verificarTotp(
+    descifrarSecreto(deps.config.pepper, u.secreto),
+    totp,
+    deps.ahoraReal(),
+    u.ultimo ?? -1,
+  )
+  if (paso === null) {
+    return falla('DATOS_INVALIDOS', 'El código de tu app no es correcto.', {
+      totp: 'Ese código no es correcto o ya se usó. Espera al siguiente.',
+    })
+  }
+  await tx.update(usuarios).set({ totpUltimoPaso: paso }).where(eq(usuarios.id, usuarioId))
+  return null
 }
 
 export async function crearCuentaCliente(
@@ -375,7 +418,7 @@ export async function crearCuentaCliente(
       creadaEn: ahora,
       actualizadaEn: ahora,
     }
-    await tx.insert(clientes).values({ ...cliente, creadoEn: ahora })
+    await tx.insert(clientes).values({ ...cliente, terminosVersion: VERSION_TERMINOS, creadoEn: ahora })
     const filas = filasDeHogar(hogar)
     await tx.insert(hogares).values(filas.hogar)
     await tx.insert(hogaresPrivado).values(filas.privado)

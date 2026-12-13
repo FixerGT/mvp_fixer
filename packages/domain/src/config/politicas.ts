@@ -95,6 +95,9 @@ export interface PoliticasCliente {
   }
 }
 
+/** Versión de los términos y del aviso de privacidad vigentes. Se guarda al aceptarlos. */
+export const VERSION_TERMINOS = '2026-12-15'
+
 export const POLITICAS_CLIENTE: PoliticasCliente = {
   cancelacion: {
     horasSinCargo: 24,

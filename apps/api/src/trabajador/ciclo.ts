@@ -5,6 +5,7 @@ import type { Dependencias } from '../servicios/base'
 import { alDia } from '../servicios/solicitudes'
 import * as bc from '../servicios/bc'
 import { correrRetencion } from '../tareas/retencion'
+import { procesarEntrantes } from '../servicios/whatsapp'
 import { procesarCola, type EnviadorAvisos } from './cola'
 
 /**
@@ -91,6 +92,8 @@ export async function recordatorios(deps: Dependencias): Promise<number> {
 }
 
 export const TAREAS: Tarea[] = [
+  // Mensajes de WhatsApp (entrada con frase y Sofía), en el orden en que llegaron.
+  { nombre: 'whatsapp_entrantes', frecuencia: { cada: 1_000 }, correr: (d) => procesarEntrantes(d) },
   { nombre: 'avisos', frecuencia: { cada: 5_000 }, correr: (d, e) => procesarCola(d, e) },
   { nombre: 'al_dia', frecuencia: { cada: 60_000 }, correr: (d) => alDia(d) },
   { nombre: 'recordatorios', frecuencia: { cada: 15 * MIN }, correr: (d) => recordatorios(d) },

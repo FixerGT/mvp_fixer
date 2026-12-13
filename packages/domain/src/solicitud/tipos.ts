@@ -309,6 +309,7 @@ export type EntidadBitacora =
   | 'liquidacion'
   | 'lista_espera'
   | 'ajuste'
+  | 'conversacion'
 
 export interface EventoBitacora {
   id: string

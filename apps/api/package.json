@@ -19,6 +19,7 @@
     "tarea:retencion": "tsx src/tareas/cli.ts retencion"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.20.0",
     "@aws-sdk/client-s3": "3.1170.0",
     "@aws-sdk/s3-request-presigner": "3.1170.0",
     "@electric-sql/pglite": "0.5.16",

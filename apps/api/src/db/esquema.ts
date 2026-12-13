@@ -350,6 +350,9 @@ export const avisos = pgTable(
     intentos: integer('intentos').notNull().default(0),
     proximoIntentoEn: text('proximo_intento_en'),
     ultimoError: text('ultimo_error'),
+    /** Id del mensaje en WhatsApp y cómo va su entrega (enviado, entregado, leído o fallido). */
+    wamid: text('wamid'),
+    estadoEntrega: text('estado_entrega'),
   },
   (t) => [index('avisos_creado_idx').on(t.creadoEn), index('avisos_estado_idx').on(t.estado, t.proximoIntentoEn)],
 )
@@ -565,3 +568,89 @@ export const trabajos = pgTable('trabajos', {
   ultimoResultado: text('ultimo_resultado', { enum: ['ok', 'error'] }),
   ultimoError: text('ultimo_error'),
 })
+
+// ---------- WhatsApp y Sofía ----------
+
+/** Quién nos ha escrito por WhatsApp y cuándo (la ventana de 24 h para responder con texto libre). */
+export const waContactos = pgTable('wa_contactos', {
+  /** Número de WhatsApp (el `wa_id` de Meta: dígitos con código de país). */
+  waId: text('wa_id').primaryKey(),
+  ultimoEntranteEn: text('ultimo_entrante_en'),
+  nombrePerfil: text('nombre_perfil'),
+  creadoEn: text('creado_en').notNull(),
+})
+
+/** Mensajes que llegan por el webhook. `wamid` único: Meta repite entregas y aquí se descartan. */
+export const waEntrantes = pgTable(
+  'wa_entrantes',
+  {
+    wamid: text('wamid').primaryKey(),
+    waId: text('wa_id').notNull(),
+    tipo: text('tipo').notNull(),
+    texto: text('texto'),
+    recibidoEn: text('recibido_en').notNull(),
+    procesadoEn: text('procesado_en'),
+    /** Si un mensaje falla al procesarse se anota y no se reintenta sin fin. */
+    error: text('error'),
+  },
+  (t) => [index('wa_entrantes_pendientes_idx').on(t.procesadoEn, t.recibidoEn), index('wa_entrantes_wa_idx').on(t.waId)],
+)
+
+/** Entrar con WhatsApp: la persona nos escribe una frase desde su número. La frase va como hash. */
+export const retosWhatsapp = pgTable(
+  'retos_whatsapp',
+  {
+    id: text('id').primaryKey(),
+    telefono: text('telefono').notNull(),
+    tipo: text('tipo', { enum: ['cliente', 'proveedor', 'equipo'] }).notNull(),
+    hashFrase: text('hash_frase').notNull(),
+    /** Con esto el navegador que pidió el reto recoge la sesión; solo se guarda su hash. */
+    hashReclamo: text('hash_reclamo').notNull(),
+    creadoEn: text('creado_en').notNull(),
+    venceEn: text('vence_en').notNull(),
+    cumplidoEn: text('cumplido_en'),
+    /** La sesión ya se entregó: una sola vez. */
+    entregadoEn: text('entregado_en'),
+  },
+  (t) => [index('retos_wa_telefono_idx').on(t.telefono, t.creadoEn), index('retos_wa_frase_idx').on(t.hashFrase)],
+)
+
+/** Una conversación de Sofía por número. El equipo la puede tomar y devolver. */
+export const sofiaConversaciones = pgTable(
+  'sofia_conversaciones',
+  {
+    id: text('id').primaryKey(),
+    waId: text('wa_id').notNull().unique(),
+    estado: text('estado', { enum: ['sofia', 'equipo', 'cerrada'] }).notNull(),
+    /** Quién del equipo la tiene (null si la lleva Sofía). */
+    tomadaPor: text('tomada_por'),
+    motivoPase: text('motivo_pase'),
+    creadaEn: text('creada_en').notNull(),
+    actualizadaEn: text('actualizada_en').notNull(),
+  },
+  (t) => [index('sofia_conv_estado_idx').on(t.estado, t.actualizadaEn)],
+)
+
+export const sofiaMensajes = pgTable(
+  'sofia_mensajes',
+  {
+    id: text('id').primaryKey(),
+    conversacionId: text('conversacion_id')
+      .notNull()
+      .references(() => sofiaConversaciones.id),
+    rol: text('rol', { enum: ['cliente', 'sofia', 'equipo', 'sistema'] }).notNull(),
+    texto: text('texto').notNull(),
+    herramientas: jsonb('herramientas').$type<{ nombre: string; ok: boolean }[]>(),
+    /** Qué proveedor y modelo respondió, y cuánto costó (para el presupuesto diario). */
+    proveedor: text('proveedor'),
+    modelo: text('modelo'),
+    tokensEntrada: integer('tokens_entrada'),
+    tokensSalida: integer('tokens_salida'),
+    tokensCache: integer('tokens_cache'),
+    costoMicroUsd: integer('costo_micro_usd'),
+    /** Qué guardas cambiaron la respuesta (enlace quitado, monto no autorizado…). */
+    guardas: jsonb('guardas').$type<string[]>(),
+    creadoEn: text('creado_en').notNull(),
+  },
+  (t) => [index('sofia_msg_conv_idx').on(t.conversacionId, t.creadoEn), index('sofia_msg_dia_idx').on(t.creadoEn)],
+)

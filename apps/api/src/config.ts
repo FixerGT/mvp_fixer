@@ -49,7 +49,7 @@ export interface ConfigApi {
   /** Detrás de un proxy (Vercel, Nginx): la IP real viene en `X-Forwarded-For`. */
   confiarProxy: boolean
   /** Cómo salen los avisos. Hoy solo `bandeja` (WhatsApp simulado: se guardan en la base). */
-  avisos: 'bandeja'
+  avisos: 'bandeja' | 'whatsapp'
   /**
    * Precio automático: al crear la solicitud se calcula con el tarifario y nace confirmada con su pago
    * pendiente. En producción viene encendido; se apaga con FIXER_PRECIO_AUTOMATICO=0.
@@ -79,6 +79,43 @@ export interface ConfigApi {
    * Acepta `+502…` o con espacios; se guarda normalizado.
    */
   adminTelefono: string
+  /** URL pública del sitio (sin `/` al final): arma los enlaces que Sofía manda. */
+  sitioUrl: string
+  /** Dominios a los que Sofía puede enlazar. */
+  dominiosPermitidos: string[]
+  /** WhatsApp Cloud API. null = apagado (sin webhook ni envíos). */
+  whatsapp: ConfigWhatsapp | null
+  sofia: ConfigSofia
+}
+
+export interface ConfigWhatsapp {
+  appSecret: string
+  verifyToken: string
+  accessToken: string
+  phoneNumberId: string
+  /** Versión de la Graph API (por ejemplo `v23.0`). Se pide a propósito: no se adivina. */
+  graphVersion: string
+  /** Número oficial en formato internacional, sin `+` (502XXXXXXXX). */
+  numeroOficial: string
+}
+
+export interface EntradaCadena {
+  id: string
+  adaptador: 'anthropic' | 'openai-compatible'
+  modelo: string
+  baseUrl: string | null
+  /** La clave ya leída del entorno (`claveEnv`). */
+  clave: string
+  precioEntradaUsdMtok: number
+  precioSalidaUsdMtok: number
+  activo: boolean
+}
+
+export interface ConfigSofia {
+  activa: boolean
+  cadena: EntradaCadena[]
+  presupuestoDiarioUsd: number
+  maxMensajesDiaPorContacto: number
 }
 
 export type ConfigArchivos =
@@ -149,7 +186,34 @@ const esquemaEntorno = z.object({
   FIXER_RETENCION_DPI_DIAS: z.coerce.number().int().min(1).max(3650).optional(),
   FIXER_RETENCION_CHAT_DIAS: z.coerce.number().int().min(1).max(3650).optional(),
   FIXER_ADMIN_TELEFONO: z.string().optional(),
+  FIXER_SITIO_URL: z.string().url().optional().or(z.literal('')),
+  FIXER_DOMINIOS_PERMITIDOS: z.string().optional(),
+  META_APP_SECRET: z.string().optional(),
+  META_WEBHOOK_VERIFY_TOKEN: z.string().optional(),
+  META_ACCESS_TOKEN: z.string().optional(),
+  META_PHONE_NUMBER_ID: z.string().optional(),
+  META_GRAPH_VERSION: z.string().optional(),
+  META_NUMERO_OFICIAL: z.string().optional(),
+  SOFIA_ACTIVA: z.string().optional(),
+  SOFIA_LLM_CADENA: z.string().optional(),
+  SOFIA_PRESUPUESTO_DIARIO_USD: z.coerce.number().min(0).optional(),
+  SOFIA_MAX_MENSAJES_DIA_POR_CONTACTO: z.coerce.number().int().min(1).optional(),
 })
+
+const esquemaCadena = z
+  .array(
+    z.object({
+      id: z.string().min(1).max(40),
+      adaptador: z.enum(['anthropic', 'openai-compatible']),
+      modelo: z.string().min(1).max(120),
+      baseUrl: z.string().url().optional(),
+      claveEnv: z.string().regex(/^[A-Z][A-Z0-9_]{2,60}$/),
+      precioEntradaUsdMtok: z.number().min(0),
+      precioSalidaUsdMtok: z.number().min(0),
+      activo: z.boolean().default(true),
+    }),
+  )
+  .max(8)
 
 /** Carga `apps/api/.env` si existe (sin pisar lo que ya viene del entorno). */
 export function cargarArchivoEnv(ruta = '.env') {
@@ -184,11 +248,6 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
   if (modoPruebas && !desarrollo) {
     throw new Error('FIXER_MODO_PRUEBAS solo se permite con FIXER_ENTORNO=desarrollo.')
   }
-  if (e.FIXER_AVISOS === 'whatsapp') {
-    throw new Error(
-      'FIXER_AVISOS=whatsapp todavía no está listo: falta el adaptador de WhatsApp Cloud API. Usa bandeja.',
-    )
-  }
 
   const adminTelefono = normalizarTelefono(e.FIXER_ADMIN_TELEFONO?.trim() || ADMIN_TELEFONO_DEFECTO)
   if (!esTelefonoGT(adminTelefono)) {
@@ -217,7 +276,7 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
       publicoPorHora: e.FIXER_LIMITE_IP_PUBLICO ?? 30,
     },
     confiarProxy: bandera(e.FIXER_CONFIAR_PROXY, false),
-    avisos: 'bandeja',
+    avisos: e.FIXER_AVISOS === 'whatsapp' ? 'whatsapp' : 'bandeja',
     precioAutomatico: bandera(e.FIXER_PRECIO_AUTOMATICO, entorno === 'produccion'),
     pasarela: 'manual',
     correo: leerCorreo(e),
@@ -229,6 +288,90 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
       chatDias: e.FIXER_RETENCION_CHAT_DIAS ?? null,
     },
     adminTelefono,
+    sitioUrl: e.FIXER_SITIO_URL?.trim().replace(/\/+$/, '') || origenes[0] || 'http://localhost:3000',
+    dominiosPermitidos: lista(e.FIXER_DOMINIOS_PERMITIDOS).length
+      ? lista(e.FIXER_DOMINIOS_PERMITIDOS).map((d) => d.toLowerCase())
+      : ['fixer.gt', 'wa.me'],
+    whatsapp: leerWhatsapp(e, entorno),
+    sofia: leerSofia(e, env),
+  }
+}
+
+function leerWhatsapp(
+  e: z.infer<typeof esquemaEntorno>,
+  entorno: Entorno,
+): ConfigWhatsapp | null {
+  const campos = {
+    META_APP_SECRET: e.META_APP_SECRET?.trim(),
+    META_WEBHOOK_VERIFY_TOKEN: e.META_WEBHOOK_VERIFY_TOKEN?.trim(),
+    META_ACCESS_TOKEN: e.META_ACCESS_TOKEN?.trim(),
+    META_PHONE_NUMBER_ID: e.META_PHONE_NUMBER_ID?.trim(),
+    META_GRAPH_VERSION: e.META_GRAPH_VERSION?.trim(),
+    META_NUMERO_OFICIAL: e.META_NUMERO_OFICIAL?.trim(),
+  }
+  const puestos = Object.values(campos).filter(Boolean).length
+  if (puestos === 0) return null
+  const faltan = Object.entries(campos)
+    .filter(([, v]) => !v)
+    .map(([k]) => k)
+  if (faltan.length) throw new Error(`Para activar WhatsApp faltan: ${faltan.join(', ')}.`)
+  if (!/^v\d+\.\d+$/.test(campos.META_GRAPH_VERSION!)) {
+    throw new Error('META_GRAPH_VERSION debe verse así: v23.0 (revisa la versión vigente en Meta).')
+  }
+  if (!/^502\d{8}$/.test(campos.META_NUMERO_OFICIAL!)) {
+    throw new Error('META_NUMERO_OFICIAL va en formato internacional sin +: 502XXXXXXXX.')
+  }
+  if (campos.META_APP_SECRET!.length < 16 || campos.META_WEBHOOK_VERIFY_TOKEN!.length < 16) {
+    throw new Error('META_APP_SECRET y META_WEBHOOK_VERIFY_TOKEN deben tener al menos 16 caracteres.')
+  }
+  void entorno
+  return {
+    appSecret: campos.META_APP_SECRET!,
+    verifyToken: campos.META_WEBHOOK_VERIFY_TOKEN!,
+    accessToken: campos.META_ACCESS_TOKEN!,
+    phoneNumberId: campos.META_PHONE_NUMBER_ID!,
+    graphVersion: campos.META_GRAPH_VERSION!,
+    numeroOficial: campos.META_NUMERO_OFICIAL!,
+  }
+}
+
+function leerSofia(
+  e: z.infer<typeof esquemaEntorno>,
+  env: Record<string, string | undefined>,
+): ConfigSofia {
+  const activa = bandera(e.SOFIA_ACTIVA, false)
+  let crudo: unknown = []
+  if (e.SOFIA_LLM_CADENA?.trim()) {
+    try {
+      crudo = JSON.parse(e.SOFIA_LLM_CADENA)
+    } catch {
+      throw new Error('SOFIA_LLM_CADENA no es un JSON válido.')
+    }
+  }
+  const p = esquemaCadena.safeParse(crudo)
+  if (!p.success) throw new Error('SOFIA_LLM_CADENA tiene entradas inválidas.')
+  const cadena: EntradaCadena[] = p.data.map((x) => ({
+    id: x.id,
+    adaptador: x.adaptador,
+    modelo: x.modelo,
+    baseUrl: x.baseUrl?.replace(/\/+$/, '') ?? null,
+    clave: env[x.claveEnv]?.trim() ?? '',
+    precioEntradaUsdMtok: x.precioEntradaUsdMtok,
+    precioSalidaUsdMtok: x.precioSalidaUsdMtok,
+    activo: x.activo,
+  }))
+  if (activa) {
+    if (!cadena.some((x) => x.activo)) throw new Error('SOFIA_ACTIVA=1 necesita al menos un proveedor activo en SOFIA_LLM_CADENA.')
+    const sinClave = cadena.filter((x) => x.activo && !x.clave).map((x) => x.id)
+    if (sinClave.length) throw new Error(`Falta la clave de: ${sinClave.join(', ')}.`)
+    const sinUrl = cadena.filter((x) => x.activo && x.adaptador === 'openai-compatible' && !x.baseUrl).map((x) => x.id)
+    if (sinUrl.length) throw new Error(`Falta baseUrl en: ${sinUrl.join(', ')}.`)
+  }
+  return {
+    activa,
+    cadena,
+    presupuestoDiarioUsd: e.SOFIA_PRESUPUESTO_DIARIO_USD ?? 5,
+    maxMensajesDiaPorContacto: e.SOFIA_MAX_MENSAJES_DIA_POR_CONTACTO ?? 60,
   }
 }
 
@@ -341,6 +484,10 @@ export function configDePrueba(cambios: Partial<ConfigApi> = {}): ConfigApi {
     retencion: { fotosDias: null, dpiDias: null, chatDias: null },
     // Misma semilla que el mock/demo (`55550201`), no el teléfono del piloto.
     adminTelefono: '55550201',
+    sitioUrl: 'http://127.0.0.1:3000',
+    dominiosPermitidos: ['fixer.gt', 'wa.me'],
+    whatsapp: null,
+    sofia: { activa: false, cadena: [], presupuestoDiarioUsd: 5, maxMensajesDiaPorContacto: 60 },
     ...cambios,
   }
 }

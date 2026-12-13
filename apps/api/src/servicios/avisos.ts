@@ -77,15 +77,29 @@ export function notificadorBandeja(): Notificador {
 }
 
 /**
- * Lugar para el envío real por WhatsApp Cloud API. No está implementado: falta la cuenta de
- * WhatsApp Business, el número verificado y las plantillas aprobadas por Meta (ver README).
- * `FIXER_AVISOS=whatsapp` no arranca hasta que esto exista.
+ * Envío por WhatsApp Cloud API con outbox: el aviso nace `pendiente` en la misma transacción que
+ * el cambio que lo provoca, y el trabajador lo entrega fuera de ella (con reintentos a 1, 5, 30 y
+ * 120 minutos). Si el cambio no se guarda, el aviso tampoco.
  */
 export function notificadorWhatsApp(): Notificador {
   return {
     canal: 'whatsapp',
-    async enviar() {
-      throw new Error('El envío por WhatsApp todavía no está listo.')
+    async enviar(db, lista, ctx) {
+      for (const a of lista) {
+        await db.insert(avisos).values({
+          id: ctx.generarId(),
+          creadoEn: ctx.ahora,
+          tipo: a.tipo,
+          canal: 'whatsapp',
+          estado: 'pendiente',
+          destinoTipo: a.destino.tipo,
+          destinoId: a.destino.tipo === 'telefono' ? null : a.destino.id,
+          telefonoOculto: telefonoOcultoAviso(await telefonoDe(db, a)),
+          solicitudId: a.solicitudId,
+          texto: a.texto,
+          enlace: a.enlace,
+        })
+      }
     },
   }
 }

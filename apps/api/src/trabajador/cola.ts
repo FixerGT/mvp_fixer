@@ -59,7 +59,7 @@ export async function procesarCola(deps: Dependencias, enviador: EnviadorAvisos,
       r = { ok: false, error: e instanceof Error ? e.message.slice(0, 200) : 'Error al enviar.' }
     }
     if (r.ok) {
-      await db.update(avisos).set({ estado: 'enviado', intentos: a.intentos + 1, proximoIntentoEn: null, ultimoError: null }).where(eq(avisos.id, a.id))
+      await db.update(avisos).set({ estado: 'enviado', intentos: a.intentos + 1, proximoIntentoEn: null, ultimoError: null, wamid: r.referencia, estadoEntrega: r.referencia ? 'sent' : null }).where(eq(avisos.id, a.id))
       resumen.enviados++
       continue
     }

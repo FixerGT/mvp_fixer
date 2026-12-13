@@ -7,6 +7,8 @@ import type { ConfigApi } from '../config'
 import type { Conexion, Ejecutor } from '../db/conexion'
 import { bitacora } from '../db/esquema'
 import type { Difusor } from '../eventos/difusor'
+import type { Cadena } from '../sofia/llm/cadena'
+import type { ClienteMeta } from '../whatsapp/cliente-meta'
 import type { Notificador } from './avisos'
 
 /** Todo lo que la API necesita de afuera. Las pruebas cambian el reloj, los ids y el código. */
@@ -29,6 +31,10 @@ export interface Dependencias {
   difusor: Difusor
   /** Una línea por petición, sin datos personales. */
   registro: (linea: string) => void
+  /** WhatsApp Cloud API. Falta o null = apagado (el webhook no atiende y no se envía nada). */
+  whatsapp?: ClienteMeta | null
+  /** Proveedores de modelo de Sofía, con respaldo. Falta o null = Sofía apagada. */
+  sofia?: Cadena | null
 }
 
 export type Resultado<T> = ResultadoRepo<T>

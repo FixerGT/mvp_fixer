@@ -13,6 +13,7 @@ import { firmaVigente } from './archivos/almacen'
 import { firmaCalendarioVigente } from './calendario/firma'
 import { leToca } from './eventos/difusor'
 import { montarRutasBc } from './rutas/bc'
+import { montarRutasWhatsapp } from './rutas/whatsapp'
 import { conHoraDePrueba, horaValida } from './reloj'
 import * as acceso from './servicios/acceso'
 import * as archivos from './servicios/archivos'
@@ -953,6 +954,7 @@ export function crearApp(deps: Dependencias) {
   // ---------- módulos de la BC: tarifario, lista de espera, créditos, quejas, facturas y liquidaciones ----------
 
   montarRutasBc(app, { deps, actorDe, responder, sinSesion, cuerpo, limitar })
+  montarRutasWhatsapp(app, { deps, actorDe, responder, sinSesion, cuerpo, limitar, ponerCookie })
 
   // ---------- solo pruebas de navegador (FIXER_MODO_PRUEBAS, solo en desarrollo) ----------
 

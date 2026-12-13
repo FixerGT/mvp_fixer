@@ -282,47 +282,61 @@ export async function verificarCodigo(
     await guardarCambios(tx, lista, c.codigos)
     if (!c.resultado.ok) return c.resultado
 
-    const cuenta = await cuentaActiva(tx, tipo, telefono)
-    if (cuenta && tipo === 'equipo') {
-      const rechazo = await exigirTotp(deps, tx, cuenta.id, totp)
-      if (rechazo) return rechazo
-    }
-    if (cuenta) {
-      const nueva = await abrirSesion(tx, tipo, cuenta.id, ahora)
-      return ok({ acceso: { resultado: 'sesion' as const, sesion: nueva.sesion, cuenta }, nueva })
-    }
-
-    if (tipo === 'cliente') {
-      const token = tokenAleatorio()
-      const permiso = crearPermisoAlta({ telefono, token, ahora })
-      await tx.insert(permisosAlta).values({
-        tokenHash: hashToken(token),
-        telefono,
-        creadoEn: permiso.creadoEn,
-        expiraEn: permiso.expiraEn,
-        usado: false,
-      })
-      return ok({
-        acceso: {
-          resultado: 'alta' as const,
-          permisoAlta: token,
-          telefono,
-          expiraEn: permiso.expiraEn,
-        },
-        nueva: null,
-      })
-    }
-
-    // El teléfono ya está verificado: decir que no hay cuenta aquí no revela nada a un extraño.
-    return falla(
-      'SIN_CUENTA',
-      tipo === 'equipo'
-        ? 'Ese teléfono no tiene acceso al panel. Pide a un admin que te agregue.'
-        : tipo === 'postulante'
-          ? 'No encontramos una postulación con este teléfono.'
-          : 'Ese teléfono no tiene una cuenta de proveedor activa. Si te postulaste, te avisamos al aprobarte.',
-    )
+    return resolverAcceso(deps, tx, { tipo, telefono, ahora, totp })
   })
+}
+
+/**
+ * Lo que sigue a comprobar que el teléfono es de quien entra (con el código o con el reto de
+ * WhatsApp): abrir la sesión, pedir el alta de una clienta nueva o decir que no hay cuenta. Es lo
+ * mismo para cualquier forma de comprobarlo.
+ */
+export async function resolverAcceso(
+  deps: Dependencias,
+  tx: Ejecutor,
+  d: { tipo: TipoCuenta; telefono: string; ahora: string; totp?: string | undefined },
+): Promise<Resultado<{ acceso: AccesoVerificado; nueva: SesionNueva | null }>> {
+  const { tipo, telefono, ahora, totp } = d
+  const cuenta = await cuentaActiva(tx, tipo, telefono)
+  if (cuenta && tipo === 'equipo') {
+    const rechazo = await exigirTotp(deps, tx, cuenta.id, totp)
+    if (rechazo) return rechazo
+  }
+  if (cuenta) {
+    const nueva = await abrirSesion(tx, tipo, cuenta.id, ahora)
+    return ok({ acceso: { resultado: 'sesion' as const, sesion: nueva.sesion, cuenta }, nueva })
+  }
+
+  if (tipo === 'cliente') {
+    const token = tokenAleatorio()
+    const permiso = crearPermisoAlta({ telefono, token, ahora })
+    await tx.insert(permisosAlta).values({
+      tokenHash: hashToken(token),
+      telefono,
+      creadoEn: permiso.creadoEn,
+      expiraEn: permiso.expiraEn,
+      usado: false,
+    })
+    return ok({
+      acceso: {
+        resultado: 'alta' as const,
+        permisoAlta: token,
+        telefono,
+        expiraEn: permiso.expiraEn,
+      },
+      nueva: null,
+    })
+  }
+
+  // El teléfono ya está verificado: decir que no hay cuenta aquí no revela nada a un extraño.
+  return falla(
+    'SIN_CUENTA',
+    tipo === 'equipo'
+      ? 'Ese teléfono no tiene acceso al panel. Pide a un admin que te agregue.'
+      : tipo === 'postulante'
+        ? 'No encontramos una postulación con este teléfono.'
+        : 'Ese teléfono no tiene una cuenta de proveedor activa. Si te postulaste, te avisamos al aprobarte.',
+  )
 }
 
 /**

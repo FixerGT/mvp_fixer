@@ -2,6 +2,7 @@ import type { TipoCuenta } from '@fixer/domain'
 import type { ConfigApi, Entorno } from '../config'
 import { enviadorResend } from './correo'
 import { telefonoOculto } from './secretos'
+import type { ClienteMeta } from '../whatsapp/cliente-meta'
 
 /** Lo que hay que mandar. `correo` es el de la cuenta, si tiene; el enviador no lo busca. */
 export interface PedidoCodigo {
@@ -43,8 +44,25 @@ export function enviadorConsola(
   }
 }
 
-/** Consola de desarrollo y, si hay llave, el correo. Sin llave el correo no hace nada. */
-export function enviadorDe(config: ConfigApi): EnviadorCodigos {
+/**
+ * Código por WhatsApp con la plantilla de autenticación `codigo_acceso` (lleva el botón de copiar).
+ * Es el respaldo de «Entrar con WhatsApp»: sirve cuando la persona no puede escribirnos primero.
+ * Un fallo no se devuelve a quien pidió el código: así no se sabe qué números existen.
+ */
+export function enviadorWhatsAppCodigos(meta: ClienteMeta, registro: (l: string) => void = console.error): EnviadorCodigos {
+  return {
+    async enviar({ telefono, codigo }) {
+      try {
+        await meta.enviarPlantilla(telefono.length === 8 ? `502${telefono}` : telefono, 'codigo_acceso', [codigo], { botonUrl: codigo })
+      } catch (e) {
+        registro(`[acceso] no salió el código por WhatsApp: ${e instanceof Error ? e.message.slice(0, 80) : 'error'}`)
+      }
+    },
+  }
+}
+
+/** Consola de desarrollo, WhatsApp si está activo y, si hay llave, el correo. */
+export function enviadorDe(config: ConfigApi, whatsapp: ClienteMeta | null = null): EnviadorCodigos {
   const consola = enviadorConsola(config.entorno)
   const correo = enviadorResend({
     entorno: config.entorno,
@@ -52,9 +70,11 @@ export function enviadorDe(config: ConfigApi): EnviadorCodigos {
     correoPrueba: config.correo.prueba,
     desde: config.correo.desde,
   })
+  const porWhatsapp = whatsapp ? enviadorWhatsAppCodigos(whatsapp) : null
   return {
     async enviar(pedido) {
       await consola.enviar(pedido)
+      await porWhatsapp?.enviar(pedido)
       await correo.enviar(pedido)
     },
   }

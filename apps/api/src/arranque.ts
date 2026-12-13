@@ -9,7 +9,9 @@ import { conectar, type Conexion } from './db/conexion'
 import { sembrar } from './db/semilla'
 import { difusorEnMemoria } from './eventos/difusor'
 import { relojConPruebas } from './reloj'
-import { notificadorBandeja } from './servicios/avisos'
+import { notificadorBandeja, notificadorWhatsApp } from './servicios/avisos'
+import { cadenaDeConfig } from './sofia/llm/cadena'
+import { crearClienteMeta } from './whatsapp/cliente-meta'
 import type { Dependencias } from './servicios/base'
 
 /** La configuración del negocio con la retención que venga del entorno. */
@@ -32,6 +34,7 @@ export async function crearDependencias(
 ): Promise<Dependencias> {
   const conexion = cambios.conexion ?? conectar(config)
   const reloj = cambios.reloj ?? (() => new Date().toISOString())
+  const whatsapp = cambios.whatsapp !== undefined ? cambios.whatsapp : config.whatsapp ? crearClienteMeta(config.whatsapp) : null
   return {
     conexion,
     config,
@@ -39,9 +42,11 @@ export async function crearDependencias(
     ahoraReal: () => Date.now(),
     generarId: () => randomUUID(),
     generarCodigo: () => codigoAleatorio(),
-    enviador: enviadorDe(config),
+    enviador: enviadorDe(config, whatsapp),
     almacen: cambios.almacen ?? (await crearAlmacen(config.archivos)),
-    notificador: notificadorBandeja(),
+    notificador: config.avisos === 'whatsapp' ? notificadorWhatsApp() : notificadorBandeja(),
+    whatsapp,
+    sofia: config.sofia.activa ? cadenaDeConfig(config.sofia) : null,
     difusor: difusorEnMemoria(),
     registro: (linea) => console.info(linea),
     ...cambios,

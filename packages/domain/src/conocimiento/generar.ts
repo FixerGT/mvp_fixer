@@ -120,3 +120,23 @@ export function generarLlmsFullTxt(sitio: string, t: Tarifario = TARIFARIO_VIGEN
     '',
   ].join('\n')
 }
+
+/**
+ * Los montos que el tarifario publica tal cual (paquetes, adicionales y hora extra), en centavos.
+ * Son datos, no cálculos: Sofía puede citarlos sin herramienta. Un total armado (dos cuartos más
+ * patio, por ejemplo) solo sale de `cotizar()`.
+ */
+export function preciosPublicados(t: Tarifario = TARIFARIO_VIGENTE): number[] {
+  const montos = new Set<number>()
+  for (const p of t.paquetes) {
+    montos.add(p.precio.semana)
+    montos.add(p.precio.domingo)
+  }
+  for (const a of t.adicionales) {
+    montos.add(a.precio.semana)
+    montos.add(a.precio.domingo)
+  }
+  montos.add(t.horaExtraCentavos.semana)
+  montos.add(t.horaExtraCentavos.domingo)
+  return [...montos]
+}

@@ -27,3 +27,18 @@ describe('conocimiento público', () => {
     }
   })
 })
+
+describe('preciosPublicados', () => {
+  it('incluye cada precio publicado y ningún total armado', async () => {
+    const { preciosPublicados } = await import('./generar')
+    const { TARIFARIO_VIGENTE } = await import('../catalogo/tarifario')
+    const montos = preciosPublicados(TARIFARIO_VIGENTE)
+    for (const p of TARIFARIO_VIGENTE.paquetes) {
+      expect(montos).toContain(p.precio.semana)
+      expect(montos).toContain(p.precio.domingo)
+    }
+    expect(montos).toContain(TARIFARIO_VIGENTE.horaExtraCentavos.semana)
+    // Q736 (dos niveles con patio) es un total calculado: no es un precio publicado.
+    expect(montos).not.toContain(73_600)
+  })
+})

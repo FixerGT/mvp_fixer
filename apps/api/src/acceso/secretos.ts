@@ -33,3 +33,8 @@ export function hashToken(token: string): string {
 export function telefonoOculto(telefono: string): string {
   return `••••••${telefono.slice(-2)}`
 }
+
+/** Hash de la frase del reto de WhatsApp: con el pepper, para que una copia de la base no la revele. */
+export function hashFrase(pepper: string, frase: string): string {
+  return createHmac('sha256', pepper).update(`reto-whatsapp:${frase}`).digest('hex')
+}

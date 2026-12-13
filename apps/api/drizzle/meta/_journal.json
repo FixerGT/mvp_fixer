@@ -43,6 +43,13 @@
       "when": 1797194046462,
       "tag": "0005_little_dark_beast",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797194298111,
+      "tag": "0006_material_calypso",
+      "breakpoints": true
     }
   ]
 }

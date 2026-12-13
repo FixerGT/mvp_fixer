@@ -193,13 +193,13 @@ export async function otorgarCredito(deps: Dependencias, actor: Actor, input: un
 
 // ───────────── Quejas ─────────────
 
-export async function registrarQueja(deps: Dependencias, actor: Actor, input: unknown) {
+export async function registrarQueja(deps: Dependencias, actor: Actor, input: unknown, canal: 'web' | 'whatsapp' = 'web') {
   const solicitudId = (input as { solicitudId?: unknown } | null)?.solicitudId
   const propias =
     typeof solicitudId === 'string'
       ? await deps.conexion.db.select({ id: solicitudes.id, clienteId: solicitudes.clienteId }).from(solicitudes).where(eq(solicitudes.id, solicitudId))
       : []
-  return correr(deps, ['quejas'], (col) => bc.registrarQueja(col, input, 'web', ctx(deps, actor), propias))
+  return correr(deps, ['quejas'], (col) => bc.registrarQueja(col, input, canal, ctx(deps, actor), propias))
 }
 export async function listarQuejas(deps: Dependencias, actor: Actor) {
   return bc.listarQuejas(await cargarBc(deps.conexion.db, ['quejas']), actor)

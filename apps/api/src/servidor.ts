@@ -1,7 +1,7 @@
 import { serve } from '@hono/node-server'
 import { prepararApi } from './arranque'
 import { cargarArchivoEnv, leerConfig } from './config'
-import { enviadorNulo } from './trabajador/cola'
+import { enviadorDeAvisos } from './whatsapp/enviador-avisos'
 import { iniciarTrabajador } from './trabajador/bucle'
 
 /**
@@ -23,7 +23,7 @@ async function main() {
     },
   )
   // Con PGlite (un solo proceso) las tareas corren aquí; con Postgres las corre `dist/trabajador.js`.
-  const pararTrabajador = config.databaseUrl ? () => undefined : iniciarTrabajador(deps, enviadorNulo)
+  const pararTrabajador = config.databaseUrl ? () => undefined : iniciarTrabajador(deps, enviadorDeAvisos(deps))
   const cerrar = () => {
     pararTrabajador()
     servidor.close()

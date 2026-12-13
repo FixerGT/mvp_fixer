@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { PAGO_PERSONAL_POR_DEFECTO, type PagoPersonal } from '../config/pago-personal'
 import type { Solicitud } from '../solicitud/tipos'
-import { aprobarLiquidacion, calcularLiquidacion, lunesDeLaSemana, marcarLiquidacionPagada, semanaAnterior } from './liquidacion'
+import { lunesDeLaSemana } from '../operacion/calendario'
+import { aprobarLiquidacion, calcularLiquidacion, marcarLiquidacionPagada, semanaAnterior } from './liquidacion'
 import {
   avanceVerificacion,
   decidirPunto,

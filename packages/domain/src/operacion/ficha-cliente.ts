@@ -91,6 +91,9 @@ export const ETIQUETA_MOTIVO_RECLAMO: Record<Disputa['motivo'], string> = {
   dano: 'Daño',
   cobro: 'Cobro',
   otro: 'Otro',
+  repaso: 'Repaso',
+  perdida: 'Objeto perdido',
+  seguridad: 'Retiro por seguridad',
 }
 
 export const ETIQUETA_RESULTADO_RECLAMO: Record<NonNullable<Disputa['resolucion']>['resultado'], string> = {

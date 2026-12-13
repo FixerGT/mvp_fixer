@@ -11,9 +11,9 @@ describe('propina elegida', () => {
   })
 
   it('un monto sugerido va en centavos con su método', () => {
-    expect(leerPropina({ ...base, opcion: 3_000, metodo: 'efectivo' }, FIXO_CONFIG)).toEqual({
+    expect(leerPropina({ ...base, opcion: 3_000, metodo: 'tarjeta' }, FIXO_CONFIG)).toEqual({
       ok: true,
-      valor: { montoCentavos: 3_000, metodo: 'efectivo' },
+      valor: { montoCentavos: 3_000, metodo: 'tarjeta' },
     })
   })
 

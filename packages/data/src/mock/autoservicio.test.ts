@@ -118,7 +118,7 @@ describe('mock: cambiar la fecha y cancelar', () => {
     expect(await r.listarServiciosDeProveedor('p-rosa', { desde: '2026-11-30', hasta: '2026-12-02' })).toHaveLength(1)
   })
 
-  it('cancelar tarde guarda el cargo y Rosa ve lo que recibe; a tiempo, sin cargo', async () => {
+  it('cancelar a tiempo o dentro del retracto no cobra; el aviso a Rosa no promete monto', async () => {
     const { r, reloj } = mundo()
     const aTiempo = await asignada(r, '33333333-3333-4333-8333-333333333333', '2026-12-03')
     const s1 = await paso(r, aTiempo, { tipo: 'cancelar', motivo: 'Ya no lo necesito' }, cliente)
@@ -127,9 +127,12 @@ describe('mock: cambiar la fecha y cancelar', () => {
     const tarde = await asignada(r, '44444444-4444-4444-8444-444444444444', '2026-11-30')
     reloj(DOMINGO_TARDE)
     const s2 = await paso(r, tarde, { tipo: 'cancelar', motivo: 'Me surgió un viaje' }, cliente)
-    expect(s2.cancelacion?.cargo).toEqual({ cargoCentavos: 17_500, paraPersonalCentavos: 8_750, devolucionCentavos: 17_500 })
+    // Contrató hace poco: dentro de los 5 días hábiles de retracto no hay cargo aunque falten menos de 24 h.
+    expect(s2.cancelacion?.cargo).toMatchObject({ cargoCentavos: 0, devolucionCentavos: 35_000 })
+    expect(s2.cancelacion?.regla).toBe('retracto')
+    // La persona no recibe parte (sin cargo), así que el aviso no dice monto.
     const aviso = (await r.listarAvisos(rosa)).find((a) => a.solicitudId === tarde && a.tipo === 'servicio_cancelado')
-    expect(aviso?.texto).toBe('Por cancelar tarde, recibes Q 87.50.')
+    expect(aviso?.texto).not.toContain('recibes')
   })
 })
 
@@ -145,7 +148,7 @@ describe('mock: calificación del personal', () => {
     almacen.escribir(JSON.stringify(e))
 
     await paso(r, id, { tipo: 'evaluar', estrellas: 4, comentario: 'Muy bien', etiquetas: ['Puntual'] }, cliente)
-    await paso(r, id, { tipo: 'dar_propina', montoCentavos: 2_000, metodo: 'efectivo' }, cliente)
+    await paso(r, id, { tipo: 'dar_propina', montoCentavos: 2_000, metodo: 'tarjeta' }, cliente)
     const c = await r.calificacionProveedor('p-rosa')
     expect(c).toEqual({ proveedorId: 'p-rosa', promedio: 4, calificaciones: 1, servicios: 1, etiquetas: [{ etiqueta: 'Puntual', veces: 1 }] })
     expect(JSON.stringify(c)).not.toContain('Muy bien')

@@ -1,19 +1,31 @@
 import type { ServicioCatalogo } from '../catalogo/servicios'
+import type { Credito } from '../pagos/creditos'
 import { FIXO_CONFIG, type FixoConfig } from '../config/fixo.config'
 import type { ReputacionBase } from '../personal/reputacion'
 import type { Disponibilidad } from '../personal/disponibilidad'
 import type { DatosSugerencia } from './asignacion-sugerida'
 import { esCalificacionBaja, revisarEtiquetas } from '../calificacion/calificacion'
 import { crearPropina, puedeDarPropina, revisarPropina } from '../pagos/propina'
+import { planAplicarCredito } from '../pagos/creditos'
+import {
+  enlaceDePagoValido,
+  estaPagado,
+  estadoTrasReembolso,
+  pagoNuevo,
+  reembolsable,
+  totalPagado,
+} from '../pagos/pago'
+import { ventanaGarantiaHasta, vencimientoRespuestaRepaso } from '../garantia/plazos'
 import { buscarChoque } from '../reglas/choques'
 import { distanciaMetros } from '../util/geo'
 import { diferencias } from '../util/diferencias'
-import { hoyEnGuatemala, sumarHoras, turnoVigente } from '../util/tiempo'
+import { formatoQ } from '../util/dinero'
+import { hoyEnGuatemala, inicioTurnoIso as inicioTurno, sumarHoras, turnoVigente } from '../util/tiempo'
 import type { Accion, NuevaSolicitud, TipoAccion } from './esquemas'
-import { registroCancelacion } from './cancelacion'
+import { inicioServicio, registroCancelacion, vistaCancelacion } from './cancelacion'
 import { revisarEnCamino } from './en-camino'
 import { estadoIntentos, generarCodigosLlegada, revisarPresencial, sinSecretos } from './llegada'
-import { asignacionTrasCambio, puedeReprogramar, revisarNuevaFecha } from './reprogramacion'
+import { asignacionTrasCambio, esCambioTardio, puedeReprogramar, revisarNuevaFecha } from './reprogramacion'
 import {
   modoDe,
   nuevoOfrecimiento,
@@ -75,6 +87,15 @@ export type CodigoError =
   | 'YA_TIENE_PROPINA'
   | 'PROPINA_INVALIDA'
   | 'ETIQUETA_INVALIDA'
+  | 'PAGO_NO_PENDIENTE'
+  | 'ENLACE_INVALIDO'
+  | 'CREDITO_INVALIDO'
+  | 'REEMBOLSO_INVALIDO'
+  | 'ESPERA_INSUFICIENTE'
+  | 'CONTACTO_INSUFICIENTE'
+  | 'COMPENSACION_NO_APLICA'
+  | 'TOPE_DANOS'
+  | 'COTIZACION_ACEPTADA'
 
 export interface ErrorRegla {
   codigo: CodigoError
@@ -110,6 +131,8 @@ export interface Contexto {
   reputaciones?: Readonly<Record<string, ReputacionBase>>
   /** Disponibilidad del personal: a quién se ofrece en «Fixer elige» (`sugerirPersonas`). */
   disponibilidades?: Readonly<Record<string, Disponibilidad>>
+  /** Créditos del cliente (saldo a favor), para `aplicar_credito`. */
+  creditos?: readonly Credito[]
 }
 
 /** Datos de fuera de la solicitud que algunas reglas necesitan para responder `puede()`. */
@@ -164,6 +187,23 @@ export const ROLES_POR_ACCION: Record<TipoAccion, readonly TipoActor[]> = {
   pasar_a_rapido: ['cliente', ...INTERNOS],
   reprogramar: ['cliente', ...INTERNOS],
   dar_propina: ['cliente'],
+  registrar_enlace_pago: [...INTERNOS, 'sistema'],
+  registrar_pago: [...INTERNOS, 'sistema'],
+  registrar_reembolso: INTERNOS,
+  aplicar_credito: ['cliente', ...INTERNOS],
+  registrar_intento_contacto: ['proveedor', ...INTERNOS],
+  reportar_sin_acceso: ['proveedor'],
+  confirmar_sin_acceso: INTERNOS,
+  avisar_retraso: ['proveedor'],
+  elegir_compensacion: ['cliente'],
+  solicitar_repaso: ['cliente'],
+  reportar_dano: ['cliente'],
+  reportar_perdida: ['cliente'],
+  programar_repaso: INTERNOS,
+  rechazar_repaso: INTERNOS,
+  reportar_riesgo: ['proveedor'],
+  retirarse_por_seguridad: ['proveedor'],
+  recotizar: INTERNOS,
 }
 
 export function cotizacionVigente(s: Solicitud) {
@@ -174,8 +214,9 @@ export function comprobanteActual(s: Solicitud): Comprobante | null {
   return s.comprobantes.at(-1) ?? null
 }
 
+/** ¿Está pagada la reserva? Con tarjeta por enlace, o con el comprobante verificado (solicitudes anteriores). */
 export function pagoVerificado(s: Solicitud): boolean {
-  return comprobanteActual(s)?.estado === 'verificado'
+  return estaPagado(s.pago) || comprobanteActual(s)?.estado === 'verificado'
 }
 
 function proveedorAsignado(actor: Actor, s: Solicitud): boolean {
@@ -277,7 +318,7 @@ function revisarConfirmacionPresencial(
 /** Lo que falta para asignar (u ofrecer): pago verificado según la configuración y casa verificada. */
 function listaParaAsignar(s: Solicitud, config: FixoConfig, extra: ExtraPuede): Resultado<true> {
   if (config.momentoPago === 'antes_de_asignar' && !pagoVerificado(s))
-    return fallo('PAGO_PENDIENTE', 'Falta verificar el comprobante de pago.')
+    return fallo('PAGO_PENDIENTE', 'Falta el pago de la reserva.')
   if (config.exigirHogarVerificado && extra.hogarVerificado === false)
     return fallo(
       'HOGAR_SIN_VERIFICAR',
@@ -366,7 +407,13 @@ export function puede(
       if (!en('solicitada', 'cotizada', 'confirmada'))
         return fallo('ESTADO_INVALIDO', 'Ya no se puede cambiar la cotización.')
       if (pagoVerificado(s))
-        return fallo('ESTADO_INVALIDO', 'El pago ya fue verificado con la cotización actual.')
+        return fallo('ESTADO_INVALIDO', 'La reserva ya está pagada con la cotización actual.')
+      if (cotizacionVigente(s)?.aceptadaEn)
+        return fallo('COTIZACION_ACEPTADA', 'El cliente ya aceptó este precio. Para cambiarlo usa «Cambiar el precio», con motivo.')
+      return ok
+    case 'recotizar':
+      if (!en('confirmada')) return fallo('ESTADO_INVALIDO', 'Solo se cambia el precio de una reserva confirmada.')
+      if (pagoVerificado(s)) return fallo('ESTADO_INVALIDO', 'La reserva ya está pagada: el precio no se cambia.')
       return ok
     case 'aceptar_cotizacion':
       if (!en('cotizada')) return fallo('ESTADO_INVALIDO', 'No hay una cotización por aceptar.')
@@ -474,6 +521,69 @@ export function puede(
       return ESTADOS_CANCELABLES.includes(s.estado)
         ? ok
         : fallo('ESTADO_INVALIDO', 'Ya no se puede cancelar: el servicio está en curso o terminó.')
+    case 'registrar_enlace_pago':
+      if (!en('confirmada')) return fallo('ESTADO_INVALIDO', 'El enlace de pago se crea cuando el cliente acepta el precio.')
+      if (pagoVerificado(s)) return fallo('PAGO_NO_PENDIENTE', 'Esta reserva ya está pagada.')
+      return ok
+    case 'registrar_pago':
+      if (!en('confirmada')) return fallo('ESTADO_INVALIDO', 'Solo se registra el pago de una reserva por confirmar.')
+      if (pagoVerificado(s)) return fallo('PAGO_NO_PENDIENTE', 'Esta reserva ya está pagada.')
+      return ok
+    case 'registrar_reembolso':
+      if (reembolsable(s.pago) <= 0) return fallo('REEMBOLSO_INVALIDO', 'No hay nada que reembolsar en esta reserva.')
+      return ok
+    case 'aplicar_credito':
+      if (!en('confirmada')) return fallo('ESTADO_INVALIDO', 'El crédito se usa al pagar la reserva.')
+      if (pagoVerificado(s)) return fallo('PAGO_NO_PENDIENTE', 'Esta reserva ya está pagada.')
+      return ok
+    case 'registrar_intento_contacto':
+      if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Solo se registran intentos en un servicio asignado.')
+      return ok
+    case 'reportar_sin_acceso': {
+      if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Solo se reporta en un servicio asignado.')
+      if (s.sinAcceso) return fallo('ESTADO_INVALIDO', 'Ya reportaste que no hubo acceso.')
+      const sa = config.politicas.sinAcceso
+      if (extra.ahora && extra.ahora < sumarHoras(inicioServicio(s), sa.minutosEspera / 60))
+        return fallo('ESPERA_INSUFICIENTE', `Espera ${sa.minutosEspera} minutos desde el inicio del turno antes de reportarlo.`)
+      if ((s.contactos ?? []).length < sa.intentosContacto)
+        return fallo('CONTACTO_INSUFICIENTE', `Antes intenta contactar al cliente ${sa.intentosContacto} veces (llamada o chat) y regístralo.`)
+      return ok
+    }
+    case 'confirmar_sin_acceso':
+      if (!en('asignada') || !s.sinAcceso || s.sinAcceso.confirmadoEn)
+        return fallo('ESTADO_INVALIDO', 'No hay un reporte de falta de acceso por confirmar.')
+      return ok
+    case 'avisar_retraso':
+      if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Solo se avisa un retraso antes de llegar.')
+      if (s.retraso) return fallo('ESTADO_INVALIDO', 'Ya avisaste de tu retraso.')
+      return ok
+    case 'elegir_compensacion':
+      if (!s.compensacion || s.compensacion.opcion)
+        return fallo('COMPENSACION_NO_APLICA', 'No hay una compensación por elegir.')
+      return ok
+    case 'solicitar_repaso':
+    case 'reportar_dano': {
+      if (!en('finalizada', 'cerrada')) return fallo('ESTADO_INVALIDO', 'Esto se pide cuando el servicio ya terminó.')
+      const salida = s.verificacion.salida
+      if (!salida) return fallo('ESTADO_INVALIDO', 'Todavía no hay una salida registrada.')
+      if (s.disputa && !s.disputa.resolucion) return fallo('DISPUTA_ABIERTA', 'Ya hay un reclamo abierto en este servicio.')
+      if (extra.ahora && extra.ahora > ventanaGarantiaHasta(salida.en, config.politicas.garantia.horasVentana))
+        return fallo('VENTANA_CERRADA', `Pasaron más de ${config.politicas.garantia.horasVentana} horas desde el servicio. Escríbenos a atencion@fixer.gt.`)
+      return ok
+    }
+    case 'reportar_perdida':
+      if (!en('finalizada', 'cerrada')) return fallo('ESTADO_INVALIDO', 'Esto se reporta cuando el servicio ya terminó.')
+      if (s.disputa && !s.disputa.resolucion) return fallo('DISPUTA_ABIERTA', 'Ya hay un reclamo abierto en este servicio.')
+      return ok
+    case 'programar_repaso':
+    case 'rechazar_repaso':
+      if (!en('en_disputa') || s.disputa?.tipo !== 'repaso' || s.disputa.resolucion)
+        return fallo('ESTADO_INVALIDO', 'No hay un repaso por resolver.')
+      return ok
+    case 'reportar_riesgo':
+    case 'retirarse_por_seguridad':
+      if (!en('asignada', 'en_curso')) return fallo('ESTADO_INVALIDO', 'Solo se reporta durante un servicio asignado o en curso.')
+      return ok
     case 'evaluar':
       if (!en('cerrada')) return fallo('ESTADO_INVALIDO', 'Podrás evaluar cuando cierre el servicio.')
       if (s.evaluacion) return fallo('YA_EVALUADA', 'Ya evaluaste este servicio.')
@@ -526,8 +636,29 @@ export function aplicar(
         creadaEn: ahora,
         vigente: true,
         aceptadaEn: null,
+        origen: 'equipo',
       })
+      if (!estaPagado(n.pago)) n.pago = null
       nuevoEstado = 'cotizada'
+      break
+    }
+    case 'recotizar': {
+      const version = (s.cotizaciones.at(-1)?.version ?? 0) + 1
+      n.cotizaciones = n.cotizaciones.map((c) => ({ ...c, vigente: false }))
+      n.cotizaciones.push({
+        version,
+        montoCentavos: accion.montoCentavos,
+        detalle: accion.detalle,
+        creadaPor: actor,
+        creadaEn: ahora,
+        vigente: true,
+        aceptadaEn: null,
+        origen: 'equipo',
+      })
+      n.pago = null
+      nuevoEstado = 'cotizada'
+      accionBitacora = 'precio_cambiado'
+      extraEvento = { motivo: accion.motivo, montoAnteriorCentavos: s.cotizaciones.find((c) => c.vigente)?.montoCentavos ?? null }
       break
     }
     case 'aceptar_cotizacion': {
@@ -535,6 +666,7 @@ export function aplicar(
       if (!vigente || vigente.version !== accion.version)
         return fallo('VERSION_NO_VIGENTE', 'La cotización cambió. Revisa la versión vigente.')
       vigente.aceptadaEn = ahora
+      if (!estaPagado(n.pago)) n.pago = pagoNuevo(vigente.montoCentavos)
       nuevoEstado = 'confirmada'
       break
     }
@@ -561,8 +693,18 @@ export function aplicar(
       break
     }
     case 'asignar': {
+      const dos = (s.personasRequeridas ?? 1) === 2
+      if (dos && !accion.segundaPersonaId)
+        return fallo('PROVEEDOR_INVALIDO', 'Este servicio es con 2 personas: elige también a la segunda.')
+      if (dos && accion.segundaPersonaId === accion.proveedorId)
+        return fallo('PROVEEDOR_INVALIDO', 'Elige a dos personas distintas.')
+      if (dos) {
+        const segunda = asignarPersona(structuredClone(s), s, accion.segundaPersonaId!, ctx)
+        if (segunda) return fallo(segunda.codigo, segunda.mensaje)
+      }
       const error = asignarPersona(n, s, accion.proveedorId, ctx)
       if (error) return fallo(error.codigo, error.mensaje)
+      n.segundaPersonaId = dos ? accion.segundaPersonaId! : null
       nuevoEstado = 'asignada'
       break
     }
@@ -658,7 +800,9 @@ export function aplicar(
         creadaEn: o.creadaEn,
         vigente: true,
         aceptadaEn: ahora,
+        origen: 'oferta',
       })
+      n.pago = pagoNuevo(o.montoCentavos)
       nuevoEstado = 'confirmada'
       accionBitacora = 'oferta_elegida'
       break
@@ -740,6 +884,15 @@ export function aplicar(
         fotos: [...n.verificacion.fotos, accion.foto],
       }
       if (n.enCamino) n.enCamino = null
+      // Más de 30 minutos tarde y sin haber avisado: el cliente elige reembolso total o 10 % de descuento.
+      {
+        const tarde = (Date.parse(accion.en) - Date.parse(inicioServicio(s))) / 60_000
+        const pol = config.politicas.compensacion
+        if (tarde > pol.minutosTardanza && !s.retraso && !n.compensacion) {
+          n.compensacion = { minutosTarde: Math.round(tarde), detectadaEn: ahora, opcion: null, montoCentavos: 0, elegidaEn: null }
+          extraEvento = { minutosTarde: Math.round(tarde) }
+        }
+      }
       nuevoEstado = 'en_curso'
       accionBitacora = 'llegada'
       break
@@ -864,6 +1017,9 @@ export function aplicar(
       break
     }
     case 'resolver_disputa': {
+      const tope = config.politicas.garantia.topeDanosCentavos
+      if ((accion.montoCubiertoCentavos ?? 0) > tope)
+        return fallo('TOPE_DANOS', `Fixer cubre hasta ${formatoQ(tope)} por servicio.`)
       n.disputa = n.disputa
         ? {
             ...n.disputa,
@@ -872,6 +1028,8 @@ export function aplicar(
               nota: accion.nota,
               por: actor,
               en: ahora,
+              ...(accion.forma ? { forma: accion.forma } : {}),
+              ...(accion.montoCubiertoCentavos != null ? { montoCubiertoCentavos: accion.montoCubiertoCentavos } : {}),
             },
           }
         : null
@@ -889,7 +1047,12 @@ export function aplicar(
       break
     case 'cancelar': {
       // Lo que cuesta cancelar ahora (`cancelacion.ts`): lo mismo que vio el cliente antes de confirmar.
-      const registro = registroCancelacion(s, actor.tipo, ahora, config)
+      const interno = INTERNOS.includes(actor.tipo)
+      if (accion.fuerzaMayor && !interno) return fallo('SIN_PERMISO', 'La fuerza mayor la registra nuestro equipo.')
+      const registro = registroCancelacion(s, actor.tipo, ahora, config, {
+        motivo: accion.fuerzaMayor ? 'fuerza_mayor' : 'cliente',
+        destino: accion.destino,
+      })
       n.cancelacion = { motivo: accion.motivo, por: actor, en: ahora, desdeEstado: s.estado, ...registro }
       if (n.enCamino) n.enCamino = null
       nuevoEstado = 'cancelada'
@@ -912,7 +1075,12 @@ export function aplicar(
       break
     }
     case 'reprogramar': {
-      const fecha = revisarNuevaFecha(s, accion.fecha, accion.turno, ahora, config)
+      const interno = INTERNOS.includes(actor.tipo)
+      const pedido = accion.motivoTipo ?? 'cliente'
+      if (pedido !== 'cliente' && !interno)
+        return fallo('SIN_PERMISO', 'Solo nuestro equipo registra un cambio por fuerza mayor.')
+      const motivoTipo = interno && pedido === 'cliente' ? 'equipo' : pedido
+      const fecha = revisarNuevaFecha(s, accion.fecha, accion.turno, ahora, config, actor.tipo, motivoTipo)
       if (!fecha.ok) return fecha
       // Si había persona asignada, se revisa si sigue libre en la nueva fecha.
       const asignacion = asignacionTrasCambio(s, accion.fecha, accion.turno, ctx.proveedores, ctx.solicitudes)
@@ -931,6 +1099,8 @@ export function aplicar(
         motivo: accion.motivo,
         asignacion,
         proveedorAnteriorId: s.proveedorId,
+        sinAnticipacion: !interno && esCambioTardio(s, ahora, config),
+        motivoTipo,
       }
       n.reprogramaciones = [...(s.reprogramaciones ?? []), registro]
       extraEvento = { de: registro.de, a: registro.a, asignacion, proveedorAnteriorId: s.proveedorId }
@@ -941,6 +1111,181 @@ export function aplicar(
       if (!r.ok) return r
       n.propina = crearPropina(s, accion.montoCentavos, accion.metodo, ahora, config)
       extraEvento = { propinaDada: { montoCentavos: accion.montoCentavos, metodo: accion.metodo } }
+      break
+    }
+    case 'registrar_enlace_pago': {
+      if (!enlaceDePagoValido(accion.url))
+        return fallo('ENLACE_INVALIDO', 'El enlace de pago debe ser https y de un sitio real.')
+      const precio = cotizacionVigente(s)?.montoCentavos ?? 0
+      const pago = n.pago ?? pagoNuevo(precio)
+      n.pago = {
+        ...pago,
+        estado: 'enlace_enviado',
+        enlace: {
+          url: accion.url,
+          proveedor: accion.proveedor,
+          referencia: accion.referencia,
+          creadoEn: ahora,
+          venceEn: accion.venceEn ?? null,
+        },
+      }
+      accionBitacora = 'enlace_de_pago'
+      // La bitácora guarda que hay enlace, no la dirección completa.
+      despuesEvento = { pago: { estado: 'enlace_enviado', proveedor: accion.proveedor, referencia: accion.referencia } }
+      break
+    }
+    case 'registrar_pago': {
+      const precio = cotizacionVigente(s)?.montoCentavos ?? 0
+      const pago = n.pago ?? pagoNuevo(precio)
+      n.pago = { ...pago, estado: 'pagado', pagadoEn: ahora, referenciaPasarela: accion.referencia }
+      accionBitacora = 'pago_recibido'
+      despuesEvento = { pago: { estado: 'pagado', referencia: accion.referencia, montoCentavos: n.pago.montoCentavos, creditoAplicadoCentavos: n.pago.creditoAplicadoCentavos } }
+      break
+    }
+    case 'registrar_reembolso': {
+      const pago = n.pago!
+      if (accion.montoCentavos > reembolsable(pago))
+        return fallo('REEMBOLSO_INVALIDO', `Solo se puede reembolsar hasta ${formatoQ(reembolsable(pago))}.`)
+      pago.reembolsos = [
+        ...pago.reembolsos,
+        { montoCentavos: accion.montoCentavos, motivo: accion.motivo, en: ahora, referencia: accion.referencia, destino: accion.destino },
+      ]
+      pago.estado = estadoTrasReembolso(pago)
+      accionBitacora = 'reembolso'
+      despuesEvento = { reembolso: { montoCentavos: accion.montoCentavos, destino: accion.destino, referencia: accion.referencia } }
+      break
+    }
+    case 'aplicar_credito': {
+      if (actor.tipo === 'cliente' && actor.id !== s.clienteId) return fallo('SIN_PERMISO', 'Esta solicitud no es tuya.')
+      const total = cotizacionVigente(s)?.montoCentavos ?? 0
+      const pedido = accion.montoCentavos ?? total
+      const plan = planAplicarCredito(ctx.creditos ?? [], s.clienteId, Math.min(pedido, total), ahora)
+      if (plan.aplicadoCentavos <= 0) return fallo('CREDITO_INVALIDO', 'No tienes saldo a favor disponible.')
+      const pago = n.pago ?? pagoNuevo(total)
+      const cubreTodo = plan.aplicadoCentavos >= total
+      n.pago = {
+        ...pago,
+        creditoAplicadoCentavos: plan.aplicadoCentavos,
+        montoCentavos: total - plan.aplicadoCentavos,
+        ...(cubreTodo ? { estado: 'pagado' as const, pagadoEn: ahora, referenciaPasarela: 'credito', enlace: null } : {}),
+      }
+      accionBitacora = 'credito_aplicado'
+      despuesEvento = { creditoAplicado: { centavos: plan.aplicadoCentavos, usos: plan.usos, pagoCompleto: cubreTodo } }
+      break
+    }
+    case 'registrar_intento_contacto': {
+      if (actor.tipo === 'proveedor' && !proveedorAsignado(actor, s)) return fallo('SIN_PERMISO', 'No eres el proveedor asignado.')
+      n.contactos = [...(s.contactos ?? []), { en: ahora, medio: accion.medio, nota: accion.nota, por: actor }]
+      accionBitacora = 'intento_de_contacto'
+      despuesEvento = { medio: accion.medio, intentos: n.contactos.length }
+      break
+    }
+    case 'reportar_sin_acceso': {
+      if (!proveedorAsignado(actor, s)) return fallo('SIN_PERMISO', 'No eres el proveedor asignado.')
+      n.sinAcceso = { reportadoEn: ahora, por: actor, nota: accion.nota, confirmadoEn: null, confirmadoPor: null }
+      accionBitacora = 'sin_acceso_reportado'
+      break
+    }
+    case 'confirmar_sin_acceso': {
+      const registro = registroCancelacion(s, actor.tipo, ahora, config, { motivo: 'sin_acceso' })
+      n.sinAcceso = { ...s.sinAcceso!, confirmadoEn: ahora, confirmadoPor: actor }
+      n.cancelacion = {
+        motivo: 'Nadie dio acceso al llegar',
+        por: actor,
+        en: ahora,
+        desdeEstado: s.estado,
+        ...registro,
+      }
+      if (n.enCamino) n.enCamino = null
+      nuevoEstado = 'cancelada'
+      accionBitacora = 'sin_acceso_confirmado'
+      break
+    }
+    case 'avisar_retraso': {
+      if (!proveedorAsignado(actor, s)) return fallo('SIN_PERMISO', 'No eres el proveedor asignado.')
+      n.retraso = { en: ahora, minutos: accion.minutos, motivo: accion.motivo, por: actor }
+      accionBitacora = 'retraso_avisado'
+      despuesEvento = { retraso: { minutos: accion.minutos } }
+      break
+    }
+    case 'elegir_compensacion': {
+      if (actor.id !== s.clienteId) return fallo('SIN_PERMISO', 'Esta solicitud no es tuya.')
+      const precio = cotizacionVigente(s)?.montoCentavos ?? 0
+      const monto = accion.opcion === 'reembolso_total' ? precio : Math.round((precio * config.politicas.compensacion.descuentoPorcentaje) / 100)
+      n.compensacion = { ...s.compensacion!, opcion: accion.opcion, montoCentavos: monto, elegidaEn: ahora }
+      accionBitacora = 'compensacion_elegida'
+      despuesEvento = { compensacion: { opcion: accion.opcion, montoCentavos: monto } }
+      break
+    }
+    case 'solicitar_repaso':
+    case 'reportar_dano':
+    case 'reportar_perdida': {
+      if (actor.id !== s.clienteId) return fallo('SIN_PERMISO', 'Esta solicitud no es tuya.')
+      const tipo = accion.tipo === 'solicitar_repaso' ? 'repaso' : accion.tipo === 'reportar_dano' ? 'dano' : 'perdida'
+      n.disputa = {
+        abiertaPor: actor,
+        en: ahora,
+        motivo: tipo,
+        tipo,
+        detalle: accion.detalle,
+        fotos: 'fotos' in accion ? accion.fotos : [],
+        montoEstimadoCentavos: accion.tipo === 'reportar_dano' ? (accion.montoEstimadoCentavos ?? null) : null,
+        venceRespuesta: tipo === 'repaso' ? vencimientoRespuestaRepaso(ahora, config.politicas.garantia.horasRespuestaRepaso) : null,
+        resolucion: null,
+      }
+      nuevoEstado = 'en_disputa'
+      accionBitacora = tipo === 'repaso' ? 'repaso_pedido' : tipo === 'dano' ? 'dano_reportado' : 'perdida_reportada'
+      despuesEvento = { tipo, estado: 'en_disputa', fotos: n.disputa.fotos?.length ?? 0 }
+      break
+    }
+    case 'programar_repaso': {
+      const limite = sumarHoras(s.disputa!.en, config.politicas.garantia.horasParaRepasar)
+      if (inicioTurno(accion.fecha, accion.turno) > limite)
+        return fallo('FECHA_INVALIDA', `El repaso se hace dentro de ${config.politicas.garantia.horasParaRepasar} horas del pedido.`)
+      n.disputa = {
+        ...s.disputa!,
+        resolucion: {
+          resultado: 'favor_cliente',
+          nota: accion.nota || 'Repaso sin costo programado.',
+          por: actor,
+          en: ahora,
+          forma: 'repaso',
+          repaso: { fecha: accion.fecha, turno: accion.turno },
+        },
+      }
+      nuevoEstado = 'cerrada'
+      accionBitacora = 'repaso_programado'
+      despuesEvento = { repaso: { fecha: accion.fecha, turno: accion.turno } }
+      break
+    }
+    case 'rechazar_repaso': {
+      n.disputa = {
+        ...s.disputa!,
+        resolucion: { resultado: 'favor_proveedor', nota: accion.motivo, por: actor, en: ahora, forma: 'ninguna' },
+      }
+      nuevoEstado = 'cerrada'
+      accionBitacora = 'repaso_rechazado'
+      break
+    }
+    case 'reportar_riesgo': {
+      if (!proveedorAsignado(actor, s)) return fallo('SIN_PERMISO', 'No eres el proveedor asignado.')
+      accionBitacora = 'riesgo_reportado'
+      despuesEvento = { detalle: accion.detalle.slice(0, 200) }
+      break
+    }
+    case 'retirarse_por_seguridad': {
+      if (!proveedorAsignado(actor, s)) return fallo('SIN_PERMISO', 'No eres el proveedor asignado.')
+      n.disputa = {
+        abiertaPor: actor,
+        en: ahora,
+        motivo: 'seguridad',
+        tipo: 'seguridad',
+        detalle: accion.detalle,
+        resolucion: null,
+      }
+      if (n.enCamino) n.enCamino = null
+      nuevoEstado = 'en_disputa'
+      accionBitacora = 'retiro_por_seguridad'
       break
     }
   }

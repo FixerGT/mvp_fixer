@@ -72,16 +72,35 @@ export interface Verificacion {
   } | null
 }
 
+/** Qué clase de reclamo es. `repaso` y `dano` llevan fotos y plazo; `seguridad` lo abre la persona que se retira. */
+export type TipoDisputa = 'general' | 'repaso' | 'dano' | 'perdida' | 'seguridad'
+
+export type FormaResolucion = 'reparar' | 'reponer' | 'pagar' | 'repaso' | 'ninguna'
+
 export interface Disputa {
   abiertaPor: Actor
   en: string
-  motivo: 'no_llego' | 'incompleto' | 'dano' | 'cobro' | 'otro'
+  motivo: 'no_llego' | 'incompleto' | 'dano' | 'cobro' | 'otro' | 'repaso' | 'perdida' | 'seguridad'
   detalle: string
+  /** Si falta, es un reclamo general de antes. */
+  tipo?: TipoDisputa
+  /** Fotos del reclamo, del almacén de archivos. */
+  fotos?: string[]
+  /** Lo que el cliente calcula que costó el daño. */
+  montoEstimadoCentavos?: number | null
+  /** Hasta cuándo el equipo responde (horas de atención). Solo en repasos. */
+  venceRespuesta?: string | null
   resolucion: {
     resultado: 'favor_cliente' | 'favor_proveedor' | 'parcial'
     nota: string
     por: Actor
     en: string
+    /** Cómo se resolvió. */
+    forma?: FormaResolucion
+    /** Lo que Fixer cubre, con tope por servicio. */
+    montoCubiertoCentavos?: number | null
+    /** Si se programó un repaso, cuándo (el equipo crea esa visita sin costo). */
+    repaso?: { fecha: string; turno: string } | null
   } | null
 }
 

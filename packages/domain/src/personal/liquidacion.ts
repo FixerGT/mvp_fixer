@@ -2,6 +2,7 @@ import { adicional, paquete, type Adicional, type PaqueteId } from '../catalogo/
 import type { PagoPersonal } from '../config/pago-personal'
 import type { Solicitud } from '../solicitud/tipos'
 import { diaDeLaSemana } from './disponibilidad'
+import { lunesDeLaSemana } from '../operacion/calendario'
 import { sumarDias } from '../util/tiempo'
 import type { Centavos } from '../util/dinero'
 
@@ -33,11 +34,6 @@ export interface Liquidacion {
   aprobadaEn: string | null
   pagadaEn: string | null
   referencia: string | null
-}
-
-/** Lunes de la semana de una fecha. */
-export function lunesDeLaSemana(fecha: string): string {
-  return sumarDias(fecha, -((diaDeLaSemana(fecha) + 6) % 7))
 }
 
 /** La semana que acaba de terminar vista desde `hoy` (lunes a domingo). */

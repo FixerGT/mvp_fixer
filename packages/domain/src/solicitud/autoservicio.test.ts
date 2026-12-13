@@ -9,8 +9,9 @@ import type { Actor, Proveedor, Solicitud } from './tipos'
 
 /*
  * Cancelar y cambiar la fecha desde el servicio. Servicio: lunes 30 nov, turno de la mañana
- * (8:00 en Guatemala = 14:00 UTC). Política de prueba: sin cargo hasta 24 h antes, 50 % después,
- * la mitad del cargo para la persona asignada, 2 cambios de fecha hasta 24 h antes.
+ * (8:00 en Guatemala = 14:00 UTC). Política de la BC: sin cargo hasta 24 h antes, 25 % después,
+ * 2 cambios de fecha con 24 h o más de aviso y uno gratis de última hora. Las pruebas que miran el
+ * reparto del cargo con el personal usan una política con el 50 % (PENDIENTE de Edgar: por defecto 0 %).
  */
 const FECHA = '2026-11-30'
 const INICIO = '2026-11-30T14:00:00.000Z'
@@ -104,6 +105,16 @@ describe('plazos del servicio', () => {
   })
 })
 
+/** Sin retracto: estas pruebas miran el cargo por cancelar tarde, que el retracto (5 días hábiles tras contratar) anula. */
+const SIN_RETRACTO: FixoConfig = {
+  ...FIXO_CONFIG,
+  politicas: { ...FIXO_CONFIG.politicas, retracto: { diasHabiles: 0 } },
+}
+const CON_PERSONAL_50: FixoConfig = {
+  ...SIN_RETRACTO,
+  politicas: { ...SIN_RETRACTO.politicas, cancelacion: { ...SIN_RETRACTO.politicas.cancelacion, porcentajeParaPersonal: 50 } },
+}
+
 describe('cancelar según la política', () => {
   it('sin cargo hasta 24 h antes; el límite exacto todavía es sin cargo', () => {
     const s = asignada()
@@ -112,9 +123,14 @@ describe('cancelar según la política', () => {
     expect(enElLimite).toMatchObject({ sinCargoHasta: LIMITE, conCargo: false, cargoCentavos: 0, devolucionCentavos: 35_000 })
   })
 
-  it('un segundo después del límite cobra el 50 % y la mitad es para la persona asignada', () => {
-    const v = vistaCancelacion(asignada(), 'cliente', '2026-11-29T14:00:01.000Z', FIXO_CONFIG)
-    expect(v).toMatchObject({ conCargo: true, cargoCentavos: 17_500, paraPersonalCentavos: 8_750, devolucionCentavos: 17_500 })
+  it('un segundo después del límite cobra el 25 % (y el personal no recibe parte por defecto)', () => {
+    const v = vistaCancelacion(asignada(), 'cliente', '2026-11-29T14:00:01.000Z', SIN_RETRACTO)
+    expect(v).toMatchObject({ conCargo: true, cargoCentavos: 8_750, paraPersonalCentavos: 0, devolucionCentavos: 26_250, regla: 'tardia' })
+  })
+
+  it('si la política da la mitad del cargo al personal, la persona asignada la recibe', () => {
+    const v = vistaCancelacion(asignada(), 'cliente', '2026-11-29T14:00:01.000Z', CON_PERSONAL_50)
+    expect(v).toMatchObject({ cargoCentavos: 8_750, paraPersonalCentavos: 4_375 })
   })
 
   it('antes de aceptar el precio nunca hay cargo', () => {
@@ -132,8 +148,8 @@ describe('cancelar según la política', () => {
 
   it('sin persona asignada, el cargo no tiene parte para el personal', () => {
     const s = asignada({ estado: 'confirmada', proveedorId: null })
-    const v = vistaCancelacion(s, 'cliente', '2026-11-30T13:00:00.000Z', FIXO_CONFIG)
-    expect(v.cargoCentavos).toBe(17_500)
+    const v = vistaCancelacion(s, 'cliente', '2026-11-30T13:00:00.000Z', CON_PERSONAL_50)
+    expect(v.cargoCentavos).toBe(8_750)
     expect(v.paraPersonalCentavos).toBe(0)
   })
 
@@ -145,13 +161,14 @@ describe('cancelar según la política', () => {
   })
 
   it('aplicar guarda el cargo que vio el cliente; a tiempo no guarda cargo pero sí la devolución', () => {
-    const tarde = aplicar(asignada(), { tipo: 'cancelar', motivo: 'Me surgió un viaje' }, ctx(cliente, '2026-11-30T10:00:00.000Z'))
+    const tarde = aplicar(asignada(), { tipo: 'cancelar', motivo: 'Me surgió un viaje' }, { ...ctx(cliente, '2026-11-30T10:00:00.000Z'), config: CON_PERSONAL_50 })
     expect(tarde.ok).toBe(true)
     if (!tarde.ok) return
     expect(tarde.valor.solicitud.estado).toBe('cancelada')
     expect(tarde.valor.solicitud.cancelacion).toMatchObject({
       sinCargoHasta: LIMITE,
-      cargo: { cargoCentavos: 17_500, paraPersonalCentavos: 8_750, devolucionCentavos: 17_500 },
+      regla: 'tardia',
+      cargo: { cargoCentavos: 8_750, paraPersonalCentavos: 4_375, devolucionCentavos: 26_250 },
     })
 
     const aTiempo = aplicar(asignada(), { tipo: 'cancelar', motivo: 'Me surgió un viaje' }, ctx(cliente, ANTES))
@@ -159,6 +176,8 @@ describe('cancelar según la política', () => {
       cargoCentavos: 0,
       paraPersonalCentavos: 0,
       devolucionCentavos: 35_000,
+      reembolsoCentavos: 35_000,
+      creditoCentavos: 0,
     })
 
     const sinPrecio = aplicar(base(), { tipo: 'cancelar', motivo: 'Ya no lo necesito' }, ctx(cliente, ANTES))
@@ -167,10 +186,11 @@ describe('cancelar según la política', () => {
 
   it('con otra política (monto fijo, 0 % al personal) cambia sin tocar reglas', () => {
     const config: FixoConfig = {
-      ...FIXO_CONFIG,
+      ...SIN_RETRACTO,
       politicas: {
-        ...FIXO_CONFIG.politicas,
+        ...SIN_RETRACTO.politicas,
         cancelacion: { horasSinCargo: 12, cargoTardio: { tipo: 'monto', centavos: 10_000 }, porcentajeParaPersonal: 0 },
+        retracto: { diasHabiles: 0 },
       },
     }
     const s = asignada()
@@ -221,9 +241,9 @@ describe('cambiar la fecha', () => {
     expect(limiteReprogramacion(s, FIXO_CONFIG)).toBe(LIMITE)
     const accion = { tipo: 'reprogramar' as const, fecha: '2026-12-03', turno: 'manana' as const, motivo: '' }
     expect(aplicar(s, accion, ctx(cliente, LIMITE)).ok).toBe(true)
+    // Un segundo después: es un cambio de última hora (uno gratis, a una fecha cercana).
     const tarde = aplicar(s, accion, ctx(cliente, '2026-11-29T14:00:01.000Z'))
-    expect(tarde.ok).toBe(false)
-    if (!tarde.ok) expect(tarde.error.codigo).toBe('FUERA_DE_PLAZO')
+    expect(tarde.ok && tarde.valor.solicitud.reprogramaciones?.[0]).toMatchObject({ sinAnticipacion: true, motivoTipo: 'cliente' })
     expect(aplicar(s, accion, ctx(agente, '2026-11-29T14:00:01.000Z')).ok).toBe(true)
   })
 
@@ -256,8 +276,8 @@ describe('cambiar la fecha', () => {
       if (!r.ok) expect(r.error.codigo).toBe('FECHA_INVALIDA')
     }
     expect(probar(FECHA, 'tarde').ok).toBe(true)
-    expect(probar('2026-11-29').ok).toBe(true)
-    expect(probar('2027-01-27').ok).toBe(true)
+    expect(probar('2026-11-30', 'tarde').ok).toBe(true)
+    expect(probar('2027-01-27').ok).toBe(true) // miércoles, 60 días
   })
 
   it('no se cambia si ya va en camino, está en curso o terminó', () => {
@@ -274,7 +294,7 @@ describe('cambiar la fecha', () => {
   it('el límite de horas sale de la configuración', () => {
     const config: FixoConfig = {
       ...FIXO_CONFIG,
-      politicas: { ...FIXO_CONFIG.politicas, reprogramacion: { maximas: 1, horasAntes: 2, diasMaximos: 7 } },
+      politicas: { ...FIXO_CONFIG.politicas, reprogramacion: { ...FIXO_CONFIG.politicas.reprogramacion, maximas: 1, horasAntes: 2, diasMaximos: 7 } },
     }
     const s = asignada()
     expect(limiteReprogramacion(s, config)).toBe(sumarHoras(INICIO, -2))

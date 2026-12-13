@@ -11,7 +11,7 @@ export interface EleccionPropina {
 export const PROPINA_INICIAL = (config: FixoConfig): EleccionPropina => ({
   opcion: 'sin',
   otroMonto: '',
-  metodo: config.politicas.propina.metodos[0] ?? 'efectivo',
+  metodo: config.politicas.propina.metodos[0] ?? 'tarjeta',
 })
 
 /** La propina en centavos y su método, null si no deja, o un error para mostrar. */

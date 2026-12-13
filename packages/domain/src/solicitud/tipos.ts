@@ -3,6 +3,8 @@ import type { TurnoId } from '../catalogo/turnos'
 import type { HogarSnapshot } from '../hogar/tipos'
 import type { Centavos } from '../util/dinero'
 import type { Propina } from '../pagos/propina'
+import type { Pago } from '../pagos/pago'
+import type { LineaCotizacion } from '../catalogo/tarifario'
 import type { EnCamino } from './en-camino'
 import type { CambioPersona, ModoSolicitud, Ofrecimiento, RespuestaOfrecimiento } from './modos'
 import type { Publicacion } from './ofertas'
@@ -66,10 +68,19 @@ export interface InmuebleLegacy {
   notas: string
 }
 
+/** De dónde salió el precio: el tarifario (se cerró solo), el equipo a mano, o la oferta elegida. */
+export type OrigenCotizacion = 'tarifario' | 'equipo' | 'oferta'
+
 export interface Cotizacion {
   version: number
   montoCentavos: Centavos
   detalle: string
+  /** Si falta, la cotización es de antes de los precios del tarifario. */
+  origen?: OrigenCotizacion
+  /** Versión del tarifario con la que se calculó. El precio aceptado no cambia si el tarifario cambia. */
+  tarifarioId?: string
+  /** Las líneas tal como las vio el cliente: el recibo las usa y no recalcula nada. */
+  lineas?: LineaCotizacion[]
   creadaPor: Actor
   creadaEn: string
   vigente: boolean
@@ -111,9 +122,17 @@ export interface CargoCancelacion {
   cargoCentavos: Centavos
   /** Lo que recibe la persona que estaba asignada. */
   paraPersonalCentavos: Centavos
-  /** Lo que se le devuelve al cliente si ya había pagado. */
+  /** Lo que se le devuelve al cliente si ya había pagado (a la tarjeta más crédito). */
   devolucionCentavos: Centavos
+  /** La parte que vuelve a la tarjeta. */
+  reembolsoCentavos?: Centavos
+  /** La parte que queda como crédito. */
+  creditoCentavos?: Centavos
 }
+
+/** Qué regla de la política aplicó al cancelar. */
+export type ReglaCancelacion = 'sin_precio' | 'sin_cargo' | 'tardia' | 'retracto' | 'sin_acceso' | 'equipo'
+export type DestinoDevolucion = 'reembolso' | 'credito'
 
 export interface Cancelacion {
   motivo: string
@@ -123,12 +142,50 @@ export interface Cancelacion {
   /** Hasta cuándo no tenía cargo (si ya había aceptado el precio). */
   sinCargoHasta?: string | null
   cargo?: CargoCancelacion | null
+  regla?: ReglaCancelacion
+  /** Días de vigencia del crédito (null: no vence). */
+  diasCredito?: number | null
 }
 
 export interface PasoHistorial {
   estado: Estado
   en: string
   por: Actor
+}
+
+/** Cómo se registran los intentos de contactar al cliente. */
+export interface IntentoContacto {
+  en: string
+  medio: 'llamada' | 'chat' | 'whatsapp'
+  nota: string
+  por: Actor
+}
+
+export interface SinAcceso {
+  reportadoEn: string
+  por: Actor
+  nota: string
+  confirmadoEn: string | null
+  confirmadoPor: Actor | null
+}
+
+export interface AvisoRetraso {
+  en: string
+  minutos: number
+  motivo: string
+  por: Actor
+}
+
+export type OpcionCompensacion = 'reembolso_total' | 'descuento_10'
+
+export interface Compensacion {
+  minutosTarde: number
+  detectadaEn: string
+  /** Lo que eligió el cliente. null mientras no responda. */
+  opcion: OpcionCompensacion | null
+  /** Lo que se le devuelve según su elección (el equipo lo paga). */
+  montoCentavos: Centavos
+  elegidaEn: string | null
 }
 
 export type MetodoPago = 'transferencia' | 'tarjeta' | 'efectivo'
@@ -190,6 +247,20 @@ export interface Solicitud {
   reprogramaciones?: Reprogramacion[]
   /** Propina del cliente para la persona que hizo el servicio. */
   propina?: Propina | null
+  /** Pago con tarjeta por enlace (`pagos/pago.ts`). Falta en solicitudes anteriores, que pagaron con comprobante. */
+  pago?: Pago | null
+  /** Con «Esencial rápido» van 2 personas. Si falta, es 1. */
+  personasRequeridas?: 1 | 2
+  /** La segunda persona del «Esencial rápido» (la primera está en `proveedorId`). */
+  segundaPersonaId?: string | null
+  /** Intentos de contactar al cliente cuando nadie abre (llamada o chat). */
+  contactos?: IntentoContacto[]
+  /** Nadie dio acceso: lo reporta la persona y lo confirma el equipo. */
+  sinAcceso?: SinAcceso | null
+  /** Aviso de la persona de que llegará tarde. Con aviso no hay compensación por tardanza. */
+  retraso?: AvisoRetraso | null
+  /** Compensación por tardanza (más de 30 minutos sin aviso): el cliente elige cuál. */
+  compensacion?: Compensacion | null
   /** @deprecated Hasta bloque D en web; el mock lo rellena al leer. */
   servicioId?: string
   municipioId?: MunicipioId

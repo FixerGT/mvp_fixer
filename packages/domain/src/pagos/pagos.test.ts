@@ -69,55 +69,51 @@ const ctx = (): Contexto => ({
 })
 
 describe('propina', () => {
-  it('entre el mínimo y el máximo, en centavos enteros y con un método permitido', () => {
-    expect(revisarPropina(2_000, 'transferencia', FIXO_CONFIG).ok).toBe(true)
-    expect(revisarPropina(500, 'efectivo', FIXO_CONFIG).ok).toBe(true)
-    expect(revisarPropina(50_000, 'efectivo', FIXO_CONFIG).ok).toBe(true)
+  it('entre el mínimo y el máximo, en centavos enteros y solo con tarjeta', () => {
+    expect(revisarPropina(2_000, 'tarjeta', FIXO_CONFIG).ok).toBe(true)
+    expect(revisarPropina(500, 'tarjeta', FIXO_CONFIG).ok).toBe(true)
+    expect(revisarPropina(50_000, 'tarjeta', FIXO_CONFIG).ok).toBe(true)
     for (const [monto, metodo] of [
-      [499, 'efectivo'],
-      [50_001, 'efectivo'],
-      [1_000.5, 'efectivo'],
-      [2_000, 'tarjeta'],
+      [499, 'tarjeta'],
+      [50_001, 'tarjeta'],
+      [1_000.5, 'tarjeta'],
+      [2_000, 'efectivo'],
+      [2_000, 'transferencia'],
     ] as const) {
       const r = revisarPropina(monto, metodo, FIXO_CONFIG)
       expect(r.ok, `${monto} ${metodo}`).toBe(false)
     }
-    const conTarjeta: FixoConfig = {
-      ...FIXO_CONFIG,
-      politicas: { ...FIXO_CONFIG.politicas, propina: { ...FIXO_CONFIG.politicas.propina, metodos: ['tarjeta'] } },
-    }
-    expect(revisarPropina(2_000, 'tarjeta', conTarjeta).ok).toBe(true)
   })
 
   it('se registra una vez, para la persona que hizo el servicio, y queda en la bitácora sin más datos', () => {
-    const r = aplicar(cerrada(), { tipo: 'dar_propina', montoCentavos: 3_000, metodo: 'efectivo' }, ctx())
+    const r = aplicar(cerrada(), { tipo: 'dar_propina', montoCentavos: 3_000, metodo: 'tarjeta' }, ctx())
     expect(r.ok).toBe(true)
     if (!r.ok) return
     expect(r.valor.solicitud.propina).toEqual({
       montoCentavos: 3_000,
-      metodo: 'efectivo',
+      metodo: 'tarjeta',
       proveedorId: 'p1',
       paraPersonalCentavos: 3_000,
       en: AHORA,
       pagadaAlPersonalEn: null,
     })
-    expect(r.valor.evento).toMatchObject({ accion: 'dar_propina', despues: { propinaDada: { montoCentavos: 3_000, metodo: 'efectivo' }, propina: { montoCentavos: 3_000 } } })
-    const otra = aplicar(r.valor.solicitud, { tipo: 'dar_propina', montoCentavos: 1_000, metodo: 'efectivo' }, ctx())
+    expect(r.valor.evento).toMatchObject({ accion: 'dar_propina', despues: { propinaDada: { montoCentavos: 3_000, metodo: 'tarjeta' }, propina: { montoCentavos: 3_000 } } })
+    const otra = aplicar(r.valor.solicitud, { tipo: 'dar_propina', montoCentavos: 1_000, metodo: 'tarjeta' }, ctx())
     expect(otra.ok).toBe(false)
     if (!otra.ok) expect(otra.error.codigo).toBe('YA_TIENE_PROPINA')
   })
 
   it('solo al terminar y solo el cliente', () => {
-    const r = aplicar(cerrada({ estado: 'finalizada' }), { tipo: 'dar_propina', montoCentavos: 3_000, metodo: 'efectivo' }, ctx())
+    const r = aplicar(cerrada({ estado: 'finalizada' }), { tipo: 'dar_propina', montoCentavos: 3_000, metodo: 'tarjeta' }, ctx())
     expect(r.ok).toBe(false)
-    const delEquipo = aplicar(cerrada(), { tipo: 'dar_propina', montoCentavos: 3_000, metodo: 'efectivo' }, { ...ctx(), actor: agente })
+    const delEquipo = aplicar(cerrada(), { tipo: 'dar_propina', montoCentavos: 3_000, metodo: 'tarjeta' }, { ...ctx(), actor: agente })
     expect(delEquipo.ok).toBe(false)
   })
 })
 
 describe('recibo', () => {
   it('servicio cerrado: precio acordado, propina, total, método y nota de que no es factura', () => {
-    const s = cerrada({ propina: { montoCentavos: 3_000, metodo: 'efectivo', proveedorId: 'p1', paraPersonalCentavos: 3_000, en: AHORA, pagadaAlPersonalEn: null } })
+    const s = cerrada({ propina: { montoCentavos: 3_000, metodo: 'tarjeta', proveedorId: 'p1', paraPersonalCentavos: 3_000, en: AHORA, pagadaAlPersonalEn: null } })
     const r = reciboDe(s, SERVICIOS_INICIALES, 'Rosa Méndez')
     expect(r).toMatchObject({
       numero: 'R-FX-0001',
@@ -126,7 +122,7 @@ describe('recibo', () => {
       propinaCentavos: 3_000,
       totalCentavos: 38_000,
       metodoPago: 'transferencia',
-      metodoPropina: 'efectivo',
+      metodoPropina: 'tarjeta',
       pagoVerificadoEn: '2026-11-28T17:00:00.000Z',
       emitidoEn: '2026-11-30T20:00:00.000Z',
       personal: 'Rosa',

@@ -89,10 +89,22 @@ export const accionSchema = z.discriminatedUnion('tipo', [
     detalle: texto(500).min(3, 'Explica qué incluye'),
   }),
   z.object({ tipo: z.literal('aceptar_cotizacion'), version: z.number().int().positive() }),
+  /** Cambiar el precio ya aceptado, con motivo: vuelve a «cotizada» y el cliente acepta de nuevo. Nunca con el pago hecho. */
+  z.object({
+    tipo: z.literal('recotizar'),
+    montoCentavos: z.number().int().positive().max(100_000_00),
+    detalle: texto(500).min(3, 'Explica qué incluye'),
+    motivo,
+  }),
   z.object({ tipo: z.literal('subir_comprobante'), archivo: archivoComprobanteSchema }),
   z.object({ tipo: z.literal('verificar_comprobante') }),
   z.object({ tipo: z.literal('rechazar_comprobante'), motivo }),
-  z.object({ tipo: z.literal('asignar'), proveedorId: z.string().min(1) }),
+  z.object({
+    tipo: z.literal('asignar'),
+    proveedorId: z.string().min(1),
+    /** «Esencial rápido»: la segunda persona. */
+    segundaPersonaId: z.string().min(1).optional(),
+  }),
   /** "Voy en camino": la persona asignada salió hacia la casa. No lleva ubicación. */
   z.object({ tipo: z.literal('marcar_en_camino') }),
   z.object({
@@ -130,13 +142,24 @@ export const accionSchema = z.discriminatedUnion('tipo', [
     tipo: z.literal('resolver_disputa'),
     resultado: z.enum(['favor_cliente', 'favor_proveedor', 'parcial']),
     nota: texto(500).min(10, 'Escribe al menos 10 caracteres'),
+    /** Cómo se resolvió: Fixer repara, repone o paga. */
+    forma: z.enum(['reparar', 'reponer', 'pagar', 'ninguna']).optional(),
+    /** Lo que Fixer cubre (centavos). Tope por servicio en `politicas.garantia`. */
+    montoCubiertoCentavos: z.number().int().min(0).max(100_000_00).nullish(),
   }),
   z.object({
     tipo: z.literal('registrar_llamada'),
     resultado: z.enum(['conforme', 'con_observaciones', 'no_contesta']),
     nota: texto(500).default(''),
   }),
-  z.object({ tipo: z.literal('cancelar'), motivo }),
+  z.object({
+    tipo: z.literal('cancelar'),
+    motivo,
+    /** Adónde va lo que se devuelve. Por defecto, la tarjeta. */
+    destino: z.enum(['reembolso', 'credito']).optional(),
+    /** Solo el equipo: lluvia fuerte, bloqueos, cortes de agua o luz. */
+    fuerzaMayor: z.boolean().optional(),
+  }),
   // ---------- «Fixer elige» (modos.ts) ----------
   /** Ofrecer el servicio a una persona; sin `proveedorId`, a la mejor disponible. */
   z.object({ tipo: z.literal('ofrecer_servicio'), proveedorId: z.string().min(1).optional() }),
@@ -167,7 +190,68 @@ export const accionSchema = z.discriminatedUnion('tipo', [
     fecha: z.string().regex(FECHA_RE, 'Fecha inválida'),
     turno: z.enum(TURNO_IDS),
     motivo: texto(300).default(''),
+    /** El cliente cambia por su cuenta; el equipo puede marcar fuerza mayor (sin cargo ni descuento del límite). */
+    motivoTipo: z.enum(['cliente', 'equipo', 'fuerza_mayor']).optional(),
   }),
+  // ---------- Pago con tarjeta por enlace (`pagos/pago.ts`) ----------
+  /** El equipo pega el enlace de pago oficial que creó en la pasarela o el banco. */
+  z.object({
+    tipo: z.literal('registrar_enlace_pago'),
+    url: z.string().trim().url().max(500),
+    proveedor: texto(40).min(1).default('manual'),
+    referencia: texto(80).min(1),
+    venceEn: z.string().min(1).nullish(),
+  }),
+  /** El pago se hizo: lo marca el equipo con la referencia, o la pasarela por su webhook. */
+  z.object({ tipo: z.literal('registrar_pago'), referencia: texto(80).min(1) }),
+  z.object({
+    tipo: z.literal('registrar_reembolso'),
+    montoCentavos: z.number().int().positive().max(100_000_00),
+    motivo,
+    referencia: texto(80).min(1),
+    destino: z.enum(['tarjeta', 'credito']).default('tarjeta'),
+  }),
+  /** Usar el saldo a favor para pagar (todo o una parte). */
+  z.object({ tipo: z.literal('aplicar_credito'), montoCentavos: z.number().int().positive().max(100_000_00).optional() }),
+  // ---------- Nadie da acceso, retraso y compensación ----------
+  z.object({
+    tipo: z.literal('registrar_intento_contacto'),
+    medio: z.enum(['llamada', 'chat', 'whatsapp']),
+    nota: texto(200).default(''),
+  }),
+  z.object({ tipo: z.literal('reportar_sin_acceso'), nota: texto(300).default('') }),
+  z.object({ tipo: z.literal('confirmar_sin_acceso'), nota: texto(300).default('') }),
+  z.object({
+    tipo: z.literal('avisar_retraso'),
+    minutos: z.number().int().min(5).max(180),
+    motivo,
+  }),
+  z.object({ tipo: z.literal('elegir_compensacion'), opcion: z.enum(['reembolso_total', 'descuento_10']) }),
+  // ---------- Garantía: repaso, daños, pérdidas y riesgo ----------
+  z.object({
+    tipo: z.literal('solicitar_repaso'),
+    detalle: texto(500).min(10, 'Cuéntanos qué faltó'),
+    fotos: z.array(z.string().min(1).max(64)).min(1, 'Agrega al menos una foto').max(6),
+  }),
+  z.object({
+    tipo: z.literal('reportar_dano'),
+    detalle: texto(500).min(10, 'Cuéntanos qué pasó'),
+    fotos: z.array(z.string().min(1).max(64)).min(1, 'Agrega al menos una foto').max(6),
+    montoEstimadoCentavos: z.number().int().min(0).max(100_000_00).nullish(),
+  }),
+  z.object({ tipo: z.literal('reportar_perdida'), detalle: texto(500).min(10, 'Describe el objeto y dónde estaba') }),
+  /** El equipo acepta el repaso y fija cuándo se hace (dentro de las 72 horas). */
+  z.object({
+    tipo: z.literal('programar_repaso'),
+    fecha: z.string().regex(FECHA_RE, 'Fecha inválida'),
+    turno: z.enum(TURNO_IDS),
+    nota: texto(300).default(''),
+  }),
+  z.object({ tipo: z.literal('rechazar_repaso'), motivo }),
+  /** La persona avisa de una tarea de riesgo: no cambia el estado, avisa al equipo. */
+  z.object({ tipo: z.literal('reportar_riesgo'), detalle: texto(500).min(5, 'Cuéntanos qué riesgo ves') }),
+  /** La persona se retira por seguridad: pasa a revisión del equipo. */
+  z.object({ tipo: z.literal('retirarse_por_seguridad'), detalle: texto(500).min(5, 'Cuéntanos qué pasó') }),
   /** Propina opcional al terminar (`pagos/propina.ts`). En centavos. */
   z.object({
     tipo: z.literal('dar_propina'),

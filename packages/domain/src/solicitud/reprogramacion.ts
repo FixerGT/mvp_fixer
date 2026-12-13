@@ -1,6 +1,7 @@
 import type { TurnoId } from '../catalogo/turnos'
 import type { FixoConfig } from '../config/fixo.config'
 import { buscarChoque } from '../reglas/choques'
+import { validarFechaServicio } from '../catalogo/tarifario'
 import { hoyEnGuatemala, sumarDias, sumarHoras } from '../util/tiempo'
 import { inicioServicio } from './cancelacion'
 import type { CodigoError, Resultado } from './maquina'
@@ -27,7 +28,13 @@ export interface Reprogramacion {
   asignacion: AsignacionTrasCambio
   /** Quién estaba asignada antes del cambio (para avisarle). */
   proveedorAnteriorId: string | null
+  /** El cambio se hizo con menos de 24 horas de aviso (el cliente tiene uno gratis). */
+  sinAnticipacion?: boolean
+  /** Por qué: el cliente, el equipo o fuerza mayor (lluvia fuerte, bloqueos, cortes de agua o luz). */
+  motivoTipo?: MotivoReprogramacion
 }
+
+export type MotivoReprogramacion = 'cliente' | 'equipo' | 'fuerza_mayor'
 
 export const ESTADOS_REPROGRAMABLES: readonly Estado[] = [
   'solicitada',
@@ -47,6 +54,16 @@ const OK = { ok: true as const, valor: true as const }
 /** Cambios de fecha que hizo el cliente. Los del equipo no cuentan para el límite. */
 export function reprogramacionesDelCliente(s: Solicitud): number {
   return (s.reprogramaciones ?? []).filter((r) => r.por.tipo === 'cliente').length
+}
+
+/** Cambios del cliente con 24 horas o más de aviso. */
+export function reprogramacionesConAviso(s: Solicitud): number {
+  return (s.reprogramaciones ?? []).filter((r) => r.por.tipo === 'cliente' && !r.sinAnticipacion).length
+}
+
+/** Cambios del cliente con menos de 24 horas de aviso (se permite uno gratis). */
+export function reprogramacionesTardiasDelCliente(s: Solicitud): number {
+  return (s.reprogramaciones ?? []).filter((r) => r.por.tipo === 'cliente' && r.sinAnticipacion === true).length
 }
 
 /** Último momento para que el cliente cambie la fecha. */
@@ -74,29 +91,44 @@ export function puedeReprogramar(
     return fallo('ESTADO_INVALIDO', 'Ya no se puede cambiar la fecha de este servicio.')
   if (s.enCamino) return fallo('ESTADO_INVALIDO', 'Tu personal ya va en camino: escríbenos para cambiar la fecha.')
   if (INTERNOS.includes(actor)) return OK
-  const max = config.politicas.reprogramacion.maximas
-  if (reprogramacionesDelCliente(s) >= max)
+  const pol = config.politicas.reprogramacion
+  if (ahora && ahora > limiteReprogramacion(s, config)) {
+    // Menos de 24 horas: un solo cambio gratis y a una fecha cercana.
+    if (reprogramacionesTardiasDelCliente(s) >= pol.sinAnticipacion.maximas)
+      return fallo(
+        'LIMITE_REPROGRAMACIONES',
+        'Ya usaste el cambio gratis de última hora. Escríbenos o cancela.',
+      )
+    return OK
+  }
+  if (reprogramacionesConAviso(s) >= pol.maximas)
     return fallo(
       'LIMITE_REPROGRAMACIONES',
-      max === 1
+      pol.maximas === 1
         ? 'Ya cambiaste la fecha una vez. Para otro cambio, escríbenos.'
-        : `Ya cambiaste la fecha ${max} veces. Para otro cambio, escríbenos.`,
-    )
-  if (ahora && ahora > limiteReprogramacion(s, config))
-    return fallo(
-      'FUERA_DE_PLAZO',
-      `La fecha se cambia hasta ${config.politicas.reprogramacion.horasAntes} horas antes. Escríbenos o cancela.`,
+        : `Ya cambiaste la fecha ${pol.maximas} veces. Para otro cambio, escríbenos.`,
     )
   return OK
 }
 
-/** La nueva fecha y turno: distinta de la actual y dentro del rango. */
+/** ¿Este cambio se hace con menos de 24 horas de aviso? */
+export function esCambioTardio(s: Pick<Solicitud, 'fecha' | 'turno'>, ahora: string, config: FixoConfig): boolean {
+  return ahora > limiteReprogramacion(s, config)
+}
+
+/**
+ * La nueva fecha y turno: distinta de la actual, dentro del rango, de lunes a sábado (o domingo con
+ * 48 horas de aviso) y, si el cambio es de última hora, dentro de 15 días de la fecha original.
+ * La fuerza mayor y el equipo no tienen el tope de 15 días.
+ */
 export function revisarNuevaFecha(
   s: Solicitud,
   fecha: string,
   turno: TurnoId,
   ahora: string,
   config: FixoConfig,
+  actor: TipoActor = 'cliente',
+  motivoTipo: MotivoReprogramacion = 'cliente',
 ): Resultado<true> {
   if (fecha === s.fecha && turno === s.turno)
     return fallo('FECHA_INVALIDA', 'Elige un día o un turno distinto al que tienes.')
@@ -107,6 +139,18 @@ export function revisarNuevaFecha(
       'FECHA_INVALIDA',
       `Elige una fecha dentro de los próximos ${config.politicas.reprogramacion.diasMaximos} días.`,
     )
+  const f = validarFechaServicio({ fecha, turno, ahora })
+  if (!f.ok && f.motivo === 'domingo_sin_anticipacion')
+    return fallo('FECHA_INVALIDA', 'El domingo se reserva con 48 horas de anticipación. Elige otro día.')
+  const libre = INTERNOS.includes(actor) && motivoTipo !== 'cliente'
+  if (!libre && esCambioTardio(s, ahora, config)) {
+    const tope = sumarDias(s.fecha, config.politicas.reprogramacion.sinAnticipacion.diasMaximos)
+    if (fecha > tope)
+      return fallo(
+        'FECHA_INVALIDA',
+        `Con menos de ${config.politicas.reprogramacion.horasAntes} horas de aviso, el cambio es a una fecha dentro de ${config.politicas.reprogramacion.sinAnticipacion.diasMaximos} días del servicio.`,
+      )
+  }
   return OK
 }
 
@@ -131,8 +175,10 @@ export interface VistaReprogramacion {
   motivo: string | null
   /** Hasta cuándo se puede cambiar (cliente). */
   hasta: string
-  /** Cambios que le quedan al cliente. */
+  /** Cambios que le quedan al cliente (con aviso de 24 horas o más). */
   restantes: number
+  /** Hoy el cambio es de última hora: uno gratis y a una fecha cercana. */
+  ultimaHora: boolean
   rango: { desde: string; hasta: string }
 }
 
@@ -147,7 +193,8 @@ export function vistaReprogramacion(
     puede: r.ok,
     motivo: r.ok ? null : r.error.mensaje,
     hasta: limiteReprogramacion(s, config),
-    restantes: Math.max(0, config.politicas.reprogramacion.maximas - reprogramacionesDelCliente(s)),
+    restantes: Math.max(0, config.politicas.reprogramacion.maximas - reprogramacionesConAviso(s)),
+    ultimaHora: esCambioTardio(s, ahora, config),
     rango: rangoNuevaFecha(ahora, config),
   }
 }

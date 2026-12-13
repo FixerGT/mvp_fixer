@@ -1,0 +1,8 @@
+# Los archivos que corren en Linux (contenedores y servidor) siempre con salto de línea LF,
+# aunque se abran en Windows: un CRLF dentro de un script de bash lo rompe ("bash\r: no encontrado").
+*.sh text eol=lf
+*.Dockerfile text eol=lf
+Dockerfile text eol=lf
+Caddyfile text eol=lf
+infra/**/*.yml text eol=lf
+.dockerignore text eol=lf

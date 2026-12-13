@@ -179,3 +179,19 @@ describe('salud y avisos', () => {
     expect(avisos[0]?.destino.telefono).toBe('••••••02')
   })
 })
+
+describe('salud del trabajador', () => {
+  it('503 si nunca corrió o lleva más de 5 minutos; 200 si está al día', async () => {
+    let ahora = '2026-11-28T15:00:00.000Z'
+    const api = await apiDePrueba({ reloj: () => ahora })
+    const n = api.navegador()
+    expect((await n.fetch(`${URL_API}/v1/salud/trabajador`)).status).toBe(503)
+    const { correrCiclo } = await import('../trabajador/ciclo')
+    const { enviadorNulo } = await import('../trabajador/cola')
+    await correrCiclo(api.deps, enviadorNulo)
+    expect((await n.fetch(`${URL_API}/v1/salud/trabajador`)).status).toBe(200)
+    ahora = '2026-11-28T15:06:00.000Z'
+    expect((await n.fetch(`${URL_API}/v1/salud/trabajador`)).status).toBe(503)
+    await api.cerrar()
+  })
+})

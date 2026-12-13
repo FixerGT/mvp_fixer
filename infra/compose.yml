@@ -1,0 +1,123 @@
+# Fixer en un solo servidor: Caddy (HTTPS) → web y API → Postgres. Un trabajador aparte corre las tareas.
+#
+#   cp infra/.env.example infra/.env     # y llenar los secretos (docs/operacion/secretos.md)
+#   docker compose -f infra/compose.yml --env-file infra/.env up -d --build
+#
+# Postgres no expone puertos: solo lo ven la API, el trabajador y el respaldo, por la red interna.
+name: fixer
+
+services:
+  caddy:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMINIO: ${DOMINIO:?falta DOMINIO en infra/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_datos:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks: [interna]
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_SITIO_URL: ${ORIGEN_PUBLICO:-https://${DOMINIO}}
+        NEXT_PUBLIC_FIXER_MOCK: ${NEXT_PUBLIC_FIXER_MOCK:-0}
+        NEXT_PUBLIC_MAPA_ESTILO_URL: ${NEXT_PUBLIC_MAPA_ESTILO_URL:-}
+        NEXT_PUBLIC_RUTAS_URL: ${NEXT_PUBLIC_RUTAS_URL:-}
+    restart: unless-stopped
+    networks: [interna]
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      FIXER_API_HOST: 0.0.0.0
+      DATABASE_URL: postgres://fixer:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD}@postgres:5432/fixer
+      FIXER_ORIGENES: ${ORIGEN_PUBLICO:-https://${DOMINIO}}
+      FIXER_SITIO_URL: ${ORIGEN_PUBLICO:-https://${DOMINIO}}
+      FIXER_CONFIAR_PROXY: "1"
+      # La API aplica las migraciones al arrancar; el trabajador espera a que esté sana.
+      FIXER_MIGRAR_AL_ARRANCAR: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [interna]
+
+  trabajador:
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+    restart: unless-stopped
+    command: ["node", "dist/trabajador.js"]
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgres://fixer:${POSTGRES_PASSWORD}@postgres:5432/fixer
+      FIXER_ORIGENES: ${ORIGEN_PUBLICO:-https://${DOMINIO}}
+      FIXER_SITIO_URL: ${ORIGEN_PUBLICO:-https://${DOMINIO}}
+      FIXER_MIGRAR_AL_ARRANCAR: "0"
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [interna]
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fixer
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: fixer
+    volumes:
+      - postgres_datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fixer -d fixer"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [interna]
+
+  # Respaldo y restauración: no corre solo. El cron del servidor lo llama (infra/scripts/provisionar-vps.sh)
+  #   docker compose -f infra/compose.yml run --rm respaldo respaldo
+  respaldo:
+    build:
+      context: ..
+      dockerfile: infra/docker/respaldo.Dockerfile
+    profiles: ["herramientas"]
+    env_file: [.env]
+    environment:
+      PGHOST: postgres
+      PGUSER: fixer
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: fixer
+    volumes:
+      - respaldos:/respaldos
+      # La llave privada NO vive aquí: se monta solo al restaurar (ver docs/operacion/restauracion.md).
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [interna]
+
+networks:
+  interna:
+
+volumes:
+  postgres_datos:
+  caddy_datos:
+  caddy_config:
+  respaldos:

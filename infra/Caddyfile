@@ -1,0 +1,31 @@
+# Un solo dominio: /v1/* va a la API y todo lo demás a la web. HTTPS automático (Let's Encrypt).
+# DOMINIO viene del entorno (infra/.env): por ejemplo fixer.gt, o localhost para probar en local.
+{$DOMINIO} {
+	encode zstd gzip
+
+	# El webhook de Meta firma cada llamada; aquí solo se le pone un tope de tamaño parecido al de la API.
+	@api path /v1/*
+	handle @api {
+		reverse_proxy api:3510 {
+			# Para que la API vea la IP real (límites por IP) con FIXER_CONFIAR_PROXY=1.
+			header_up X-Forwarded-For {remote_host}
+			# SSE: sin acumular la respuesta, para que los avisos lleguen al instante.
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		-Server
+		-X-Powered-By
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

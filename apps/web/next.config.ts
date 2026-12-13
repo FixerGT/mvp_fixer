@@ -1,3 +1,4 @@
+import path from 'node:path'
 import type { NextConfig } from 'next'
 
 /**
@@ -45,6 +46,11 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  // Para el contenedor (infra/docker/web.Dockerfile): `.next/standalone` trae solo lo necesario, sin node_modules.
+  // Fuera del contenedor no cambia nada. La raíz del monorepo entra al análisis para incluir los paquetes @fixer/*.
+  ...(process.env.FIXER_STANDALONE === '1'
+    ? { output: 'standalone' as const, outputFileTracingRoot: path.join(process.cwd(), '../..') }
+    : {}),
   // Carpeta de salida aparte para correr pruebas sin tocar el servidor de desarrollo que ya esté abierto.
   distDir: process.env.FIXER_DIST_DIR || '.next',
   // FIXER_DEV_ORIGENES: otros equipos que abren el servidor de desarrollo (p. ej. el teléfono por Tailscale).

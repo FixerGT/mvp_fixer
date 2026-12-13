@@ -5,6 +5,10 @@ on:
     branches: [main, develop]
 permissions:
   contents: read
+# Una corrida nueva cancela la anterior de la misma rama.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verificar:
     runs-on: ubuntu-latest
@@ -21,3 +25,93 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm audit --prod --audit-level=high
+
+  # Pantallas completas en el navegador, con los datos de muestra (sin API).
+  e2e-mock:
+    runs-on: ubuntu-latest
+    needs: verificar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm --filter web test:e2e --project=chromium
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-mock-informe
+          path: apps/web/test-results
+          retention-days: 7
+
+  # Las mismas pantallas contra la API real (PGlite en memoria).
+  e2e-http:
+    runs-on: ubuntu-latest
+    needs: verificar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm --filter web test:e2e:http --project=chromium
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-http-informe
+          path: apps/web/test-results
+          retention-days: 7
+
+  # Lighthouse en las páginas públicas, móvil y escritorio: tiene que dar 100 en las cuatro categorías.
+  lighthouse:
+    runs-on: ubuntu-latest
+    needs: verificar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web build
+        env:
+          NEXT_PUBLIC_SITIO_URL: https://fixer.gt
+      - run: pnpm --filter web lighthouse
+        env:
+          NEXT_PUBLIC_SITIO_URL: https://fixer.gt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-informes
+          path: apps/web/.lighthouseci
+          retention-days: 14
+
+  # Las imágenes se construyen para saber que el despliegue funcionaría. No se publican.
+  imagenes:
+    runs-on: ubuntu-latest
+    needs: verificar
+    strategy:
+      matrix:
+        imagen:
+          - { nombre: api, archivo: infra/docker/api.Dockerfile }
+          - { nombre: web, archivo: infra/docker/web.Dockerfile }
+          - { nombre: respaldo, archivo: infra/docker/respaldo.Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.imagen.archivo }}
+          push: false
+          build-args: |
+            NEXT_PUBLIC_SITIO_URL=https://fixer.gt
+          cache-from: type=gha,scope=${{ matrix.imagen.nombre }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.imagen.nombre }}

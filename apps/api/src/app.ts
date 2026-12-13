@@ -1,6 +1,7 @@
 import type { ErrorRepo } from '@fixer/data'
 import { REGLAS_ACCESO, type Actor, type Solicitud } from '@fixer/domain'
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
+import { trabajos } from './db/esquema'
 import { Hono, type Context, type Next } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -253,6 +254,17 @@ export function crearApp(deps: Dependencias) {
     } catch {
       return c.json(falla('ERROR_SERVIDOR', 'La base de datos no responde.'), 503)
     }
+  })
+
+  // Para el monitor externo: el trabajador (avisos, WhatsApp, tareas) deja de correr sin que la API se entere.
+  // Solo dice si está al día; no muestra detalles. 503 si lleva más de 5 minutos sin pasar.
+  app.get('/v1/salud/trabajador', async (c) => {
+    const [t] = await deps.conexion.db.select({ ultima: trabajos.ultimaCorrida }).from(trabajos).where(eq(trabajos.nombre, 'avisos'))
+    const atrasado = !t?.ultima || Date.parse(deps.reloj()) - Date.parse(t.ultima) > 5 * 60_000
+    c.header('Cache-Control', 'no-store')
+    return atrasado
+      ? c.json(falla('ERROR_SERVIDOR', 'El trabajador no ha corrido en los últimos 5 minutos.'), 503)
+      : valor(c, { estado: 'ok' })
   })
 
   // ---------- acceso (límite por teléfono en el dominio, y por IP aquí) ----------

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
 import { AvisoEntrada } from '@/features/acceso/components/aviso-entrada'
@@ -6,6 +7,9 @@ import { MenuCliente } from '@/features/cuenta/components/menu-cliente'
 import { ArranqueGuia } from '@/features/recorrido/components/arranque-guia'
 import { BotonAyuda } from '@/features/recorrido/components/boton-ayuda'
 import { Logo } from '@/shared/ui/logo'
+
+/** Lo del cliente es privado: no se indexa. */
+export const metadata: Metadata = { robots: { index: false, follow: false } }
 
 /** Barra simple de las pantallas del cliente. */
 export default function LayoutCliente({ children }: { children: ReactNode }) {

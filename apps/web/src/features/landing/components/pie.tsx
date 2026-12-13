@@ -43,6 +43,18 @@ export function Pie() {
               {PIE.trabaja}
             </Link>
           </li>
+          {[
+            ['/precios', 'Precios'],
+            ['/preguntas', 'Preguntas'],
+            ['/garantia', 'Garantía'],
+            ['/cobertura', 'Cobertura'],
+          ].map(([href, texto]) => (
+            <li key={href}>
+              <Link href={href!} className="inline-flex min-h-11 items-center rounded text-ink hover:text-anil">
+                {texto}
+              </Link>
+            </li>
+          ))}
           <li>
             <Link href={ENLACES.terminos} className="inline-flex min-h-11 items-center rounded text-ink hover:text-anil">
               {PIE.terminos}

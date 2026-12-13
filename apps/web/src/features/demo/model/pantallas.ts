@@ -34,6 +34,12 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
         destino: RUTAS.estadoPostulacion,
         que: 'Cómo va la postulación, con el teléfono y el código. Aún sin cuenta.',
       },
+      { ruta: '/precios', destino: '/precios', que: 'Precios de cada servicio y adicional.' },
+      { ruta: '/preguntas', destino: '/preguntas', que: 'Preguntas frecuentes.' },
+      { ruta: '/garantia', destino: '/garantia', que: 'Garantía, daños y quejas.' },
+      { ruta: '/politicas', destino: '/politicas', que: 'Cancelar, reprogramar y qué necesitamos de ti.' },
+      { ruta: '/cobertura', destino: '/cobertura', que: 'Zonas que cubrimos y lista de espera.' },
+      { ruta: '/nosotros', destino: '/nosotros', que: 'Quiénes somos y cómo verificamos al personal.' },
       { ruta: '/terminos', destino: '/terminos', que: 'Términos del servicio.' },
       { ruta: '/privacidad', destino: '/privacidad', que: 'Aviso de privacidad.' },
       {

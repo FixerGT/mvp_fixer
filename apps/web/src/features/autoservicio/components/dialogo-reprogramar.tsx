@@ -3,7 +3,7 @@
 import {
   FECHA_RE,
   FIXO_CONFIG,
-  TURNOS,
+  TURNOS_BASE,
   formatoFechaServicio,
   vistaReprogramacion,
   type Solicitud,
@@ -98,7 +98,7 @@ export function DialogoReprogramar({ solicitud: s, personal }: { solicitud: Soli
               <fieldset>
                 <legend className="mb-1.5 text-[15px] font-semibold">{REPROGRAMAR.turno}</legend>
                 <div className="grid grid-cols-2 gap-3">
-                  {TURNOS.map((t) => (
+                  {TURNOS_BASE.map((t) => (
                     <TarjetaRadio
                       key={t.id}
                       nombre="nuevo-turno"

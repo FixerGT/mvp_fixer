@@ -2,7 +2,7 @@
 
 import {
   FIXO_CONFIG,
-  TURNOS,
+  TURNOS_BASE,
   entradaParaRepetir,
   fechaParaRepetir,
   formatoFechaServicio,
@@ -110,7 +110,7 @@ export function RepetirUltima({
           <fieldset>
             <legend className="mb-1.5 text-[15px] font-semibold">{REPETIR.turno}</legend>
             <div className="grid grid-cols-2 gap-2">
-              {TURNOS.map((t) => (
+              {TURNOS_BASE.map((t) => (
                 <label
                   key={t.id}
                   className="flex min-h-12 cursor-pointer items-center gap-2 rounded-control border-2 border-line px-3 has-[:checked]:border-anil has-[:checked]:bg-anil-l/40 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-coral"

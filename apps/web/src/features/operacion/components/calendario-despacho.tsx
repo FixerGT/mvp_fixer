@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  TURNOS,
+  TURNOS_BASE,
   fechasDeVista,
   hoyEnGuatemala,
   sumarDias,
@@ -97,7 +97,7 @@ export function CalendarioDespachoVista() {
 }
 
 function nombreTurno(turno: CeldaCalendario['turno']) {
-  return TURNOS.find((t) => t.id === turno)?.nombre ?? turno
+  return TURNOS_BASE.find((t) => t.id === turno)?.nombre ?? turno
 }
 
 function ChipServicio({ s, onAsignar }: { s: Solicitud; onAsignar: (s: Solicitud) => void }) {
@@ -149,7 +149,7 @@ function TablaEscritorio({
               <th
                 key={f}
                 scope="colgroup"
-                colSpan={TURNOS.length}
+                colSpan={TURNOS_BASE.length}
                 className={`border-b border-l border-line px-2 py-1.5 text-center ${f === hoy ? 'bg-anil-l text-anil-d' : ''}`}
               >
                 {etiquetaDia(f, hoy)}
@@ -158,7 +158,7 @@ function TablaEscritorio({
           </tr>
           <tr>
             {cal.fechas.flatMap((f) =>
-              TURNOS.map((t) => (
+              TURNOS_BASE.map((t) => (
                 <th key={`${f}-${t.id}`} scope="col" className="border-b border-l border-line px-2 py-1 text-center text-[12px] font-medium text-mut">
                   {t.nombre}
                 </th>
@@ -215,7 +215,7 @@ function ListaMovil({
           <h2 id={`cal-${f}`} className="font-ui text-[15px] font-semibold tracking-normal">
             {etiquetaDia(f, hoy)}
           </h2>
-          {TURNOS.map((t) => {
+          {TURNOS_BASE.map((t) => {
             const filas = cal.filas
               .map((fila) => ({ fila, celda: fila.celdas.find((c) => c.fecha === f && c.turno === t.id)! }))
               .filter(({ celda }) => celda.servicios.length > 0 || celda.trabaja)

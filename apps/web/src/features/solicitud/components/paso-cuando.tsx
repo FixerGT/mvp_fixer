@@ -1,6 +1,6 @@
 'use client'
 
-import { FECHA_RE, FIXO_CONFIG, TURNOS, formatoFechaServicio, type Hogar, type TurnoId } from '@fixer/domain'
+import { FECHA_RE, FIXO_CONFIG, TURNOS_BASE, formatoFechaServicio, type Hogar, type TurnoId } from '@fixer/domain'
 import { EnlaceLegal } from '@/features/legal/components/cuadro-legal'
 import { PRIVACIDAD } from '../content/textos'
 import { fechaMinima, idCampo, type Borrador, type Errores } from '../model/borrador'
@@ -55,7 +55,7 @@ export function PasoCuando({
         <fieldset>
           <legend className="mb-1.5 text-[15px] font-semibold text-ink">Turno</legend>
           <div className="grid grid-cols-2 gap-3">
-            {TURNOS.map((t, i) => (
+            {TURNOS_BASE.map((t, i) => (
               <TarjetaRadio
                 key={t.id}
                 id={i === 0 ? idTurno : undefined}

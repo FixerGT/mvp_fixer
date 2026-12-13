@@ -4,7 +4,7 @@ import {
   DIAS_SEMANA,
   MUNICIPIOS,
   NOMBRE_DIA,
-  TURNOS,
+  TURNOS_BASE,
   formatoFechaServicio,
   hoyEnGuatemala,
   type Actor,
@@ -12,7 +12,7 @@ import {
   type Disponibilidad,
   type DisponibilidadInput,
   type MunicipioId,
-  type TurnoId,
+  type TurnoBaseId,
 } from '@fixer/domain'
 import { useState } from 'react'
 import { useActorPersonal } from '@/features/ofertas/hooks/use-personal'
@@ -70,7 +70,7 @@ function Formulario({ inicial, actor }: { inicial: Disponibilidad; actor: Actor 
     setAviso(listo)
   }
 
-  function alternarTurno(dia: DiaSemana, turno: TurnoId) {
+  function alternarTurno(dia: DiaSemana, turno: TurnoBaseId) {
     const clave = String(dia) as keyof DisponibilidadInput['semana']
     const actuales = datos.semana[clave] ?? []
     const nuevos = actuales.includes(turno) ? actuales.filter((t) => t !== turno) : [...actuales, turno]
@@ -151,7 +151,7 @@ function Formulario({ inicial, actor }: { inicial: Disponibilidad; actor: Actor 
                     {NOMBRE_DIA[dia]}
                   </span>
                   <span role="group" aria-labelledby={`dia-${dia}`} className="flex gap-2">
-                    {TURNOS.map((t) => (
+                    {TURNOS_BASE.map((t) => (
                       <Opcion
                         key={t.id}
                         etiqueta={t.nombre}

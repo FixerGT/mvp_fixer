@@ -3,7 +3,7 @@
  * Reglas: tú (nunca vos), frases cortas, lenguaje de negocio.
  * No se dicen "app", "plataforma", "programa", "sistema" ni "CRM".
  */
-import { FIXO_CONFIG, MUNICIPIOS, OFICIOS, REGLAS_ACCESO, TURNOS } from '@fixer/domain'
+import { FIXO_CONFIG, MUNICIPIOS, OFICIOS, REGLAS_ACCESO, TURNOS_BASE } from '@fixer/domain'
 import { RUTAS } from '@/shared/lib/rutas'
 
 /** Lo que eligió la persona en el selector de la portada. */
@@ -133,7 +133,7 @@ export const EQUIPO = {
   ],
 } as const
 
-const [manana, tarde] = TURNOS
+const [manana, tarde] = TURNOS_BASE
 const hora = (h: string) => String(Number(h.slice(0, 2)))
 
 export const CONFIANZA = {
@@ -151,7 +151,7 @@ export const CONFIANZA = {
     },
     { cifra: String(MUNICIPIOS.length), texto: 'municipios del departamento de Guatemala.' },
     {
-      cifra: `${TURNOS.length} turnos`,
+      cifra: `${TURNOS_BASE.length} turnos`,
       texto: `${manana.nombre}, de ${hora(manana.inicio)} a ${hora(manana.fin)}. ${tarde.nombre}, de ${hora(tarde.inicio)} a ${hora(tarde.fin)}.`,
     },
   ],

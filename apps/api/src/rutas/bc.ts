@@ -2,6 +2,7 @@ import type { Actor } from '@fixer/domain'
 import type { Context, Hono, Next } from 'hono'
 import { z } from 'zod'
 import { falla, type Dependencias, type Resultado } from '../servicios/base'
+import { pasarelaDe } from '../pagos/pasarela'
 import * as bc from '../servicios/bc'
 
 /**
@@ -90,4 +91,16 @@ export function montarRutasBc<E extends { Variables: object }>(app: Hono<E>, a: 
       return p.success ? bc.pagarLiquidacion(deps, x, id(c), p.data.referencia) : falla('DATOS_INVALIDOS', 'Escribe la referencia del pago.')
     }),
   )
+
+  // Pagos: con el adaptador manual no hay enlace automático; el equipo lo pega en la solicitud.
+  app.post(
+    '/v1/pagos/enlace',
+    conSesion(async (x) => {
+      if (x.tipo !== 'agente' && x.tipo !== 'admin') return falla('SIN_PERMISO', 'Solo nuestro equipo puede hacer esto.')
+      const r = await pasarelaDe(deps.config.pasarela).crearEnlace({ solicitudId: '', montoCentavos: 0, concepto: '', clienteNombre: '' })
+      return { ok: true as const, valor: r }
+    }),
+  )
+  // Aún no hay pasarela con avisos automáticos: se responde 501 para que nadie crea que cobra solo.
+  app.post('/v1/pagos/webhook/:proveedor', (c) => c.json(falla('NO_IMPLEMENTADO', 'Todavía no hay pasarela conectada.'), 501))
 }

@@ -17,6 +17,14 @@ export const TIPOS_AVISO_WHATSAPP = [
   'servicio_nuevo',
   'en_camino',
   'todo_bien',
+  'enlace_pago',
+  'pago_recibido',
+  'recordatorio_servicio',
+  'retraso_personal',
+  'garantia_respuesta',
+  'credito_disponible',
+  'liquidacion_lista',
+  'zona_disponible',
 ] as const
 export type TipoAvisoWhatsApp = (typeof TIPOS_AVISO_WHATSAPP)[number]
 
@@ -27,6 +35,14 @@ export const ETIQUETA_AVISO: Record<TipoAvisoWhatsApp, string> = {
   servicio_nuevo: 'Servicio nuevo para el personal',
   en_camino: 'Va en camino',
   todo_bien: '¿Todo bien?',
+  enlace_pago: 'Enlace de pago',
+  pago_recibido: 'Pago recibido',
+  recordatorio_servicio: 'Recordatorio del servicio',
+  retraso_personal: 'Retraso de la persona asignada',
+  garantia_respuesta: 'Respuesta de garantía',
+  credito_disponible: 'Crédito disponible',
+  liquidacion_lista: 'Liquidación lista',
+  zona_disponible: 'Ya llegamos a tu zona',
 }
 
 /** A quién va: la cuenta del cliente o de la persona del personal, o un teléfono (código). */
@@ -52,7 +68,7 @@ export interface AvisoEnBandeja {
   tipo: TipoAvisoWhatsApp
   canal: 'whatsapp'
   /** `bandeja`: se guardó y no salió (WhatsApp simulado). `enviado`/`fallo`: con un envío real. */
-  estado: 'bandeja' | 'enviado' | 'fallo'
+  estado: 'bandeja' | 'pendiente' | 'enviado' | 'fallo'
   destino: { tipo: DestinoAviso['tipo']; id: string | null; telefono: string }
   solicitudId: string | null
   texto: string
@@ -139,7 +155,56 @@ export function avisosDeAccion(
           tipo: 'todo_bien',
           destino: cliente,
           solicitudId: s.id,
-          texto: `¿Todo bien con tu servicio ${s.codigo}? Confírmalo o cuéntanos qué pasó en las próximas 24 horas.`,
+          texto: `¿Todo bien con tu servicio ${s.codigo}? Confírmalo o cuéntanos qué pasó en las próximas 48 horas.`,
+          enlace: seguimiento,
+        },
+      ]
+    case 'registrar_enlace_pago':
+      return [
+        {
+          tipo: 'enlace_pago',
+          destino: cliente,
+          solicitudId: s.id,
+          texto: `Tu reserva ${s.codigo} está lista. Paga con tarjeta en Fixer y queda confirmada al pagar.`,
+          enlace: seguimiento,
+        },
+      ]
+    case 'registrar_pago':
+    case 'aplicar_credito': {
+      if (!s.pago || s.pago.estado !== 'pagado' || antes.pago?.estado === 'pagado') return []
+      return [
+        {
+          tipo: 'pago_recibido',
+          destino: cliente,
+          solicitudId: s.id,
+          texto: `Recibimos tu pago de ${s.codigo}. Tu reserva está confirmada.`,
+          enlace: seguimiento,
+        },
+      ]
+    }
+    case 'avisar_retraso': {
+      if (!s.retraso) return []
+      return [
+        {
+          tipo: 'retraso_personal',
+          destino: cliente,
+          solicitudId: s.id,
+          texto: `${pila} se va a retrasar unos ${s.retraso.minutos} minutos en tu servicio ${s.codigo}. Gracias por tu paciencia.`,
+          enlace: seguimiento,
+        },
+      ]
+    }
+    case 'programar_repaso':
+    case 'rechazar_repaso':
+      return [
+        {
+          tipo: 'garantia_respuesta',
+          destino: cliente,
+          solicitudId: s.id,
+          texto:
+            accion === 'programar_repaso'
+              ? `Programamos tu repaso sin costo de ${s.codigo}. Revisa la fecha en Fixer.`
+              : `Revisamos tu solicitud de repaso de ${s.codigo}. Mira la respuesta en Fixer o escríbenos a atencion@fixer.gt.`,
           enlace: seguimiento,
         },
       ]

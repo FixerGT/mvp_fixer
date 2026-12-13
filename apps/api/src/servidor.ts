@@ -1,6 +1,8 @@
 import { serve } from '@hono/node-server'
 import { prepararApi } from './arranque'
 import { cargarArchivoEnv, leerConfig } from './config'
+import { enviadorNulo } from './trabajador/cola'
+import { iniciarTrabajador } from './trabajador/bucle'
 
 /**
  * Servicio Node (desarrollo local o VPS). Para funciones de Vercel se exporta la misma app
@@ -20,7 +22,10 @@ async function main() {
       )
     },
   )
+  // Con PGlite (un solo proceso) las tareas corren aquí; con Postgres las corre `dist/trabajador.js`.
+  const pararTrabajador = config.databaseUrl ? () => undefined : iniciarTrabajador(deps, enviadorNulo)
   const cerrar = () => {
+    pararTrabajador()
     servidor.close()
     void deps.conexion.cerrar().finally(() => process.exit(0))
   }

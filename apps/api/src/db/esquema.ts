@@ -331,7 +331,7 @@ export const avisos = pgTable(
     creadoEn: text('creado_en').notNull(),
     tipo: text('tipo').$type<TipoAvisoWhatsApp>().notNull(),
     canal: text('canal', { enum: ['whatsapp'] }).notNull(),
-    estado: text('estado', { enum: ['bandeja', 'enviado', 'fallo'] }).notNull(),
+    estado: text('estado', { enum: ['bandeja', 'pendiente', 'enviado', 'fallo'] }).notNull(),
     destinoTipo: text('destino_tipo', { enum: ['cliente', 'proveedor', 'telefono'] }).notNull(),
     /** Cuenta a la que va. El teléfono real se busca al enviar; aquí solo queda oculto. */
     destinoId: text('destino_id'),

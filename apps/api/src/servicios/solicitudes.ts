@@ -2,6 +2,9 @@ import type { FiltroSolicitudes, RangoFechas } from '@fixer/data'
 import {
   accionSchema,
   aplicar,
+  cotizarAlCrear,
+  derivadosDeTransicion,
+  hoyEnGuatemala,
   avisosDeAccion,
   codigosLlegadaPara,
   crearSolicitud as crearSolicitudDominio,
@@ -43,6 +46,8 @@ import {
   siguienteNumero,
 } from './estado'
 import { borrarSiTermino } from './en-camino'
+import { bc } from '@fixer/data/pasos'
+import { cargarBc, guardarDerivados } from './bc'
 import {
   datosInvalidos,
   esEquipo,
@@ -166,7 +171,7 @@ export async function crearSolicitud(
       municipioId: hogar.ubicacion.municipioId,
       zona: hogar.ubicacion.zona,
     }
-    const { solicitud, evento } = crearSolicitudDominio(
+    const creada = crearSolicitudDominio(
       datos,
       {
         id: deps.generarId(),
@@ -175,6 +180,16 @@ export async function crearSolicitud(
       },
       { actor, ahora, clienteId: actor.id, hogarSnapshot, config: deps.fixo },
     )
+    let { solicitud } = creada
+    const { evento } = creada
+    // Precio automático: el tarifario vigente cierra el precio y la solicitud nace confirmada.
+    if (deps.config.precioAutomatico) {
+      const col = await cargarBc(tx, ['tarifarios'])
+      const t = bc.tarifarioVigenteEn(col, hoyEnGuatemala(new Date(ahora)))
+      const r = cotizarAlCrear(solicitud, { patio: p.data.patio, modalidad: p.data.modalidad }, ahora, t)
+      if (!r.ok) return falla('DATOS_INVALIDOS', r.mensaje, { motivo: r.motivo })
+      solicitud = r.solicitud
+    }
     await tx.insert(solicitudes).values(filaDeSolicitud(solicitud))
     await tx
       .insert(idempotencia)
@@ -387,6 +402,8 @@ export async function ejecutar(
     // (`reprogramar`), reputación y disponibilidad (a quién se ofrece), servicios y casas.
     const estado = await cargarEstado(tx)
     const listaProveedores = estado.proveedores
+    // Créditos del cliente: se bloquean si se van a gastar, para no usarlos dos veces.
+    const colCreditos = await cargarBc(tx, ['creditos'], { clienteId: s.clienteId, bloquear: accion.tipo === 'aplicar_credito' })
     const r = aplicar(s, accion, {
       actor,
       ahora,
@@ -398,6 +415,7 @@ export async function ejecutar(
       hogarVerificado: hogarVerificado(hogar),
       reputaciones: estado.reputaciones,
       disponibilidades: disponibilidadesDe(estado, ahora),
+      creditos: colCreditos.creditos,
     })
     if (!r.ok) {
       // Algunos rechazos se guardan igual (p. ej. un código incorrecto suma un intento).
@@ -413,6 +431,18 @@ export async function ejecutar(
     await guardarSolicitud(tx, nueva)
     await registrarEvento(tx, deps.generarId(), r.valor.evento)
     await marcarVinculados(tx, archivoIds, ahora)
+    // Lo que la transición crea fuera de la solicitud: crédito de cancelación, saldo gastado y factura.
+    {
+      const col = await cargarBc(tx, ['datosFactura', 'facturas', 'tarifarios'], { clienteId: nueva.clienteId, solicitudId: nueva.id })
+      const der = derivadosDeTransicion(s, nueva, r.valor.evento, {
+        ahora,
+        generarId: deps.generarId,
+        datosFactura: col.datosFactura[nueva.clienteId] ?? null,
+        yaTieneFactura: col.facturas.some((f) => f.solicitudId === nueva.id && f.estado !== 'anulada'),
+        tarifario: bc.tarifarioVigenteEn(col, nueva.fecha),
+      })
+      await guardarDerivados(tx, nueva.clienteId, der, ahora)
+    }
     await chatAlDia(tx, deps, nueva)
     await borrarSiTermino(tx, nueva)
     const personal = nueva.proveedorId

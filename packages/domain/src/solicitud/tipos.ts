@@ -299,6 +299,13 @@ export type EntidadBitacora =
   | 'postulacion'
   | 'hogar'
   | 'cliente'
+  | 'tarifario'
+  | 'credito'
+  | 'queja'
+  | 'factura'
+  | 'liquidacion'
+  | 'lista_espera'
+  | 'ajuste'
 
 export interface EventoBitacora {
   id: string

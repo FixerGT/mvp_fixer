@@ -51,6 +51,14 @@ import type {
   FichaCliente,
   FiltroReporte,
   ReporteOperacion,
+  Credito,
+  DatosFactura,
+  EntradaListaEspera,
+  Factura,
+  Liquidacion,
+  PagoPersonal,
+  Queja,
+  Tarifario,
 } from '@fixer/domain'
 import type {
   AccesoVerificado,
@@ -680,5 +688,89 @@ export class HttpRepository implements FixerRepository {
       `/v1/solicitudes/${q(solicitudId)}/reenviar-aviso`,
       {},
     )
+  }
+
+  // ---------- módulos de la BC ----------
+
+  async tarifarioVigente() {
+    return this.leerObligatorio<Tarifario>('/v1/tarifario')
+  }
+  listarTarifarios(_actor: Actor) {
+    return this.pedir<Tarifario[]>('GET', '/v1/tarifarios')
+  }
+  crearTarifario(input: unknown, _actor: Actor) {
+    return this.cambiar<Tarifario>('POST', '/v1/tarifarios', input)
+  }
+  anotarListaEspera(input: unknown, _actor: Actor | null) {
+    return this.cambiar<EntradaListaEspera>('POST', '/v1/lista-espera', input)
+  }
+  listarListaEspera(_actor: Actor) {
+    return this.pedir<EntradaListaEspera[]>('GET', '/v1/lista-espera')
+  }
+  marcarListaEsperaAvisada(ids: string[], _actor: Actor) {
+    return this.cambiar<EntradaListaEspera[]>('POST', '/v1/lista-espera/avisadas', { ids })
+  }
+  listarCreditos(clienteId: string, _actor: Actor) {
+    return this.pedir<{ creditos: Credito[]; saldoCentavos: number }>('GET', `/v1/clientes/${q(clienteId)}/creditos`)
+  }
+  otorgarCredito(input: unknown, _actor: Actor) {
+    return this.cambiar<Credito>('POST', '/v1/creditos', input)
+  }
+  registrarQueja(input: unknown, _actor: Actor) {
+    return this.cambiar<Queja>('POST', '/v1/quejas', input)
+  }
+  listarQuejas(_actor: Actor) {
+    return this.pedir<Queja[]>('GET', '/v1/quejas')
+  }
+  acusarQueja(id: string, _actor: Actor) {
+    return this.cambiar<Queja>('POST', `/v1/quejas/${q(id)}/acuse`, {})
+  }
+  resolverQueja(id: string, resolucion: string, _actor: Actor) {
+    return this.cambiar<Queja>('POST', `/v1/quejas/${q(id)}/resolucion`, { resolucion })
+  }
+  obtenerDatosFactura(clienteId: string, _actor: Actor) {
+    return this.pedir<DatosFactura | null>('GET', `/v1/clientes/${q(clienteId)}/datos-factura`)
+  }
+  guardarDatosFactura(clienteId: string, input: unknown, _actor: Actor) {
+    return this.cambiar<DatosFactura>('PUT', `/v1/clientes/${q(clienteId)}/datos-factura`, input)
+  }
+  listarFacturas(_actor: Actor) {
+    return this.pedir<Factura[]>('GET', '/v1/facturas')
+  }
+  facturaDeSolicitud(solicitudId: string, _actor: Actor) {
+    return this.pedir<Factura | null>('GET', `/v1/solicitudes/${q(solicitudId)}/factura`)
+  }
+  emitirFactura(id: string, input: unknown, _actor: Actor) {
+    return this.cambiar<Factura>('POST', `/v1/facturas/${q(id)}/emision`, input)
+  }
+  anularFactura(id: string, _actor: Actor) {
+    return this.cambiar<Factura>('POST', `/v1/facturas/${q(id)}/anulacion`, {})
+  }
+  obtenerPagoPersonal(_actor: Actor) {
+    return this.pedir<PagoPersonal>('GET', '/v1/ajustes/pago-personal')
+  }
+  guardarPagoPersonal(input: unknown, _actor: Actor) {
+    return this.cambiar<PagoPersonal>('PUT', '/v1/ajustes/pago-personal', input)
+  }
+  generarLiquidaciones(_actor: Actor) {
+    return this.cambiar<Liquidacion[]>('POST', '/v1/liquidaciones/generar', {})
+  }
+  listarLiquidaciones(_actor: Actor) {
+    return this.pedir<Liquidacion[]>('GET', '/v1/liquidaciones')
+  }
+  misLiquidaciones(personaId: string, _actor: Actor) {
+    return this.pedir<Liquidacion[]>('GET', `/v1/personal/${q(personaId)}/liquidaciones`)
+  }
+  aprobarLiquidacion(id: string, _actor: Actor) {
+    return this.cambiar<Liquidacion>('POST', `/v1/liquidaciones/${q(id)}/aprobacion`, {})
+  }
+  pagarLiquidacion(id: string, referencia: string, _actor: Actor) {
+    return this.cambiar<Liquidacion>('POST', `/v1/liquidaciones/${q(id)}/pago`, { referencia })
+  }
+
+  private async leerObligatorio<T>(ruta: string): Promise<T> {
+    const r = await this.pedir<T>('GET', ruta)
+    if (r.ok) return r.valor
+    throw new ErrorHttp(r.error)
   }
 }

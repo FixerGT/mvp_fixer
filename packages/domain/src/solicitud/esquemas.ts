@@ -47,6 +47,10 @@ export const nuevaSolicitudSchema = z.object({
   /** «Con ofertas»: precio que sugiere el cliente (centavos). */
   precioSugeridoCentavos: z.number().int().positive().max(100_000_00).nullish(),
   notas: texto(300).optional(),
+  /** Pide el patio (hasta 20 m²). Solo lo usa el precio automático. */
+  patio: z.boolean().optional(),
+  /** Esencial: 1 persona en jornada o 2 personas en medio turno. */
+  modalidad: z.enum(['una_persona', 'dos_personas']).optional(),
 })
 
 export type NuevaSolicitudInput = z.input<typeof nuevaSolicitudSchema>

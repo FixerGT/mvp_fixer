@@ -1,6 +1,14 @@
 import type {
   Actor,
   AltaPorEquipo,
+  Credito,
+  DatosFactura,
+  EntradaListaEspera,
+  Factura,
+  Liquidacion,
+  PagoPersonal,
+  Queja,
+  Tarifario,
   Disponibilidad,
   Favorita,
   Hogar,
@@ -28,6 +36,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
 /**
@@ -330,8 +339,12 @@ export const avisos = pgTable(
     solicitudId: text('solicitud_id'),
     texto: text('texto').notNull(),
     enlace: text('enlace'),
+    /** Intentos de envío hechos. El trabajador reintenta a 1, 5, 30 y 120 min y marca `fallo` al 5.º. */
+    intentos: integer('intentos').notNull().default(0),
+    proximoIntentoEn: text('proximo_intento_en'),
+    ultimoError: text('ultimo_error'),
   },
-  (t) => [index('avisos_creado_idx').on(t.creadoEn)],
+  (t) => [index('avisos_creado_idx').on(t.creadoEn), index('avisos_estado_idx').on(t.estado, t.proximoIntentoEn)],
 )
 
 // ---------- personal: calificaciones previas y disponibilidad ----------
@@ -449,3 +462,99 @@ export const esquema = {
   avisosLeidos,
   limites,
 }
+
+// ---------- módulos de la BC (forma completa en `datos`; columnas para filtrar) ----------
+
+/** Versiones del tarifario. Nunca se editan: una nueva versión empieza en otra fecha. */
+export const tarifarios = pgTable('tarifarios', {
+  id: text('id').primaryKey(),
+  vigenteDesde: text('vigente_desde').notNull(),
+  datos: jsonb('datos').$type<Tarifario>().notNull(),
+  creadoEn: text('creado_en').notNull(),
+})
+
+export const listaEspera = pgTable(
+  'lista_espera',
+  {
+    id: text('id').primaryKey(),
+    telefono: text('telefono').notNull(),
+    municipioId: text('municipio_id').notNull(),
+    zona: integer('zona'),
+    avisadaEn: text('avisada_en'),
+    datos: jsonb('datos').$type<EntradaListaEspera>().notNull(),
+  },
+  (t) => [index('lista_espera_zona_idx').on(t.municipioId, t.zona)],
+)
+
+export const creditos = pgTable(
+  'creditos',
+  {
+    id: text('id').primaryKey(),
+    clienteId: text('cliente_id')
+      .notNull()
+      .references(() => clientes.id),
+    datos: jsonb('datos').$type<Credito>().notNull(),
+  },
+  (t) => [index('creditos_cliente_idx').on(t.clienteId)],
+)
+
+export const facturas = pgTable(
+  'facturas',
+  {
+    id: text('id').primaryKey(),
+    solicitudId: text('solicitud_id')
+      .notNull()
+      .references(() => solicitudes.id),
+    estado: text('estado').notNull(),
+    datos: jsonb('datos').$type<Factura>().notNull(),
+  },
+  (t) => [index('facturas_solicitud_idx').on(t.solicitudId), index('facturas_estado_idx').on(t.estado)],
+)
+
+export const quejas = pgTable(
+  'quejas',
+  {
+    id: text('id').primaryKey(),
+    clienteId: text('cliente_id'),
+    venceResolucion: text('vence_resolucion').notNull(),
+    resuelta: boolean('resuelta').notNull(),
+    datos: jsonb('datos').$type<Queja>().notNull(),
+  },
+  (t) => [index('quejas_cliente_idx').on(t.clienteId), index('quejas_pendientes_idx').on(t.resuelta, t.venceResolucion)],
+)
+
+export const liquidaciones = pgTable(
+  'liquidaciones',
+  {
+    id: text('id').primaryKey(),
+    personaId: text('persona_id').notNull(),
+    semanaInicio: text('semana_inicio').notNull(),
+    estado: text('estado').notNull(),
+    datos: jsonb('datos').$type<Liquidacion>().notNull(),
+  },
+  (t) => [uniqueIndex('liquidaciones_persona_semana_uq').on(t.personaId, t.semanaInicio)],
+)
+
+/** Ajustes del negocio que edita la administración (hoy: pago al personal). */
+export const ajustes = pgTable('ajustes', {
+  clave: text('clave').primaryKey(),
+  datos: jsonb('datos').$type<PagoPersonal>().notNull(),
+  actualizadoEn: text('actualizado_en').notNull(),
+})
+
+/** Datos de factura de cada cliente (NIT o consumidor final). */
+export const datosFacturaClientes = pgTable('datos_factura_clientes', {
+  clienteId: text('cliente_id')
+    .primaryKey()
+    .references(() => clientes.id),
+  datos: jsonb('datos').$type<DatosFactura>().notNull(),
+  actualizadoEn: text('actualizado_en').notNull(),
+})
+
+/** Tareas del trabajador: cuándo corrió cada una y cómo le fue. */
+export const trabajos = pgTable('trabajos', {
+  nombre: text('nombre').primaryKey(),
+  ultimaCorrida: text('ultima_corrida'),
+  ultimoResultado: text('ultimo_resultado', { enum: ['ok', 'error'] }),
+  ultimoError: text('ultimo_error'),
+})

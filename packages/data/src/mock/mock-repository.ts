@@ -92,6 +92,12 @@ import {
   type FichaCliente,
   type FiltroReporte,
   type ReporteOperacion,
+  cotizarAlCrear,
+  type PagoPersonal,
+  type Tarifario,
+  derivadosDeTransicion,
+  gastarCreditos,
+  hoyEnGuatemala as hoyGt,
 } from '@fixer/domain'
 import type { ZodError } from 'zod'
 import type {
@@ -119,6 +125,7 @@ import * as modos from './modos'
 import * as operacion from './operacion'
 import * as rapido from './pedido-rapido'
 import * as acceso from './acceso'
+import * as bc from './bc'
 import * as diaADia from './personal'
 import { avisosEn, calificacionEn, marcarAvisosLeidosEn } from './autoservicio'
 import {
@@ -181,6 +188,8 @@ export interface EstadoDemo {
   avisosLeidos?: Record<string, string[]>
   /** Avisos que se mandarían por WhatsApp (bandeja de salida). Solo los últimos. */
   avisos?: AvisoEnBandeja[]
+  /** Lista de espera, créditos, quejas, facturas, liquidaciones, tarifarios y pago al personal. */
+  bc?: bc.ColeccionesBc
 }
 
 /** Cuántos avisos guarda la demo en el navegador. */
@@ -195,6 +204,11 @@ export interface OpcionesMock {
   generarId?: () => string
   /** Código de acceso de 6 dígitos; en pruebas se fija para no depender del azar. */
   generarCodigoAcceso?: () => string
+  /**
+   * Calcula el precio con el tarifario al crear la solicitud (nace confirmada con su pago pendiente).
+   * Apagado por defecto: la web lo enciende cuando el pedido migra al precio automático.
+   */
+  precioAutomatico?: boolean
 }
 
 export function tokenSeguro(bytes = 18): string {
@@ -332,7 +346,126 @@ export class MockRepository implements FixerRepository {
     return paso.resultado
   }
 
-  /** Registra «se abrió / se cerró el chat» y borra mensajes vencidos (sin avisar, como los vencimientos). */
+   // ---------- módulos de la BC (lógica en ./bc.ts) ----------
+
+  private colBc(e: EstadoDemo): bc.ColeccionesBc {
+    return { ...bc.COLECCIONES_VACIAS(), ...(e.bc ?? {}) }
+  }
+
+  private ctxBc(actor: Actor): bc.Ctx {
+    return { ahora: this.ahora(), generarId: () => this.generarId(), actor, config: this.config }
+  }
+
+  /** Guarda los cambios de un paso de `bc.ts` y devuelve el valor. */
+  private pasoBc<T>(e: EstadoDemo, r: bc.Salida<T>): ResultadoRepo<T> {
+    if (!r.ok) return r
+    if (Object.keys(r.cambios).length) this.guardar({ ...e, bc: bc.aplicarCambios(this.colBc(e), r.cambios) })
+    return { ok: true, valor: r.valor }
+  }
+
+  async tarifarioVigente() {
+    return bc.tarifarioVigenteEn(this.colBc(this.estadoLectura()), hoyGt(new Date(this.ahora())))
+  }
+  async listarTarifarios(actor: Actor): Promise<ResultadoRepo<Tarifario[]>> {
+    if (actor.tipo !== 'agente' && actor.tipo !== 'admin')
+      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo nuestro equipo puede hacer esto.' } }
+    return { ok: true, valor: bc.listaDeTarifarios(this.colBc(this.estadoLectura())) }
+  }
+  async crearTarifario(input: unknown, actor: Actor) {
+    const e = this.leer()
+    return this.pasoBc(e, bc.crearTarifario(this.colBc(e), input, hoyGt(new Date(this.ahora())), this.ctxBc(actor)))
+  }
+
+  async anotarListaEspera(input: unknown, actor: Actor | null) {
+    const e = this.leer()
+    const t = bc.tarifarioVigenteEn(this.colBc(e), hoyGt(new Date(this.ahora())))
+    const ctx = this.ctxBc(actor ?? { tipo: 'sistema', id: 'sistema', nombre: 'Fixer' })
+    return this.pasoBc(e, bc.anotarListaEspera(this.colBc(e), input, ctx, t))
+  }
+  async listarListaEspera(actor: Actor) {
+    return bc.listarListaEspera(this.colBc(this.estadoLectura()), actor)
+  }
+  async marcarListaEsperaAvisada(ids: string[], actor: Actor) {
+    const e = this.leer()
+    return this.pasoBc(e, bc.marcarAvisadas(this.colBc(e), ids, this.ctxBc(actor)))
+  }
+
+  async listarCreditos(clienteId: string, actor: Actor) {
+    return bc.listarCreditos(this.colBc(this.estadoLectura()), clienteId, actor, this.ahora())
+  }
+  async otorgarCredito(input: unknown, actor: Actor) {
+    const e = this.leer()
+    const id = (input as { clienteId?: string } | null)?.clienteId
+    return this.pasoBc(e, bc.otorgarCredito(input, this.ctxBc(actor), (e.clientes ?? []).some((c) => c.id === id)))
+  }
+
+  async registrarQueja(input: unknown, actor: Actor) {
+    const e = this.leer()
+    return this.pasoBc(e, bc.registrarQueja(this.colBc(e), input, 'web', this.ctxBc(actor), e.solicitudes))
+  }
+  async listarQuejas(actor: Actor) {
+    return bc.listarQuejas(this.colBc(this.estadoLectura()), actor)
+  }
+  async acusarQueja(id: string, actor: Actor) {
+    const e = this.leer()
+    return this.pasoBc(e, bc.acusarQuejaEn(this.colBc(e), id, this.ctxBc(actor)))
+  }
+  async resolverQueja(id: string, resolucion: string, actor: Actor) {
+    const e = this.leer()
+    return this.pasoBc(e, bc.resolverQuejaEn(this.colBc(e), id, resolucion, this.ctxBc(actor)))
+  }
+
+  async obtenerDatosFactura(clienteId: string, actor: Actor) {
+    return bc.leerDatosFactura(this.colBc(this.estadoLectura()), clienteId, actor)
+  }
+  async guardarDatosFactura(clienteId: string, input: unknown, actor: Actor) {
+    return this.pasoBc(this.leer(), bc.guardarDatosFacturaEn(clienteId, input, actor))
+  }
+  async listarFacturas(actor: Actor) {
+    return bc.listarFacturasEn(this.colBc(this.estadoLectura()), actor)
+  }
+  async facturaDeSolicitud(solicitudId: string, actor: Actor) {
+    const e = this.estadoLectura()
+    return bc.facturaDe(this.colBc(e), e.solicitudes.find((x) => x.id === solicitudId), actor)
+  }
+  async emitirFactura(id: string, input: unknown, actor: Actor) {
+    const e = this.leer()
+    return this.pasoBc(e, bc.emitirFactura(this.colBc(e), id, input, this.ctxBc(actor)))
+  }
+  async anularFactura(id: string, actor: Actor) {
+    const e = this.leer()
+    return this.pasoBc(e, bc.anularFacturaEn(this.colBc(e), id, this.ctxBc(actor)))
+  }
+
+  async obtenerPagoPersonal(actor: Actor): Promise<ResultadoRepo<PagoPersonal>> {
+    if (actor.tipo !== 'agente' && actor.tipo !== 'admin')
+      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo nuestro equipo puede hacer esto.' } }
+    return { ok: true, valor: this.colBc(this.estadoLectura()).pagoPersonal }
+  }
+  async guardarPagoPersonal(input: unknown, actor: Actor) {
+    const e = this.leer()
+    return this.pasoBc(e, bc.guardarPagoPersonal(input, this.ctxBc(actor)))
+  }
+  async generarLiquidaciones(actor: Actor) {
+    const e = this.leer()
+    return this.pasoBc(e, bc.generarLiquidaciones(this.colBc(e), e.solicitudes, hoyGt(new Date(this.ahora())), this.ctxBc(actor)))
+  }
+  async listarLiquidaciones(actor: Actor) {
+    return bc.listarLiquidaciones(this.colBc(this.estadoLectura()), actor)
+  }
+  async misLiquidaciones(personaId: string, actor: Actor) {
+    return bc.misLiquidaciones(this.colBc(this.estadoLectura()), personaId, actor)
+  }
+  async aprobarLiquidacion(id: string, actor: Actor) {
+    const e = this.leer()
+    return this.pasoBc(e, bc.aprobarLiquidacionEn(this.colBc(e), id, this.ctxBc(actor)))
+  }
+  async pagarLiquidacion(id: string, referencia: string, actor: Actor) {
+    const e = this.leer()
+    return this.pasoBc(e, bc.pagarLiquidacionEn(this.colBc(e), id, referencia, this.ctxBc(actor)))
+  }
+
+ /** Registra «se abrió / se cerró el chat» y borra mensajes vencidos (sin avisar, como los vencimientos). */
   private chatsAlDia(e: EstadoDemo): EstadoDemo {
     const r = chat.chatsAlDia(e, this.ahora(), this.config)
     if (!r) return e
@@ -412,11 +545,19 @@ export class MockRepository implements FixerRepository {
       zona: hogar.ubicacion.zona,
     }
     const contador = e.contador + 1
-    const { solicitud, evento } = crearSolicitud(
+    const creada = crearSolicitud(
       datos,
       { id: this.generarId(), codigo: `FX-${String(contador).padStart(4, '0')}`, token: tokenSeguro() },
       { actor, ahora: this.ahora(), clienteId: actor.id, hogarSnapshot, config: this.config },
     )
+    let { solicitud } = creada
+    const { evento } = creada
+    if (this.op.precioAutomatico) {
+      const t = bc.tarifarioVigenteEn(this.colBc(e), hoyGt(new Date(this.ahora())))
+      const r = cotizarAlCrear(solicitud, { patio: p.data.patio, modalidad: p.data.modalidad }, this.ahora(), t)
+      if (!r.ok) return { ok: false, error: { codigo: 'DATOS_INVALIDOS', mensaje: r.mensaje, campos: { motivo: r.motivo } } }
+      solicitud = r.solicitud
+    }
     this.guardar({
       ...e,
       contador,
@@ -484,6 +625,7 @@ export class MockRepository implements FixerRepository {
       hogarVerificado: hogarDeSolicitudVerificado(e, s.hogarId),
       reputaciones: modos.reputacionesDe(e),
       disponibilidades: diaADia.disponibilidadesEn(e, this.ahora()),
+      creditos: this.colBc(e).creditos,
     })
     if (!r.ok) {
       // Algunos rechazos se guardan igual (p. ej. un código incorrecto suma un intento).
@@ -501,8 +643,21 @@ export class MockRepository implements FixerRepository {
     const personal = nueva.proveedorId
       ? (e.proveedores.find((x) => x.id === nueva.proveedorId)?.nombre ?? null)
       : null
+    const col = this.colBc(e)
+    const der = derivadosDeTransicion(s, nueva, r.valor.evento, {
+      ahora: this.ahora(),
+      generarId: () => this.generarId(),
+      datosFactura: col.datosFactura[nueva.clienteId] ?? null,
+      yaTieneFactura: col.facturas.some((f) => f.solicitudId === nueva.id && f.estado !== 'anulada'),
+      tarifario: bc.tarifarioVigenteEn(col, nueva.fecha),
+    })
+    const nuevaBc = bc.aplicarCambios(
+      { ...col, creditos: gastarCreditos(col.creditos, der.usosCredito) },
+      { creditos: der.creditosNuevos, facturas: der.factura ? [der.factura] : undefined },
+    )
     const conCambio = sinPosicionesTerminadas({
       ...e,
+      bc: nuevaBc,
       solicitudes: e.solicitudes.map((x) => (x.id === id ? nueva : x)),
       bitacora: [...e.bitacora, this.evento(r.valor.evento)],
     })

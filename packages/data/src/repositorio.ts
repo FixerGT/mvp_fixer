@@ -64,6 +64,14 @@ import type {
   MotivoSugerencia,
   ReporteOperacion,
   Reputacion,
+  Credito,
+  DatosFactura,
+  EntradaListaEspera,
+  Factura,
+  Liquidacion,
+  PagoPersonal,
+  Queja,
+  Tarifario,
 } from '@fixer/domain'
 
 export type { GuardarMisDatosInput, MisDatos }
@@ -482,6 +490,55 @@ export interface FixerRepository {
   reporteOperacion(filtro: FiltroReporte, actor: Actor): Promise<ResultadoRepo<ReporteOperacion>>
   /** Vuelve a mandar al cliente el aviso del estado actual (bandeja de salida). Queda en la bitácora. */
   reenviarAviso(solicitudId: string, actor: Actor): Promise<ResultadoRepo<AvisoEnBandeja>>
+
+  // ---------- módulos de la BC: tarifario, lista de espera, créditos, quejas, facturas y pago al personal ----------
+  // Las reglas viven en `@fixer/domain` y los pasos puros en `mock/bc.ts` (los comparten el mock y
+  // la API). Cobrar con tarjeta, reembolsar y aplicar crédito van por `ejecutar` (acciones de la
+  // máquina de estados); los créditos, las facturas pendientes y el reparto del saldo los crea el
+  // repositorio al guardar la transición.
+
+  /** Versión del tarifario que rige hoy. Público: la usa la web para mostrar y calcular precios. */
+  tarifarioVigente(): Promise<Tarifario>
+  /** Todas las versiones, de la más vieja a la más nueva. Solo nuestro equipo. */
+  listarTarifarios(actor: Actor): Promise<ResultadoRepo<Tarifario[]>>
+  /** Versión nueva (empieza mañana o después). Solo la administración; nunca edita una existente. */
+  crearTarifario(input: unknown, actor: Actor): Promise<ResultadoRepo<Tarifario>>
+
+  /** Anota a alguien que espera su zona. Sin sesión; si ya estaba anotado, devuelve su entrada. */
+  anotarListaEspera(input: unknown, actor: Actor | null): Promise<ResultadoRepo<EntradaListaEspera>>
+  listarListaEspera(actor: Actor): Promise<ResultadoRepo<EntradaListaEspera[]>>
+  /** Marca como avisadas a quienes ya se les dijo que llegamos a su zona. */
+  marcarListaEsperaAvisada(ids: string[], actor: Actor): Promise<ResultadoRepo<EntradaListaEspera[]>>
+
+  /** Créditos y saldo disponible. El propio cliente o nuestro equipo. */
+  listarCreditos(clienteId: string, actor: Actor): Promise<ResultadoRepo<{ creditos: Credito[]; saldoCentavos: number }>>
+  /** Crédito de cortesía. Solo nuestro equipo. */
+  otorgarCredito(input: unknown, actor: Actor): Promise<ResultadoRepo<Credito>>
+
+  registrarQueja(input: unknown, actor: Actor): Promise<ResultadoRepo<Queja>>
+  /** Las quejas del cliente, o todas si es el equipo (con sus plazos). */
+  listarQuejas(actor: Actor): Promise<ResultadoRepo<Queja[]>>
+  acusarQueja(id: string, actor: Actor): Promise<ResultadoRepo<Queja>>
+  resolverQueja(id: string, resolucion: string, actor: Actor): Promise<ResultadoRepo<Queja>>
+
+  obtenerDatosFactura(clienteId: string, actor: Actor): Promise<ResultadoRepo<DatosFactura | null>>
+  guardarDatosFactura(clienteId: string, input: unknown, actor: Actor): Promise<ResultadoRepo<DatosFactura>>
+  /** Facturas pendientes, emitidas y anuladas. Solo nuestro equipo. */
+  listarFacturas(actor: Actor): Promise<ResultadoRepo<Factura[]>>
+  /** La factura de un servicio: el cliente dueño o nuestro equipo. */
+  facturaDeSolicitud(solicitudId: string, actor: Actor): Promise<ResultadoRepo<Factura | null>>
+  emitirFactura(id: string, input: unknown, actor: Actor): Promise<ResultadoRepo<Factura>>
+  anularFactura(id: string, actor: Actor): Promise<ResultadoRepo<Factura>>
+
+  obtenerPagoPersonal(actor: Actor): Promise<ResultadoRepo<PagoPersonal>>
+  guardarPagoPersonal(input: unknown, actor: Actor): Promise<ResultadoRepo<PagoPersonal>>
+  /** Arma los borradores de la semana anterior. Los lunes los genera el trabajador. Solo nuestro equipo. */
+  generarLiquidaciones(actor: Actor): Promise<ResultadoRepo<Liquidacion[]>>
+  listarLiquidaciones(actor: Actor): Promise<ResultadoRepo<Liquidacion[]>>
+  /** Los pagos de una persona (sin borradores). La propia persona o nuestro equipo. */
+  misLiquidaciones(personaId: string, actor: Actor): Promise<ResultadoRepo<Liquidacion[]>>
+  aprobarLiquidacion(id: string, actor: Actor): Promise<ResultadoRepo<Liquidacion>>
+  pagarLiquidacion(id: string, referencia: string, actor: Actor): Promise<ResultadoRepo<Liquidacion>>
 
   /**
    * Avisa cuando cambian los datos. En el mock, al guardar (y desde otra pestaña); con la API,

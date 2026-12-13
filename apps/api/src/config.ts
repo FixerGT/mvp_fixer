@@ -51,6 +51,13 @@ export interface ConfigApi {
   /** Cómo salen los avisos. Hoy solo `bandeja` (WhatsApp simulado: se guardan en la base). */
   avisos: 'bandeja'
   /**
+   * Precio automático: al crear la solicitud se calcula con el tarifario y nace confirmada con su pago
+   * pendiente. En producción viene encendido; se apaga con FIXER_PRECIO_AUTOMATICO=0.
+   */
+  precioAutomatico: boolean
+  /** Cómo se cobra con tarjeta. Hoy solo `manual`: el equipo pega el enlace de pago. */
+  pasarela: 'manual'
+  /**
    * Correo del código (Resend). Sin `apiKey` no se manda nada.
    * `prueba` es una copia; el enviador no la usa en producción.
    */
@@ -131,6 +138,8 @@ const esquemaEntorno = z.object({
   FIXER_LIMITE_IP_PUBLICO: z.coerce.number().int().min(1).optional(),
   FIXER_CONFIAR_PROXY: z.string().optional(),
   FIXER_AVISOS: z.enum(['bandeja', 'whatsapp']).optional().or(z.literal('')),
+  FIXER_PRECIO_AUTOMATICO: z.string().optional(),
+  FIXER_PASARELA: z.enum(['manual']).optional().or(z.literal('')),
   FIXER_RESEND_API_KEY: z.string().optional(),
   FIXER_CORREO_PRUEBA: z.string().optional(),
   FIXER_CORREO_DESDE: z.string().optional(),
@@ -209,6 +218,8 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
     },
     confiarProxy: bandera(e.FIXER_CONFIAR_PROXY, false),
     avisos: 'bandeja',
+    precioAutomatico: bandera(e.FIXER_PRECIO_AUTOMATICO, entorno === 'produccion'),
+    pasarela: 'manual',
     correo: leerCorreo(e),
     sseDuracionMaxSeg: e.FIXER_SSE_DURACION_MAX_SEG ?? 0,
     modoPruebas,
@@ -322,6 +333,8 @@ export function configDePrueba(cambios: Partial<ConfigApi> = {}): ConfigApi {
     limiteIp: { accesoPorHora: 100_000, publicoPorHora: 100_000 },
     confiarProxy: false,
     avisos: 'bandeja',
+    precioAutomatico: false,
+    pasarela: 'manual',
     correo: { apiKey: null, prueba: null, desde: 'Fixer <onboarding@resend.dev>' },
     sseDuracionMaxSeg: 0,
     modoPruebas: false,

@@ -12,6 +12,7 @@ import { z } from 'zod'
 import { firmaVigente } from './archivos/almacen'
 import { firmaCalendarioVigente } from './calendario/firma'
 import { leToca } from './eventos/difusor'
+import { montarRutasBc } from './rutas/bc'
 import { conHoraDePrueba, horaValida } from './reloj'
 import * as acceso from './servicios/acceso'
 import * as archivos from './servicios/archivos'
@@ -903,6 +904,10 @@ export function crearApp(deps: Dependencias) {
     if (!actor) return sinSesion(c)
     return responder(c, await operacion.reenviarAviso(deps, actor, c.req.param('id')))
   })
+
+  // ---------- módulos de la BC: tarifario, lista de espera, créditos, quejas, facturas y liquidaciones ----------
+
+  montarRutasBc(app, { deps, actorDe, responder, sinSesion, cuerpo, limitar })
 
   // ---------- solo pruebas de navegador (FIXER_MODO_PRUEBAS, solo en desarrollo) ----------
 

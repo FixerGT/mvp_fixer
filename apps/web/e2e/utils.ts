@@ -183,8 +183,12 @@ export async function crearCliente(
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Nombre corto').waitFor({ state: 'visible', timeout: 15_000 })
   await page.getByLabel('Nombre corto').fill('Casa')
+  // El alta pide la casa en tres pasos: cómo es, dónde está y cómo se entra.
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByLabel('Dirección').waitFor({ state: 'visible', timeout: 15_000 })
   await page.getByLabel('Dirección').fill('5ta av 12-34, Zona 10')
   await page.getByLabel('Referencias').fill('Casa blanca')
+  await page.getByRole('button', { name: 'Continuar' }).click()
   if (antesDeCrear) await antesDeCrear(page)
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
   await page.waitForURL('**/solicitar**', { timeout: 30_000 })

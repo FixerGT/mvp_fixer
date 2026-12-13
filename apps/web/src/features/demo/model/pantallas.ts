@@ -112,6 +112,12 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
         quien: 'gabriela',
       },
       {
+        ruta: '/mi-hogar/saldo',
+        destino: '/mi-hogar/saldo',
+        que: 'Saldo a favor, datos de factura y quejas.',
+        quien: 'gabriela',
+      },
+      {
         ruta: '/mi-hogar/datos',
         destino: RUTAS.misDatos,
         que: 'Mis datos: qué guardamos, para qué y cuánto tiempo.',

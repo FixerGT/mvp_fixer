@@ -29,6 +29,10 @@ export interface Borrador {
   metodoPago: 'tarjeta'
   quienAbre: QuienAbre
   personaConfianzaId: string
+  /** Pide el patio (hasta 20 m²) como adicional. */
+  patio: boolean
+  /** Esencial: 1 persona en jornada o 2 personas en medio turno. '' = una persona. */
+  modalidad: '' | 'una_persona' | 'dos_personas'
   aceptaPrivacidad: boolean
   /** '' = el modo predeterminado que decidió Edgar. */
   modo: ModoPedido | ''
@@ -59,6 +63,8 @@ export function borradorVacio(): Borrador {
     metodoPago: 'tarjeta',
     quienAbre: 'yo',
     personaConfianzaId: '',
+    patio: false,
+    modalidad: '',
     aceptaPrivacidad: false,
     modo: '',
     personaPreferidaId: '',
@@ -99,16 +105,27 @@ export function servicioBaseId(items: ItemSolicitud[], catalogo: readonly Servic
   return items.find((i) => mapa.get(i.servicioId)?.tipo === 'base')?.servicioId ?? ''
 }
 
+/** Esencial con 1 persona es jornada completa: ahí no se elige turno. */
+export function esJornada(b: Borrador): boolean {
+  return b.items.some((i) => i.servicioId === 'esencial') && b.modalidad !== 'dos_personas'
+}
+
+export function turnoEfectivo(b: Borrador): Borrador['turno'] {
+  return esJornada(b) ? 'jornada' : b.turno === 'jornada' ? '' : b.turno
+}
+
 export function aEntrada(b: Borrador, idempotencyKey: string): NuevaSolicitudInput {
   return {
     idempotencyKey,
     hogarId: b.hogarId,
     items: b.items,
     fecha: b.fecha,
-    turno: b.turno as NuevaSolicitudInput['turno'],
+    turno: turnoEfectivo(b) as NuevaSolicitudInput['turno'],
     metodoPago: 'tarjeta',
     quienAbre: b.quienAbre,
     ...(b.quienAbre === 'confianza' && b.personaConfianzaId ? { personaConfianzaId: b.personaConfianzaId } : {}),
+    ...(b.patio ? { patio: true } : {}),
+    ...(b.modalidad ? { modalidad: b.modalidad } : {}),
     aceptaPrivacidad: b.aceptaPrivacidad as true,
     ...(b.modo ? { modo: b.modo } : {}),
     ...(b.modo !== 'ofertas' && b.personaPreferidaId ? { personaPreferidaId: b.personaPreferidaId } : {}),

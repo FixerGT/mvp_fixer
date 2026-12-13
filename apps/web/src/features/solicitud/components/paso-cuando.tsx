@@ -3,7 +3,7 @@
 import { FECHA_RE, TURNOS_BASE, formatoFechaServicio, type Hogar, type TurnoId } from '@fixer/domain'
 import { EnlaceLegal } from '@/features/legal/components/cuadro-legal'
 import { PRIVACIDAD } from '../content/textos'
-import { fechaMinima, idCampo, type Borrador, type Errores } from '../model/borrador'
+import { esJornada, fechaMinima, idCampo, type Borrador, type Errores } from '../model/borrador'
 import { Campo, MensajeError, TarjetaRadio, claseEntrada } from './controles'
 
 export function PasoCuando({
@@ -51,6 +51,9 @@ export function PasoCuando({
             </>
           )}
         </Campo>
+        {esJornada(borrador) ? (
+          <p className="rounded-card bg-soft p-4 text-[15px] text-mut">Jornada completa, de 8:00 a 17:00.</p>
+        ) : (
         <fieldset>
           <legend className="mb-1.5 text-[15px] font-semibold text-ink">Turno</legend>
           <div className="grid grid-cols-2 gap-3">
@@ -74,7 +77,39 @@ export function PasoCuando({
             ))}
           </div>
         </fieldset>
+        )}
       </section>
+
+      {borrador.items.some((i) => i.servicioId === 'esencial') && (
+        <fieldset>
+          <legend className="mb-3 text-[15px] font-semibold text-ink">¿Cómo quieres el Esencial?</legend>
+          <div className="grid gap-2">
+            {(
+              [
+                ['una_persona', '1 persona, jornada completa (8:00–17:00)'],
+                ['dos_personas', '2 personas, medio turno (según disponibilidad)'],
+              ] as const
+            ).map(([valor, etiqueta]) => (
+              <TarjetaRadio
+                key={valor}
+                nombre="modalidad"
+                valor={valor}
+                marcada={(borrador.modalidad || 'una_persona') === valor}
+                onElegir={() =>
+                  actualizar((b) => ({
+                    ...b,
+                    modalidad: valor,
+                    turno: valor === 'una_persona' ? 'jornada' : b.turno === 'jornada' ? '' : b.turno,
+                  }))
+                }
+                errorId="modalidad-error"
+              >
+                <span className="font-semibold">{etiqueta}</span>
+              </TarjetaRadio>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       {mostrarQuienAbre && (
       <section className="grid gap-4" aria-labelledby="quien-abre">

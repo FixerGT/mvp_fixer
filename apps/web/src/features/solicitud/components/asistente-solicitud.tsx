@@ -23,6 +23,7 @@ import {
   type Paso,
 } from '../model/borrador'
 import { BarraProgreso } from './barra-progreso'
+import { CotizacionEnVivo } from './cotizacion-en-vivo'
 import { DetallesVisita } from './detalles-visita'
 import { ElegirModo } from './elegir-modo'
 import { PasoCasa } from './paso-casa'
@@ -250,6 +251,7 @@ function Asistente() {
                 errores={errores}
                 servicios={servicios}
                 onCambiar={(items) => actualizar((b) => ({ ...b, items }))}
+                onPatio={(patio) => actualizar((b) => ({ ...b, patio }))}
               />
             )}
             {f.paso === 1 && f.borrador.desdePreferencia && f.borrador.items.length > 0 && (
@@ -278,6 +280,7 @@ function Asistente() {
                   aliasCasa={hogarSel?.alias ?? null}
                   actualizar={actualizar}
                 />
+                <CotizacionEnVivo borrador={f.borrador} hogar={hogarSel} />
                 <PasoRevisa borrador={f.borrador} errores={errores} actualizar={actualizar} />
               </>
             )}

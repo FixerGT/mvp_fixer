@@ -68,6 +68,16 @@ function lineasServicio(
   servicios: readonly ServicioCatalogo[],
   acordado: Centavos,
 ): LineaRecibo[] {
+  // Con precio del tarifario, el recibo muestra las líneas guardadas al aceptar: no se recalcula.
+  const guardada = [...s.cotizaciones].reverse().find((x) => x.aceptadaEn && x.lineas?.length)
+  if (guardada?.lineas) {
+    return guardada.lineas.map((l, i) => ({
+      tipo: i === 0 ? ('servicio' as const) : ('extra' as const),
+      concepto: l.concepto,
+      cantidad: l.cantidad,
+      montoCentavos: l.montoCentavos,
+    }))
+  }
   const lineas: LineaRecibo[] = []
   for (const item of s.items) {
     const sv = servicios.find((x) => x.id === item.servicioId)

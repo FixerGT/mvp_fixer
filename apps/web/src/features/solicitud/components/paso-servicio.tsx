@@ -10,11 +10,13 @@ export function PasoServicio({
   errores,
   servicios,
   onCambiar,
+  onPatio,
 }: {
   borrador: Borrador
   errores: Errores
   servicios: ServicioCatalogo[] | undefined
   onCambiar: (items: Borrador['items']) => void
+  onPatio?: (patio: boolean) => void
 }) {
   const id = idCampo('items')
   const error = errores.items
@@ -59,6 +61,20 @@ export function PasoServicio({
           ))}
         </div>
       </fieldset>
+      {onPatio && ['cocina-banos', 'express', 'esencial'].includes(baseId) && (
+        <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-card border border-line bg-white p-4 has-[:checked]:border-anil has-[:checked]:ring-2 has-[:checked]:ring-anil/30">
+          <input
+            type="checkbox"
+            checked={borrador.patio}
+            onChange={(e) => onPatio(e.target.checked)}
+            className="mt-1 size-4 rounded border-line"
+          />
+          <span className="min-w-0">
+            <span className="block font-semibold text-ink">Limpieza de patio</span>
+            <span className="mt-0.5 block text-[14px] text-mut">Hasta 20 m². Se suma al precio.</span>
+          </span>
+        </label>
+      )}
       {baseId && extras.length > 0 && (
         <fieldset>
           <legend className="mb-3 text-[15px] font-semibold text-ink">Extras (opcional)</legend>

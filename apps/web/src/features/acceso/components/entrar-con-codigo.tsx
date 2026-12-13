@@ -1,13 +1,13 @@
 'use client'
 
 import { REGLAS_ACCESO, esTelefonoGT, normalizarTelefono, type SesionAcceso, type TipoCuenta } from '@fixer/domain'
-import type { AccesoVerificado } from '@fixer/data'
+import type { AccesoVerificado, EntradaWhatsapp } from '@fixer/data'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Campo, claseEntrada } from '@/features/solicitud/components/controles'
 import { repositorio } from '@/shared/lib/repositorio'
-import { Boton } from '@/shared/ui/boton'
-import { CODIGO, SEGUNDO_PASO, type TextosEntrada } from '../content/textos'
+import { Boton, claseBoton } from '@/shared/ui/boton'
+import { CODIGO, SEGUNDO_PASO, WHATSAPP, type TextosEntrada } from '../content/textos'
 import { guardarSesion, sesionDesdeAcceso } from '../hooks/use-sesion'
 import {
   MENSAJES_ACCESO,
@@ -44,7 +44,10 @@ export function EntrarConCodigo({
   alEntrar?: () => void
 }) {
   const router = useRouter()
-  const [paso, setPaso] = useState<'telefono' | 'codigo'>('telefono')
+  const [paso, setPaso] = useState<'telefono' | 'codigo' | 'whatsapp'>('telefono')
+  const [reto, setReto] = useState<EntradaWhatsapp | null>(null)
+  // En la versión de muestra no hay WhatsApp: se entra con el código de prueba.
+  const conWhatsapp = !mostrarCodigoDePrueba()
   const [telefono, setTelefono] = useState('')
   const [codigo, setCodigo] = useState('')
   const [totp, setTotp] = useState('')
@@ -109,17 +112,62 @@ export function EntrarConCodigo({
       }
       return fallar(mensajeAcceso(r.error, 'codigo'))
     }
-    if (r.valor.resultado === 'alta') {
-      setEnviando(false)
-      if (alAlta) alAlta(r.valor)
+    setEnviando(false)
+    continuar(r.valor)
+  }
+
+  /** Lo que sigue a comprobar el teléfono, con el código o con WhatsApp: es lo mismo. */
+  function continuar(v: AccesoVerificado) {
+    if (v.resultado === 'alta') {
+      if (alAlta) alAlta(v)
       else fallar(MENSAJES_ACCESO.general)
       return
     }
-    if (alSesion) return alSesion(r.valor.sesion)
+    if (alSesion) return alSesion(v.sesion)
     alEntrar?.()
-    guardarSesion(sesionDesdeAcceso(r.valor.sesion))
+    guardarSesion(sesionDesdeAcceso(v.sesion))
     router.replace(siguiente)
   }
+
+  async function entrarConWhatsapp() {
+    if (!esTelefonoGT(telefono)) return fallar(MENSAJES_ACCESO.telefono)
+    setEnviando(true)
+    setError(null)
+    const r = await repositorio().iniciarEntradaWhatsapp({ tipo, telefono: normalizarTelefono(telefono) })
+    setEnviando(false)
+    if (!r.ok) return fallar(r.error.codigo === 'NO_IMPLEMENTADO' ? WHATSAPP.noDisponible : mensajeAcceso(r.error, 'telefono'))
+    setReto(r.valor)
+    setPaso('whatsapp')
+  }
+
+  // Mientras esperamos el mensaje, preguntamos cada 2 segundos si ya llegó.
+  useEffect(() => {
+    if (paso !== 'whatsapp' || !reto) return
+    let vivo = true
+    const t = setInterval(async () => {
+      const r = await repositorio().consultarEntradaWhatsapp({ retoId: reto.retoId, reclamo: reto.reclamo, ...(tipo === 'equipo' && totp ? { totp } : {}) })
+      if (!vivo) return
+      if (!r.ok) {
+        if (r.error.codigo === 'DATOS_INVALIDOS' && r.error.campos.totp) setErrorTotp(r.error.campos.totp)
+        return
+      }
+      if (r.valor.estado === 'pendiente') return
+      clearInterval(t)
+      if (r.valor.estado === 'vencido') {
+        setReto(null)
+        setPaso('telefono')
+        setError(WHATSAPP.vencio)
+        return
+      }
+      continuar(r.valor.acceso)
+    }, 2_000)
+    return () => {
+      vivo = false
+      clearInterval(t)
+    }
+    // `continuar` se rehace en cada render; lo que decide cuándo empezar de nuevo es el reto y el segundo paso.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paso, reto, totp])
 
   function cambiarTelefono() {
     setPaso('telefono')
@@ -167,10 +215,69 @@ export function EntrarConCodigo({
               </div>
             )}
           </Campo>
-          <Boton type="submit" disabled={enviando} aria-busy={enviando} className="w-full">
-            {enviando ? CODIGO.pidiendo : CODIGO.pedir}
-          </Boton>
+          {conWhatsapp ? (
+            <>
+              <Boton type="button" onClick={() => void entrarConWhatsapp()} disabled={enviando} aria-busy={enviando} className="w-full">
+                {enviando ? WHATSAPP.preparando : WHATSAPP.entrar}
+              </Boton>
+              <Boton type="submit" variante="fantasma" disabled={enviando} className="w-full">
+                {WHATSAPP.prefieroCodigo}
+              </Boton>
+            </>
+          ) : (
+            <Boton type="submit" disabled={enviando} aria-busy={enviando} className="w-full">
+              {enviando ? CODIGO.pidiendo : CODIGO.pedir}
+            </Boton>
+          )}
         </form>
+      </>
+    )
+  }
+
+  if (paso === 'whatsapp' && reto) {
+    return (
+      <>
+        <h1 ref={titulo} tabIndex={-1} className={claseTitulo}>
+          {WHATSAPP.titulo}
+        </h1>
+        <p className="mt-2 text-[17px] text-mut">{WHATSAPP.texto}</p>
+        <p className="mt-2 text-[15px] text-mut">{WHATSAPP.mismoNumero(formatearTelefono(telefono))}</p>
+        <div className="mt-6 grid gap-5">
+          <a href={reto.enlace} target="_blank" rel="noopener noreferrer" className={claseBoton('principal', 'w-full')}>
+            {WHATSAPP.abrir}
+          </a>
+          {tipo === 'equipo' && (
+            <Campo id="entrar-equipo-totp-wa" etiqueta={SEGUNDO_PASO.etiqueta} ayuda={SEGUNDO_PASO.ayuda} error={errorTotp ?? undefined}>
+              {(p) => (
+                <input
+                  {...p}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  value={totp}
+                  onChange={(e) => {
+                    setTotp(limpiarCodigo(e.target.value).slice(0, 6))
+                    if (errorTotp) setErrorTotp(null)
+                  }}
+                  className={`${claseEntrada} text-center text-2xl font-bold tracking-[0.4em] tabular-nums`}
+                />
+              )}
+            </Campo>
+          )}
+          <p role="status" aria-live="polite" className="text-center text-[15px] font-medium text-mut">
+            {WHATSAPP.esperando}
+          </p>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <Boton variante="fantasma" onClick={() => { setReto(null); setPaso('telefono'); void pedirCodigo() }}>
+            {WHATSAPP.prefieroCodigo}
+          </Boton>
+          <Boton variante="fantasma" onClick={() => { setReto(null); setPaso('telefono') }}>
+            {WHATSAPP.cambiar}
+          </Boton>
+        </div>
       </>
     )
   }

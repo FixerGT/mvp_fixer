@@ -1,3 +1,4 @@
+import type { ConversacionEnLista, DetalleConversacion } from '@fixer/data'
 import type { Actor } from '@fixer/domain'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import { clientes, sofiaConversaciones, sofiaMensajes, waContactos } from '../db/esquema'
@@ -10,33 +11,6 @@ import { camposDeError, esEquipo, falla, ok, registrarEvento, type Dependencias,
  * Bandeja de conversaciones de Sofía para el equipo: ver, tomar, responder y devolver a Sofía.
  * Solo nuestro equipo. Al equipo se le muestra el teléfono oculto, no el completo.
  */
-
-export interface ConversacionEnLista {
-  id: string
-  estado: 'sofia' | 'equipo' | 'cerrada'
-  tomadaPor: string | null
-  motivoPase: string | null
-  actualizadaEn: string
-  /** Últimos 2 dígitos: lo justo para distinguir conversaciones. */
-  telefonoOculto: string
-  nombre: string | null
-  ultimoMensaje: string
-}
-
-export interface MensajeDeConversacion {
-  id: string
-  rol: 'cliente' | 'sofia' | 'equipo' | 'sistema'
-  texto: string
-  creadoEn: string
-  herramientas: { nombre: string; ok: boolean }[]
-  guardas: string[]
-}
-
-export interface DetalleConversacion extends ConversacionEnLista {
-  mensajes: MensajeDeConversacion[]
-  /** Si se puede responder con texto libre (la persona escribió hace menos de 24 horas). */
-  ventanaAbierta: boolean
-}
 
 const SIN_PERMISO = falla('SIN_PERMISO', 'Solo nuestro equipo puede ver las conversaciones.')
 const NO_EXISTE = falla('NO_ENCONTRADA', 'No encontramos esa conversación.')

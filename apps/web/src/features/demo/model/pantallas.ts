@@ -271,6 +271,12 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
         quien: 'andrea',
       },
       {
+        ruta: '/panel/conversaciones',
+        destino: '/panel/conversaciones',
+        que: 'Lo que escriben por WhatsApp y cuándo entra una persona.',
+        quien: 'andrea',
+      },
+      {
         ruta: '/panel/quejas',
         destino: '/panel/quejas',
         que: 'Quejas con plazos de acuse y respuesta.',

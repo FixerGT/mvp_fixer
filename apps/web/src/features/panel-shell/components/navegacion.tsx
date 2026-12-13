@@ -68,6 +68,12 @@ const GRUPOS: Grupo[] = [
         activo: (r) => r.startsWith('/panel/clientes'),
       },
       {
+        href: '/panel/conversaciones',
+        texto: 'Conversaciones',
+        Icono: IconoBandeja,
+        activo: (r) => r.startsWith('/panel/conversaciones'),
+      },
+      {
         href: '/panel/quejas',
         texto: 'Quejas',
         Icono: IconoBandeja,

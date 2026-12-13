@@ -100,10 +100,15 @@ import {
   derivadosDeTransicion,
   gastarCreditos,
   hoyEnGuatemala as hoyGt,
+  type TipoCuenta,
 } from '@fixer/domain'
 import type { ZodError } from 'zod'
 import type {
   AccesoVerificado,
+  ConversacionEnLista,
+  DetalleConversacion,
+  EntradaWhatsapp,
+  EstadoEntradaWhatsapp,
   ArchivoSubido,
   CodigoEnviado,
   SubirArchivoInput,
@@ -881,6 +886,57 @@ export class MockRepository implements FixerRepository {
       },
     }
   }
+
+  // ───── WhatsApp y Sofía: en modo de muestra no hay WhatsApp; la bandeja enseña dos conversaciones de ejemplo. ─────
+
+  async iniciarEntradaWhatsapp(_input: { tipo: TipoCuenta; telefono: string }): Promise<ResultadoRepo<EntradaWhatsapp>> {
+    return { ok: false, error: { codigo: 'NO_IMPLEMENTADO', mensaje: 'Entrar con WhatsApp no está disponible en la versión de muestra. Usa el código.' } }
+  }
+
+  async consultarEntradaWhatsapp(_input: { retoId: string; reclamo: string; totp?: string }): Promise<ResultadoRepo<EstadoEntradaWhatsapp>> {
+    return { ok: true, valor: { estado: 'vencido' } }
+  }
+
+  private conversacionesDemo(): DetalleConversacion[] {
+    const hace = (min: number) => new Date(Date.parse(this.ahora()) - min * 60_000).toISOString()
+    return [
+      {
+        id: 'demo-conv-1', estado: 'equipo', tomadaPor: null, motivoPase: 'Cliente molesto', actualizadaEn: hace(4), telefonoOculto: '••••••34', nombre: 'Ana',
+        ultimoMensaje: 'Esto es una vergüenza, quiero hablar con alguien', ventanaAbierta: true,
+        mensajes: [
+          { id: 'm1', rol: 'cliente', texto: 'La persona que fue ayer dejó el baño sucio', creadoEn: hace(9), herramientas: [], guardas: [] },
+          { id: 'm2', rol: 'sofia', texto: 'Lamento lo ocurrido. Un compañero del equipo le escribe en un momento.', creadoEn: hace(8), herramientas: [{ nombre: 'pasar_a_persona', ok: true }], guardas: [] },
+        ],
+      },
+      {
+        id: 'demo-conv-2', estado: 'sofia', tomadaPor: null, motivoPase: null, actualizadaEn: hace(55), telefonoOculto: '••••••77', nombre: null,
+        ultimoMensaje: 'Gracias, ya reservo desde el enlace', ventanaAbierta: true,
+        mensajes: [
+          { id: 'm3', rol: 'cliente', texto: 'Cuánto cuesta un Express para 2 cuartos y 1 baño?', creadoEn: hace(60), herramientas: [], guardas: [] },
+          { id: 'm4', rol: 'sofia', texto: 'Su limpieza cuesta Q439, con IVA incluido.', creadoEn: hace(59), herramientas: [{ nombre: 'cotizar_limpieza', ok: true }], guardas: [] },
+        ],
+      },
+    ]
+  }
+
+  async listarConversaciones(actor: Actor): Promise<ResultadoRepo<ConversacionEnLista[]>> {
+    if (actor.tipo !== 'admin' && actor.tipo !== 'agente') return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo nuestro equipo puede ver las conversaciones.' } }
+    return { ok: true, valor: this.conversacionesDemo().map(({ mensajes: _m, ventanaAbierta: _v, ...c }) => c) }
+  }
+
+  async obtenerConversacion(id: string, actor: Actor): Promise<ResultadoRepo<DetalleConversacion>> {
+    if (actor.tipo !== 'admin' && actor.tipo !== 'agente') return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo nuestro equipo puede ver las conversaciones.' } }
+    const c = this.conversacionesDemo().find((x) => x.id === id)
+    return c ? { ok: true, valor: c } : { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos esa conversación.' } }
+  }
+
+  private noHayWhatsapp(): { ok: false; error: { codigo: 'NO_IMPLEMENTADO'; mensaje: string } } {
+    return { ok: false, error: { codigo: 'NO_IMPLEMENTADO', mensaje: 'WhatsApp no está activo en la versión de muestra.' } }
+  }
+  async tomarConversacion(_id: string, _actor: Actor) { return this.noHayWhatsapp() }
+  async devolverConversacionASofia(_id: string, _actor: Actor) { return this.noHayWhatsapp() }
+  async cerrarConversacion(_id: string, _actor: Actor) { return this.noHayWhatsapp() }
+  async responderConversacion(_id: string, _texto: string, _actor: Actor) { return this.noHayWhatsapp() }
 
   /** Demostración: el segundo paso no protege nada en modo de muestra, solo deja ver la pantalla. */
   private segundoPasoActivo = false

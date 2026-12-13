@@ -1,4 +1,5 @@
 import type {
+  TipoCuenta,
   AccionInput,
   Actor,
   AvisoCliente,
@@ -136,6 +137,49 @@ export type AccesoVerificado =
   | { resultado: 'sesion'; sesion: SesionAcceso; cuenta: CuentaAcceso }
   | { resultado: 'alta'; permisoAlta: string; telefono: string; expiraEn: string }
 
+/** Entrar con WhatsApp: la persona nos escribe una frase desde su número. */
+export interface EntradaWhatsapp {
+  retoId: string
+  /** Solo el navegador que pidió el reto lo tiene: con él recoge la sesión. */
+  reclamo: string
+  /** Enlace que abre WhatsApp con la frase ya escrita. */
+  enlace: string
+  venceEn: string
+}
+
+export type EstadoEntradaWhatsapp =
+  | { estado: 'pendiente' }
+  | { estado: 'vencido' }
+  | { estado: 'listo'; acceso: AccesoVerificado }
+
+/** Una conversación de Sofía en la bandeja del equipo. */
+export interface ConversacionEnLista {
+  id: string
+  estado: 'sofia' | 'equipo' | 'cerrada'
+  tomadaPor: string | null
+  motivoPase: string | null
+  actualizadaEn: string
+  /** Últimos 2 dígitos: lo justo para distinguir conversaciones. */
+  telefonoOculto: string
+  nombre: string | null
+  ultimoMensaje: string
+}
+
+export interface MensajeDeConversacion {
+  id: string
+  rol: 'cliente' | 'sofia' | 'equipo' | 'sistema'
+  texto: string
+  creadoEn: string
+  herramientas: { nombre: string; ok: boolean }[]
+  guardas: string[]
+}
+
+export interface DetalleConversacion extends ConversacionEnLista {
+  mensajes: MensajeDeConversacion[]
+  /** Si se puede responder con texto libre (la persona escribió hace menos de 24 horas). */
+  ventanaAbierta: boolean
+}
+
 /** La conversación de un servicio tal como la ve quien la abre. */
 export interface Conversacion {
   solicitudId: string
@@ -263,6 +307,13 @@ export interface FixerRepository {
   exportarMisDatos(actor: Actor): Promise<ResultadoRepo<Record<string, unknown>>>
   /** Borra los datos personales del titular (los servicios y facturas se conservan sin sus datos). */
   borrarMiCuenta(actor: Actor): Promise<ResultadoRepo<{ borrada: true }>>
+  /** Bandeja de Sofía. Solo nuestro equipo. */
+  listarConversaciones(actor: Actor): Promise<ResultadoRepo<ConversacionEnLista[]>>
+  obtenerConversacion(id: string, actor: Actor): Promise<ResultadoRepo<DetalleConversacion>>
+  tomarConversacion(id: string, actor: Actor): Promise<ResultadoRepo<{ estado: string }>>
+  devolverConversacionASofia(id: string, actor: Actor): Promise<ResultadoRepo<{ estado: string }>>
+  cerrarConversacion(id: string, actor: Actor): Promise<ResultadoRepo<{ estado: string }>>
+  responderConversacion(id: string, texto: string, actor: Actor): Promise<ResultadoRepo<{ enviado: true; conPlantilla: boolean }>>
   /** Segundo paso del equipo (app de autenticación). Solo nuestro equipo, sobre su propia cuenta. */
   estadoSegundoPaso(actor: Actor): Promise<ResultadoRepo<{ activo: boolean }>>
   iniciarSegundoPaso(actor: Actor): Promise<ResultadoRepo<{ secreto: string; otpauth: string }>>
@@ -294,6 +345,10 @@ export interface FixerRepository {
   solicitarCodigo(input: SolicitarCodigoInput): Promise<ResultadoRepo<CodigoEnviado>>
   /** Comprueba el código y abre la sesión (o da el permiso de alta a un cliente nuevo). */
   verificarCodigo(input: VerificarCodigoInput): Promise<ResultadoRepo<AccesoVerificado>>
+  /** Pide la frase para entrar con WhatsApp. Responde igual exista o no la cuenta. */
+  iniciarEntradaWhatsapp(input: { tipo: TipoCuenta; telefono: string }): Promise<ResultadoRepo<EntradaWhatsapp>>
+  /** ¿Ya nos escribió? Cuando sí, abre la sesión (o da el permiso de alta) una sola vez. */
+  consultarEntradaWhatsapp(input: { retoId: string; reclamo: string; totp?: string }): Promise<ResultadoRepo<EstadoEntradaWhatsapp>>
   /** Crea la cuenta del cliente con su primera casa y abre su sesión. */
   crearCuentaCliente(
     input: CrearCuentaInput & { primerHogar: NuevoHogarInput },

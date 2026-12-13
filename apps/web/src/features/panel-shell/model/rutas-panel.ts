@@ -70,6 +70,7 @@ const MAPA: { prueba: (ruta: string) => boolean; meta: MetaSeccion }[] = [
   },
   { prueba: (r) => r.startsWith('/panel/tarifario'), meta: { titulo: 'Tarifario', migas: [{ texto: 'Operación' }, { texto: 'Tarifario' }], acento: 'neutro' } },
   { prueba: (r) => r.startsWith('/panel/cobertura'), meta: { titulo: 'Cobertura', migas: [{ texto: 'Operación' }, { texto: 'Cobertura' }], acento: 'neutro' } },
+  { prueba: (r) => r.startsWith('/panel/conversaciones'), meta: { titulo: 'Conversaciones', migas: [{ texto: 'Operación' }, { texto: 'Conversaciones' }], acento: 'anil' } },
   { prueba: (r) => r.startsWith('/panel/quejas'), meta: { titulo: 'Quejas', migas: [{ texto: 'Operación' }, { texto: 'Quejas' }], acento: 'anil' } },
   { prueba: (r) => r.startsWith('/panel/facturas'), meta: { titulo: 'Facturas', migas: [{ texto: 'Operación' }, { texto: 'Facturas' }], acento: 'neutro' } },
   { prueba: (r) => r.startsWith('/panel/liquidaciones'), meta: { titulo: 'Liquidaciones', migas: [{ texto: 'Personal' }, { texto: 'Liquidaciones' }], acento: 'sol' } },

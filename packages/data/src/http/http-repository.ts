@@ -1,4 +1,5 @@
 import type {
+  TipoCuenta,
   AccionInput,
   Actor,
   AvisoCliente,
@@ -63,6 +64,10 @@ import type {
 } from '@fixer/domain'
 import type {
   AccesoVerificado,
+  ConversacionEnLista,
+  DetalleConversacion,
+  EntradaWhatsapp,
+  EstadoEntradaWhatsapp,
   AgendaPersonal,
   CalificacionesPersonal,
   CandidataVisible,
@@ -281,6 +286,14 @@ export class HttpRepository implements FixerRepository {
     return this.cambiar<AccesoVerificado>('POST', '/v1/acceso/verificar', input)
   }
 
+  iniciarEntradaWhatsapp(input: { tipo: TipoCuenta; telefono: string }) {
+    return this.cambiar<EntradaWhatsapp>('POST', '/v1/acceso/whatsapp', input)
+  }
+
+  consultarEntradaWhatsapp(input: { retoId: string; reclamo: string; totp?: string }) {
+    return this.cambiar<EstadoEntradaWhatsapp>('POST', '/v1/acceso/whatsapp/consultar', input)
+  }
+
   crearCuentaCliente(input: CrearCuentaInput & { primerHogar: NuevoHogarInput }) {
     return this.cambiar<{ cliente: Cliente; sesion: SesionAcceso }>(
       'POST',
@@ -487,6 +500,24 @@ export class HttpRepository implements FixerRepository {
   }
   exportarMisDatos(_actor: Actor) {
     return this.pedir<Record<string, unknown>>('GET', '/v1/cuenta/exportar')
+  }
+  listarConversaciones(_actor: Actor) {
+    return this.pedir<ConversacionEnLista[]>('GET', '/v1/sofia/conversaciones')
+  }
+  obtenerConversacion(id: string, _actor: Actor) {
+    return this.pedir<DetalleConversacion>('GET', `/v1/sofia/conversaciones/${q(id)}`)
+  }
+  tomarConversacion(id: string, _actor: Actor) {
+    return this.cambiar<{ estado: string }>('POST', `/v1/sofia/conversaciones/${q(id)}/tomar`, {})
+  }
+  devolverConversacionASofia(id: string, _actor: Actor) {
+    return this.cambiar<{ estado: string }>('POST', `/v1/sofia/conversaciones/${q(id)}/devolver`, {})
+  }
+  cerrarConversacion(id: string, _actor: Actor) {
+    return this.cambiar<{ estado: string }>('POST', `/v1/sofia/conversaciones/${q(id)}/cerrar`, {})
+  }
+  responderConversacion(id: string, texto: string, _actor: Actor) {
+    return this.cambiar<{ enviado: true; conPlantilla: boolean }>('POST', `/v1/sofia/conversaciones/${q(id)}/responder`, { texto })
   }
   estadoSegundoPaso(_actor: Actor) {
     return this.pedir<{ activo: boolean }>('GET', '/v1/cuenta/totp')

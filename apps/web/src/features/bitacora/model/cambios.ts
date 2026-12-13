@@ -51,6 +51,7 @@ export const ETIQUETA_ENTIDAD: Record<EntidadBitacora, string> = {
   liquidacion: 'Liquidación',
   lista_espera: 'Lista de espera',
   ajuste: 'Ajuste',
+  conversacion: 'Conversación',
 }
 
 const ETIQUETA_ROL: Record<Actor['tipo'], string> = {
@@ -128,6 +129,10 @@ const ACCIONES: Record<string, string> = {
   chat_mensajes_borrados: 'Se borraron los mensajes del chat por plazo',
   crear_por_llamada: 'Abrió la cuenta del cliente por llamada',
   aceptar_privacidad: 'Aceptó el aviso de privacidad',
+  tomar_conversacion: 'Tomó una conversación de WhatsApp',
+  devolver_a_sofia: 'Devolvió la conversación a Sofía',
+  cerrar_conversacion: 'Cerró una conversación de WhatsApp',
+  activar_segundo_paso: 'Activó el segundo paso al entrar',
 }
 
 const ARTICULO: Record<EntidadBitacora, string> = {
@@ -145,6 +150,7 @@ const ARTICULO: Record<EntidadBitacora, string> = {
   liquidacion: 'una liquidación',
   lista_espera: 'la lista de espera',
   ajuste: 'un ajuste',
+  conversacion: 'una conversación de WhatsApp',
 }
 
 /** "Envió una cotización", "Creó la solicitud", "Editó a alguien del personal". */

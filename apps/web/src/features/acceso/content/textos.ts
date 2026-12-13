@@ -93,3 +93,18 @@ export const SEGUNDO_PASO = {
   etiqueta: 'Código de tu app de autenticación',
   ayuda: 'Solo si ya la activaste. Son 6 dígitos y cambian cada 30 segundos.',
 } as const
+
+/** Entrar con WhatsApp: nos escribes tú, y así sabemos que el número es tuyo. */
+export const WHATSAPP = {
+  entrar: 'Entrar con WhatsApp',
+  preparando: 'Preparando…',
+  titulo: 'Escríbenos por WhatsApp',
+  texto: 'Toca el botón, envía el mensaje que ya está escrito y vuelve aquí. Entras solo.',
+  abrir: 'Abrir WhatsApp',
+  esperando: 'Esperando tu mensaje…',
+  mismoNumero: (telefono: string) => `Escríbenos desde el +502 ${telefono}: es el número con el que entras.`,
+  vencio: 'Se acabó el tiempo. Intenta de nuevo.',
+  noDisponible: 'Entrar con WhatsApp todavía no está disponible. Recibe un código.',
+  prefieroCodigo: 'Prefiero recibir un código',
+  cambiar: 'Cambiar teléfono',
+} as const

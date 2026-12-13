@@ -1,4 +1,4 @@
-import type { AccesoVerificado } from '@fixer/data'
+import type { EntradaWhatsapp, EstadoEntradaWhatsapp } from '@fixer/data'
 import {
   REGLAS_RETO,
   evaluarMensajeReto,
@@ -92,19 +92,10 @@ const iniciarSchema = z.object({
   telefono: z.string().transform(normalizarTelefono).refine(esTelefonoGT, 'Escribe un teléfono de Guatemala de 8 dígitos.'),
 })
 
-export interface RetoCreado {
-  retoId: string
-  /** El navegador que pidió el reto lo manda al consultar: solo él recoge la sesión. */
-  reclamo: string
-  /** Enlace que abre WhatsApp con la frase ya escrita. */
-  enlace: string
-  venceEn: string
-}
-
 /**
  * Pide un reto. Responde lo mismo exista o no la cuenta: no revela qué teléfonos tienen cuenta.
  */
-export async function iniciarReto(deps: Dependencias, input: unknown): Promise<Resultado<RetoCreado>> {
+export async function iniciarReto(deps: Dependencias, input: unknown): Promise<Resultado<EntradaWhatsapp>> {
   const meta = deps.config.whatsapp
   if (!meta) return falla('NO_IMPLEMENTADO', 'Entrar con WhatsApp todavía no está disponible.')
   const p = iniciarSchema.safeParse(input)
@@ -164,11 +155,6 @@ const consultarSchema = z.object({
   totp: z.string().trim().max(6).optional(),
 })
 
-export type EstadoReto =
-  | { estado: 'pendiente' }
-  | { estado: 'vencido' }
-  | { estado: 'listo'; acceso: AccesoVerificado }
-
 /**
  * El navegador pregunta si ya escribimos la frase. Cuando se cumplió, abre la sesión (una sola
  * vez), con las mismas reglas que el código: alta de clienta nueva, segundo paso del equipo…
@@ -176,7 +162,7 @@ export type EstadoReto =
 export async function consultarReto(
   deps: Dependencias,
   input: unknown,
-): Promise<Resultado<{ estado: EstadoReto; nueva: SesionNueva | null }>> {
+): Promise<Resultado<{ estado: EstadoEntradaWhatsapp; nueva: SesionNueva | null }>> {
   const p = consultarSchema.safeParse(input)
   if (!p.success) return falla('DATOS_INVALIDOS', 'Revisa los datos.', camposDeError(p.error))
   const ahora = deps.reloj()

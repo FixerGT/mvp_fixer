@@ -41,3 +41,20 @@ export const DATOS = {
   noPedimos: 'Lo que no pedimos',
   cargando: 'Cargando…',
 } as const
+
+export const PRIVACIDAD = {
+  titulo: 'Tus datos, tu decisión',
+  descargar: 'Descargar mis datos',
+  descargando: 'Preparando…',
+  descargaTexto: 'Recibes un archivo con tu cuenta, tus casas y tus servicios.',
+  descargaError: 'No pudimos preparar tus datos. Intenta de nuevo.',
+  borrar: 'Borrar mi cuenta',
+  borrarTitulo: '¿Borrar tu cuenta?',
+  borrarTexto:
+    'Quitamos tu nombre, tu teléfono y tus casas. Guardamos solo los montos y las facturas de tus servicios, porque la ley nos lo pide.',
+  borrarAbierto: 'Tienes un servicio en curso. Podrás borrar tu cuenta cuando termine.',
+  confirmar: 'Sí, borrar mi cuenta',
+  borrando: 'Borrando…',
+  cancelar: 'Mejor no',
+  borrarError: 'No pudimos borrar tu cuenta. Intenta de nuevo.',
+} as const

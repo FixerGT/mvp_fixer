@@ -10,6 +10,7 @@ import { useSesion } from '@/features/acceso/hooks/use-sesion'
 import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { DATOS } from '../content/textos'
 import { FormularioMisDatos } from './formulario-mis-datos'
+import { PrivacidadCuenta } from './privacidad-cuenta'
 
 /** `/mi-hogar/datos`: tu cuenta y qué datos guardamos, para qué y quién los ve. */
 export function MisDatos() {
@@ -76,6 +77,9 @@ export function MisDatos() {
           ))}
         </ul>
       </section>
+      {cliente && sesion?.tipo === 'cliente' && (
+        <PrivacidadCuenta actor={{ tipo: 'cliente', id: cliente.id, nombre: cliente.nombre }} />
+      )}
     </main>
   )
 }

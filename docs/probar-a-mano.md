@@ -24,7 +24,7 @@ Entras con el teléfono y el código de 6 dígitos que aparece en pantalla.
 
 | Papel | Dónde entra | Teléfono | Qué tiene |
 | --- | --- | --- | --- |
-| Equipo (admin) | `/equipo/entrar` | Con HTTP: `FIXER_ADMIN_TELEFONO` (por defecto 5536 3452). En mock/demo: 5555 0201 · Andrea | Todo el panel y Ajustes |
+| Equipo (admin) | `/equipo/entrar` | Con HTTP: `FIXER_ADMIN_TELEFONO` (por defecto 5555 0201). En mock/demo: 5555 0201 · Andrea | Todo el panel y Ajustes |
 | Equipo (agente) | `/equipo/entrar` | 5555 0202 · Lucía | Panel sin Ajustes |
 | Personal | `/proveedor/entrar` | 5555 0101 · Rosa | Mixco y Guatemala, lunes a sábado |
 | Personal | `/proveedor/entrar` | 5555 0103 · Carmen | Guatemala y Santa Catarina Pinula |

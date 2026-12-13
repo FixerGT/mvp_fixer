@@ -183,7 +183,8 @@ export const FIXO_CONFIG: FixoConfig = {
   cancelacion: { motivoObligatorio: true },
   retencionDpiDias: 30,
   clienteAcceso: 'cuenta',
-  horasConfirmacion: 24,
+  /** Ventana de garantía: horas para confirmar, pedir un repaso o reportar un daño (BC: 48). */
+  horasConfirmacion: 48,
   retencionFotosDias: 30,
   radioLlegadaM: 150,
   exigirHogarVerificado: true,

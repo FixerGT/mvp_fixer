@@ -142,7 +142,7 @@ function VistaReporte({ r }: { r: ReporteOperacion }) {
         {!conMovimiento ? (
           <Vacio titulo={REPORTES.vacio} />
         ) : (
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Tabla de reportes" className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
               <thead>
                 <tr className="border-b border-line text-mut">

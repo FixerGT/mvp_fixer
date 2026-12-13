@@ -79,7 +79,14 @@ async function verificarPagoYCasa(page: Page, id: string) {
   await cerrarSesion(page)
   await entrarEquipo(page)
   await page.goto(`/panel/solicitud/${id}`)
-  await page.getByRole('button', { name: 'Verificar pago' }).click()
+  // El precio sale solo del tarifario: el equipo pega el enlace de pago y marca el pago.
+  await page.getByLabel(/Pegar el enlace de pago/i).fill('https://pagos.ejemplo.gt/e2e')
+  await page.getByLabel('Referencia del enlace').fill('ENL-E2E')
+  await page.getByRole('button', { name: 'Guardar enlace' }).click()
+  await expect(page.getByText('Enlace de pago guardado.')).toBeVisible({ timeout: 20_000 })
+  await page.getByLabel('Referencia del pago recibido').fill('PAGO-E2E')
+  await page.getByRole('button', { name: 'Marcar como pagado' }).click()
+  await expect(page.getByText('Pago registrado.')).toBeVisible({ timeout: 20_000 })
   await page.getByRole('radio', { name: /Por llamada/i }).check({ force: true })
   await page.getByRole('button', { name: 'Verificar casa' }).click()
   await expect(page.getByText('Verificada', { exact: true })).toBeVisible({ timeout: 20_000 })
@@ -109,17 +116,6 @@ test('«Fixer elige»: favorita primero; si no puede, pasa a la siguiente y acep
   await cerrarSesion(page)
   await entrarEquipo(page)
   await page.goto(`/panel/solicitud/${id}`)
-  await page.getByLabel(/Monto \(Q\)/i).fill('350')
-  await page.getByLabel(/Qué incluye/i).fill('Express')
-  await page.getByRole('button', { name: 'Enviar cotización' }).click()
-  await expect(page.getByText('Vigente')).toBeVisible({ timeout: 20_000 })
-
-  await cerrarSesion(page)
-  await entrarCliente(page, cliente.telefono)
-  await page.goto(`/mi-hogar/servicios/${id}`)
-  await page.getByRole('button', { name: 'Aceptar cotización' }).click()
-  await pagar(page)
-
   await verificarPagoYCasa(page, id)
   await expect(page.getByRole('list', { name: 'Candidatas en orden' }).getByText('Favorita del cliente')).toBeVisible()
   await page.getByRole('button', { name: 'Ofrecer a Rosa' }).click()
@@ -150,7 +146,8 @@ test('«Fixer elige»: favorita primero; si no puede, pasa a la siguiente y acep
   await expect(page.getByText(/Carmen/).first()).toBeVisible()
 })
 
-test('«Con ofertas»: publica, dos personas ofertan, el cliente elige y queda asignada', async ({ page }) => {
+// El modo «Con ofertas» negocia el precio, y la base de conocimiento fija el precio: queda apagado junto con el modo.
+test.fixme('«Con ofertas»: publica, dos personas ofertan, el cliente elige y queda asignada', async ({ page }) => {
   const cliente = { nombre: 'Cliente Ofertas', telefono: '58444402' }
   await limpiarAlmacen(page)
   await fijarReloj(page, RELOJ_SOLICITUD)

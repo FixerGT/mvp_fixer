@@ -91,11 +91,11 @@ export function Resumen() {
                     <li key={e}>
                       <Link
                         href={`/panel?estado=${e}`}
-                        aria-label={`${ETIQUETA_ESTADO[e]}: ${conteo[e]}. Abrir en solicitudes`}
                         className={`flex min-h-11 items-center justify-between gap-2 rounded-control border px-3 py-2 hover:bg-soft ${
                           activa ? 'border-anil/40' : 'border-line'
                         }`}
                       >
+                        <span className="sr-only">{`${ETIQUETA_ESTADO[e]}: ${conteo[e]}. Abrir en solicitudes`}</span>
                         <span
                           aria-hidden
                           className={`inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap ${COLOR_ESTADO[e]}`}

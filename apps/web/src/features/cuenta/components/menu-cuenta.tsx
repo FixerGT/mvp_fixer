@@ -57,7 +57,6 @@ export function MenuCuenta({
         aria-haspopup="menu"
         onClick={() => setAbierto((v) => !v)}
         className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control border border-line bg-soft px-2 font-semibold text-anil lg:min-w-0 lg:px-2.5"
-        aria-label={`Cuenta de ${nombre}`}
       >
         <span
           aria-hidden
@@ -65,7 +64,9 @@ export function MenuCuenta({
         >
           {nombre.trim().charAt(0) || '·'}
         </span>
-        <span className="hidden max-w-[140px] truncate text-[13px] text-ink lg:inline">{nombre}</span>
+        {/* El nombre accesible sale del texto (no de un aria-label distinto del que se ve). */}
+        <span className="sr-only">Cuenta de {nombre}</span>
+        <span aria-hidden className="hidden max-w-[140px] truncate text-[13px] text-ink lg:inline">{nombre}</span>
       </button>
       {abierto && (
         <button type="button" className="fixed inset-0 z-40 bg-transparent" aria-label={MENU.cerrarMenu} onClick={cerrar} />

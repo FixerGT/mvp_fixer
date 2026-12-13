@@ -4,9 +4,8 @@ import {
   FECHA_SERVICIO,
   RELOJ_DIA_SERVICIO,
   RELOJ_SOLICITUD,
-  clienteAceptaYPaga,
   completarSolicitud,
-  equipoCotiza,
+  equipoCobra,
   equipoVerificaYAsignaRosa,
 } from './flujo-helpers'
 import {
@@ -48,8 +47,7 @@ test('el cliente fija su casa con un pin; Rosa va en camino, el cliente ve en cu
   await completarSolicitud(page, { fecha: FECHA_SERVICIO })
   const id = page.url().split('/').pop() ?? ''
   expect(id.length).toBeGreaterThan(0)
-  await equipoCotiza(page, id)
-  await clienteAceptaYPaga(page, cliente.telefono)
+  await equipoCobra(page, id)
   await equipoVerificaYAsignaRosa(page, id)
 
   // 2. Día del servicio: Rosa ve cómo llegar y avisa que va en camino.

@@ -27,14 +27,33 @@ Rama de trabajo apilada: `feat/reglas-bc` → `feat/contrato-api-bc` → `feat/u
 ## Seguridad
 Descargar mis datos y borrar mi cuenta (API lista: `/v1/cuenta/exportar` y `/v1/cuenta/borrar`; falta el botón en la web). Puertas de prueba con límite de 10 intentos por 15 min y 404 en producción.
 
-## Todavía NO está hecho
-- **PT 7 Sofía / WhatsApp**: webhook de Meta, entrada por WhatsApp, agente con LLM, bandeja `/panel/conversaciones`. Los evals de LLM cuestan dinero y piden tu aprobación.
-- **PT 8 infraestructura**: Docker, Caddy, respaldos cifrados, CI con e2e y Lighthouse.
-- **PT 9**: textos legales finales (abogado), k6, axe en todas las rutas.
-- TOTP para el equipo; botones de exportar/borrar cuenta en la web.
-- CSP sin nonce (con `unsafe-inline` para scripts): el nonce rompe el prerenderizado parcial. Decisión pendiente si quieres endurecerla.
-- Pendientes de Edgar: ver `docs/preguntas-para-edgar.md`.
+## WhatsApp y Sofía (PT 7)
+Todo se probó con un Meta falso y un modelo simulado: **nada se ha probado con Meta ni con un modelo reales.**
+1. `/ingresar` → «Entrar con WhatsApp» (solo con la API real y WhatsApp configurado): abre `wa.me` con la frase, escribes desde el mismo número y entras solo. Con otro número no entra.
+2. `/panel/conversaciones`: ver, tomar, responder, devolver a Sofía y cerrar. Fuera de las 24 h la respuesta sale con plantilla.
+3. Equipo: Ajustes de cuenta → «Segundo paso al entrar» (autenticador). Con él activo, entrar pide también el código del autenticador.
+4. Mis datos → «Descargar mis datos» y «Borrar mi cuenta».
+5. Evals de Sofía: `pnpm --filter @fixer/api sofia:eval` solo estima el costo; con `--confirmo` llama al modelo (**cuesta dinero: pídelo tú**).
 
-## Estado de las pruebas automáticas
-- Unitarias y de contrato: domain 522, data 145, web 213, api 84, todas pasan. Lint y typecheck en verde; `pnpm build` de la web pasa.
-- **e2e (Playwright, chromium): 35 pasan, 19 fallan.** Causa común: el asistente `/solicitar` cambió (casilla de patio duplicada con el adicional, precio automático, solo tarjeta) y los guiones viejos siguen esperando el flujo anterior (cotización manual, comprobante, aprobar postulación sin checklist). Hay que reescribirlos; no está hecho.
+## Infraestructura (PT 8)
+`docs/operacion/infraestructura.md` y `restauracion.md`. Probado en local con Docker: imágenes, compose de staging, respaldo cifrado y restauración. **No probado:** HTTPS con dominio real, R2, `provisionar-vps.sh` en un servidor limpio, restauración desde R2.
+
+## Salida (PT 9)
+Textos legales reescritos desde las políticas (quedan 4 puntos «Pendiente de confirmar con FIXER» para el abogado). Guías: `docs/operacion/guia-diaria.md`, `lista-de-salida.md`, `cambio-desde-fixer-gt.md`. Carga: `infra/k6/escenarios.js` (probado 50 usuarios/90 s contra la API local con PGlite: p95 < 180 ms, 0 % de errores; **falta correrlo 10 min contra el staging real con Postgres**).
+
+## Todavía NO está hecho o es un atajo conocido
+- **9 e2e siguen fallando** (guiones con textos o reglas viejas; ver abajo). No son fallos de seguridad.
+- El asistente `/solicitar` sigue en 4 pasos (no los 5 del plan) y el flujo viejo del comprobante coexiste con el pago por enlace para solicitudes anteriores.
+- El enlace de reservar de Sofía lleva a `/solicitar` sin datos precargados.
+- Las imágenes que mandan por WhatsApp no se guardan: Sofía avisa y pasa la conversación al equipo.
+- El segundo paso es opcional hasta que cada persona lo activa; no es obligatorio para administración.
+- El modo «Con ofertas» sigue encendido en el pedido (el e2e quedó en `fixme`: choca con el precio fijo).
+- Sin Sentry, sin `LISTEN/NOTIFY`, `app.ts` sin partir, hora adicional en domingo y pago al personal siguen como `PENDIENTE de Edgar`.
+- CSP sin nonce (con `unsafe-inline` para scripts): el nonce rompe el prerenderizado parcial.
+- Rendimiento de Lighthouse (100) sin medir; el job de CI lo exige y fallará si no se llega.
+- Pendientes de Edgar: ver `docs/preguntas-para-edgar.md` y `docs/operacion/lista-de-salida.md`.
+
+## Estado de las pruebas automáticas (2026-12-13)
+- Unitarias y de contrato: domain 545, data 145, web 220, api 167. Lint, typecheck y `pnpm build` de la web: en verde.
+- **axe (accesibilidad), 8 pruebas: pasan.** Cubren todas las rutas públicas en 5 anchos (con contraste de color) y las de cliente, equipo y personal. Salieron y se corrigieron: etiquetas distintas del texto visible y dos regiones con scroll sin foco por teclado.
+- **e2e chromium (suite completa): 41 pasaban, 16 fallaban antes de los últimos arreglos.** Se reescribió el flujo al modelo nuevo (precio automático, enlace de pago, zona 10, 4 h del Express). Ya pasan: flujo cliente→equipo→personal, modos, entrada por rol y el resto. **Siguen fallando 9** (a revisar con el código en la mano): `autoservicio` ×2 (cargo de cancelación y propina), `demo`, `entrada-por-rol` (crear cuenta), `equipo-operacion` (calendario por asignar), `estado-landing`, `postulacion` (aprobación con checklist), `ventana-auto`, `verificacion-sin-cliente`/`chat` (no re-verificados).

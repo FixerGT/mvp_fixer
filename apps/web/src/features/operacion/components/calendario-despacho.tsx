@@ -137,7 +137,7 @@ function TablaEscritorio({
       </div>
     )
   return (
-    <div className="hidden overflow-x-auto rounded-card border border-line bg-white lg:block">
+    <div tabIndex={0} role="region" aria-label="Calendario de la semana" className="hidden overflow-x-auto rounded-card border border-line bg-white lg:block">
       <table className="w-full border-collapse text-left text-[13px]">
         <caption className="sr-only">{CALENDARIO.titulo}</caption>
         <thead>

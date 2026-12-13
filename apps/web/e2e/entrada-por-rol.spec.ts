@@ -53,7 +53,7 @@ test('el selector de rol cambia los dos botones y Atrás no cambia los textos', 
   // Quiero dar servicio: otros dos botones, otras dos rutas.
   await page.getByRole('tab', { name: 'Quiero dar servicio' }).click()
   await expect(page.getByRole('tab', { name: 'Quiero dar servicio' })).toHaveAttribute('aria-selected', 'true')
-  await tituloEs(page, 'Tu oficio, con más trabajo.')
+  await tituloEs(page, 'Tu trabajo, con más servicios.')
   await expect(boton(page, 'Ingresar')).toHaveAttribute('href', '/proveedor/entrar')
   await expect(boton(page, 'Postularme')).toHaveAttribute('href', '/trabaja')
   await expect(page.getByRole('link', { name: 'Crear cuenta' })).toHaveCount(0)
@@ -61,18 +61,18 @@ test('el selector de rol cambia los dos botones y Atrás no cambia los textos', 
   await boton(page, 'Postularme').click()
   await expect(page).toHaveURL(/\/trabaja$/)
   await page.goBack()
-  await tituloEs(page, 'Tu oficio, con más trabajo.')
+  await tituloEs(page, 'Tu trabajo, con más servicios.')
   await expect(boton(page, 'Postularme')).toBeVisible()
 
   await boton(page, 'Ingresar').click()
   await expect(page).toHaveURL(/\/proveedor\/entrar$/)
   await tituloEs(page, 'Mis servicios')
   await page.goBack()
-  await tituloEs(page, 'Tu oficio, con más trabajo.')
+  await tituloEs(page, 'Tu trabajo, con más servicios.')
 
   // Se recuerda en la pestaña: al recargar sigue «Quiero dar servicio».
   await page.reload()
-  await tituloEs(page, 'Tu oficio, con más trabajo.')
+  await tituloEs(page, 'Tu trabajo, con más servicios.')
   await expect(page.getByRole('tab', { name: 'Quiero dar servicio' })).toHaveAttribute('aria-selected', 'true')
 })
 
@@ -84,7 +84,7 @@ test('el rol recordado se ve desde el primer cuadro, antes de hidratar', async (
   await page.route(/\/_next\/static\/chunks\/.*\.js/, (r) => r.abort())
   await page.reload()
   await expect(page.locator('[data-solo-rol]').first()).toBeAttached()
-  await tituloEs(page, 'Tu oficio, con más trabajo.')
+  await tituloEs(page, 'Tu trabajo, con más servicios.')
   await expect(page.getByRole('tab', { name: 'Quiero dar servicio' })).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(boton(page, 'Postularme')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Crear cuenta' })).toHaveCount(0)
@@ -127,9 +127,13 @@ test('Ingresar sin cuenta ofrece crearla sin otro código; Crear cuenta con cuen
   await tituloEs(page, '¿Cómo te llamas?')
   await page.getByLabel('Tu nombre').fill('Lucía Cruzada')
   await page.getByRole('button', { name: 'Continuar' }).click()
+  // La casa se pide en tres pasos: cómo es, dónde está (con zona cubierta) y cómo se entra.
   await page.getByLabel('Nombre corto').fill('Casa')
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Dirección').fill('5ta av 12-34, Zona 10')
+  await page.getByLabel('Zona (opcional)').fill('10')
   await page.getByLabel('Referencias').fill('Casa blanca')
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
   await page.waitForURL('**/solicitar**', { timeout: 30_000 })
 

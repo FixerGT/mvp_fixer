@@ -187,6 +187,8 @@ export async function crearCliente(
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel('Dirección').waitFor({ state: 'visible', timeout: 15_000 })
   await page.getByLabel('Dirección').fill('5ta av 12-34, Zona 10')
+  // Solo se puede pedir servicio en las zonas cubiertas: la 10 lo está.
+  await page.getByLabel('Zona (opcional)').fill('10')
   await page.getByLabel('Referencias').fill('Casa blanca')
   await page.getByRole('button', { name: 'Continuar' }).click()
   if (antesDeCrear) await antesDeCrear(page)

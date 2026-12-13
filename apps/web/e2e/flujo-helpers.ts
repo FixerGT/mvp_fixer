@@ -29,7 +29,7 @@ export const RELOJ_DIA_ANTES = '2026-11-29T18:00:00.000Z'
 /** Lunes 30, 9:00: día del servicio, turno de la mañana. */
 export const RELOJ_DIA_SERVICIO = '2026-11-30T15:00:00.000Z'
 /** Lunes 30, 12:30: el servicio dura al menos 3 h; fotos después y salida. */
-export const RELOJ_SALIDA = '2026-11-30T18:30:00.000Z'
+export const RELOJ_SALIDA = '2026-11-30T19:30:00.000Z'
 export const FECHA_SERVICIO = '2026-11-30'
 /** Miércoles 2 de diciembre, 10:00: ya pasaron más de 24 h desde la salida. */
 export const RELOJ_VENTANA_VENCIDA = '2026-12-02T16:00:00.000Z'
@@ -91,7 +91,7 @@ export async function completarSolicitud(
   await expect(page.getByRole('heading', { name: /Qué limpieza/i })).toBeVisible()
 
   await page.getByRole('radio', { name: /Express/i }).click({ force: true })
-  await expect(page.getByRole('checkbox', { name: /Patio hasta 20/i })).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByRole('checkbox', { name: /Patio hasta 20/i }).first()).toBeVisible({ timeout: 10_000 })
   for (const extra of ['Patio hasta 20 m²', 'Área de mascotas']) {
     await page.locator('label').filter({ hasText: extra }).first().click()
   }
@@ -128,26 +128,21 @@ export async function completarSolicitud(
   await page.waitForURL('**/mi-hogar/servicios/**', { timeout: 60_000 })
 }
 
-export async function equipoCotiza(page: Page, solicitudId: string) {
+/**
+ * El precio sale solo del tarifario al pedir (la solicitud nace confirmada, con el pago pendiente).
+ * El equipo pega el enlace de pago de la tarjeta y marca el pago con su referencia; sin pago no se asigna.
+ */
+export async function equipoCobra(page: Page, solicitudId: string) {
   await cerrarSesion(page)
   await entrarEquipo(page)
   await page.goto(`/panel/solicitud/${solicitudId}`)
-  await page.getByLabel(/Monto \(Q\)/i).fill('350')
-  await page.getByLabel(/Qué incluye/i).fill('Express con extras')
-  await page.getByRole('button', { name: 'Enviar cotización' }).click()
-  await expect(page.getByText('Vigente')).toBeVisible({ timeout: 20_000 })
-}
-
-export async function clienteAceptaYPaga(page: Page, telefono: string) {
-  await cerrarSesion(page)
-  await entrarCliente(page, telefono)
-  await page.goto('/mi-hogar')
-  await page.getByRole('link', { name: /Ver y aceptar cotización/i }).click()
-  await page.getByRole('button', { name: 'Aceptar cotización' }).click()
-
-  await page.locator('#archivo-comprobante').setInputFiles(fotoFalsa())
-  await page.getByRole('button', { name: 'Enviar comprobante' }).click()
-  await expect(page.getByText('Recibimos tu comprobante', { exact: false }).first()).toBeVisible({ timeout: 20_000 })
+  await page.getByLabel(/Pegar el enlace de pago/i).fill('https://pagos.ejemplo.gt/e2e')
+  await page.getByLabel('Referencia del enlace').fill('ENL-E2E')
+  await page.getByRole('button', { name: 'Guardar enlace' }).click()
+  await expect(page.getByText('Enlace de pago guardado.')).toBeVisible({ timeout: 20_000 })
+  await page.getByLabel('Referencia del pago recibido').fill('PAGO-E2E')
+  await page.getByRole('button', { name: 'Marcar como pagado' }).click()
+  await expect(page.getByText('Pago registrado.')).toBeVisible({ timeout: 20_000 })
 }
 
 /** Verifica el pago y la casa (sin casa verificada no se asigna) y asigna a Rosa. */
@@ -155,7 +150,6 @@ export async function equipoVerificaYAsignaRosa(page: Page, solicitudId: string)
   await cerrarSesion(page)
   await entrarEquipo(page)
   await page.goto(`/panel/solicitud/${solicitudId}`)
-  await page.getByRole('button', { name: 'Verificar pago' }).click()
   await page.getByRole('radio', { name: /Por llamada/i }).check({ force: true })
   await page.getByRole('button', { name: 'Verificar casa' }).click()
   await expect(page.getByText('Verificada', { exact: true })).toBeVisible({ timeout: 20_000 })
@@ -315,15 +309,14 @@ export async function clienteConfirmaYCalifica(page: Page, telefono: string, sol
   await expect(page.getByText('¡Gracias por tu evaluación!')).toBeVisible({ timeout: 20_000 })
 }
 
-/** Solicitud → cotización → pago → casa verificada → asignada a Rosa. */
+/** Solicitud (precio automático) → pago por enlace → casa verificada → asignada a Rosa. */
 export async function flujoHastaAsignada(
   page: Page,
   cliente: ClienteDemo,
   opts: { quienAbre?: 'yo' | 'nadie' } = {},
 ) {
   const { id } = await prepararClienteYSolicitud(page, cliente, opts)
-  await equipoCotiza(page, id)
-  await clienteAceptaYPaga(page, cliente.telefono)
+  await equipoCobra(page, id)
   await equipoVerificaYAsignaRosa(page, id)
   await proveedorSinDireccionAntes(page)
   await proveedorVeDireccionDiaAntes(page)

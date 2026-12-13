@@ -51,7 +51,7 @@ const input = (hogarId: string): NuevaSolicitudInput => ({
   items: [{ servicioId: 'express', cantidad: 1 }],
   fecha: '2026-12-05',
   turno: 'tarde',
-  metodoPago: 'transferencia',
+  metodoPago: 'tarjeta',
   aceptaPrivacidad: true,
 })
 

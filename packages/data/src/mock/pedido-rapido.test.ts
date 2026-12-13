@@ -52,14 +52,14 @@ const ITEMS = [
 describe('limpieza de siempre', () => {
   it('el dueño la guarda por casa; nadie más', async () => {
     const { r } = mundo()
-    const p = await r.guardarPreferenciaHogar('h1', { items: ITEMS, turno: 'tarde', metodoPago: 'efectivo', notas: 'Perro' }, cliente)
+    const p = await r.guardarPreferenciaHogar('h1', { items: ITEMS, turno: 'tarde', metodoPago: 'tarjeta', notas: 'Perro' }, cliente)
     expect(p.ok && p.valor).toMatchObject({ hogarId: 'h1', turno: 'tarde', notas: 'Perro' })
-    expect((await r.guardarPreferenciaHogar('h1', { items: ITEMS, turno: 'tarde', metodoPago: 'efectivo' }, otro)).ok).toBe(false)
-    expect((await r.guardarPreferenciaHogar('h1', { items: ITEMS, turno: 'tarde', metodoPago: 'efectivo' }, agente)).ok).toBe(false)
-    const mal = await r.guardarPreferenciaHogar('h1', { items: [{ servicioId: 'extra-mascotas', cantidad: 1 }], turno: 'tarde', metodoPago: 'efectivo' }, cliente)
+    expect((await r.guardarPreferenciaHogar('h1', { items: ITEMS, turno: 'tarde', metodoPago: 'tarjeta' }, otro)).ok).toBe(false)
+    expect((await r.guardarPreferenciaHogar('h1', { items: ITEMS, turno: 'tarde', metodoPago: 'tarjeta' }, agente)).ok).toBe(false)
+    const mal = await r.guardarPreferenciaHogar('h1', { items: [{ servicioId: 'extra-mascotas', cantidad: 1 }], turno: 'tarde', metodoPago: 'tarjeta' }, cliente)
     expect(!mal.ok && mal.error.codigo).toBe('DATOS_INVALIDOS')
     // Se reemplaza, no se duplica.
-    await r.guardarPreferenciaHogar('h1', { items: ITEMS, turno: 'manana', metodoPago: 'efectivo' }, cliente)
+    await r.guardarPreferenciaHogar('h1', { items: ITEMS, turno: 'manana', metodoPago: 'tarjeta' }, cliente)
     expect((await r.listarPreferenciasHogar('c1')).map((x) => x.turno)).toEqual(['manana'])
     expect(await r.listarPreferenciasHogar('c2')).toEqual([])
   })
@@ -74,7 +74,7 @@ describe('favoritas y repetir la última', () => {
         items: ITEMS,
         fecha: '2026-11-30',
         turno: 'manana',
-        metodoPago: 'transferencia',
+        metodoPago: 'tarjeta',
         aceptaPrivacidad: true,
         notas: 'Llaves con el guardia',
       },
@@ -128,7 +128,7 @@ describe('limpiezas fijas', () => {
         items: ITEMS,
         fecha: '2026-11-30',
         turno: 'manana',
-        metodoPago: 'transferencia',
+        metodoPago: 'tarjeta',
         aceptaPrivacidad: true,
       },
       cliente,
@@ -139,7 +139,7 @@ describe('limpiezas fijas', () => {
         hogarId: 'h1',
         items: ITEMS,
         turno: 'manana',
-        metodoPago: 'transferencia',
+        metodoPago: 'tarjeta',
         frecuencia: 'semanal',
         primeraFecha: '2026-11-30',
         primeraSolicitudId: primera.valor.id,
@@ -180,7 +180,7 @@ describe('limpiezas fijas', () => {
         items: ITEMS,
         fecha: '2026-11-30',
         turno: 'manana',
-        metodoPago: 'transferencia',
+        metodoPago: 'tarjeta',
         aceptaPrivacidad: true,
       },
       cliente,
@@ -190,7 +190,7 @@ describe('limpiezas fijas', () => {
       hogarId: 'h1',
       items: ITEMS,
       turno: 'manana' as const,
-      metodoPago: 'transferencia' as const,
+      metodoPago: 'tarjeta' as const,
       frecuencia: 'semanal' as const,
       primeraFecha: '2026-11-30',
       primeraSolicitudId: primera.valor.id,
@@ -215,7 +215,7 @@ describe('limpiezas fijas', () => {
         items: ITEMS,
         fecha: '2026-11-30',
         turno: 'manana',
-        metodoPago: 'transferencia',
+        metodoPago: 'tarjeta',
         aceptaPrivacidad: true,
       },
       cliente,
@@ -226,7 +226,7 @@ describe('limpiezas fijas', () => {
         hogarId: 'h1',
         items: ITEMS,
         turno: 'manana',
-        metodoPago: 'transferencia',
+        metodoPago: 'tarjeta',
         frecuencia: 'semanal',
         primeraFecha: '2026-11-30',
         primeraSolicitudId: primera.valor.id,

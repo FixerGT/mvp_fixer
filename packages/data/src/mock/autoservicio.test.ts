@@ -59,7 +59,7 @@ async function asignada(r: MockRepository, idem = 'a0b1c2d3-e4f5-6789-a012-34567
       items: [{ servicioId: 'express', cantidad: 1 }],
       fecha,
       turno: 'manana',
-      metodoPago: 'transferencia',
+      metodoPago: 'tarjeta',
       aceptaPrivacidad: true,
     },
     cliente,

@@ -41,7 +41,7 @@ export function entradaParaRepetir(
     items: ultima.items.map((i) => ({ ...i })),
     fecha: datos.fecha,
     turno: datos.turno,
-    metodoPago: ultima.metodoPago,
+    metodoPago: 'tarjeta',
     aceptaPrivacidad: true,
     modo,
     personaPreferidaId: modo === 'rapido' ? (ultima.proveedorId ?? ultima.personaPreferidaId ?? null) : null,

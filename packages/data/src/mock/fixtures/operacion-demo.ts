@@ -113,7 +113,7 @@ export async function crearOperacionDemo(ahora: string): Promise<OperacionDemo> 
           items: [{ servicioId: 'express', cantidad: 1 }],
           fecha,
           turno,
-          metodoPago: 'transferencia',
+          metodoPago: 'tarjeta',
           ...extra,
         },
         LUCIA,

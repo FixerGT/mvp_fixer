@@ -5,6 +5,7 @@ import { useConsulta } from '@/shared/lib/repositorio'
 
 const ESTADO = {
   bandeja: 'Por enviar',
+  pendiente: 'En cola',
   enviado: 'Enviado',
   fallo: 'No salió',
 } as const

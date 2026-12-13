@@ -46,7 +46,7 @@ function solicitud(over: Partial<Solicitud> = {}, fecha = LUNES): Solicitud {
       items: [{ servicioId: 'express', cantidad: 1 }],
       fecha,
       turno: 'manana',
-      metodoPago: 'transferencia',
+      metodoPago: 'tarjeta',
       aceptaPrivacidad: true,
     },
     { id: 's1', codigo: 'FX-0001', token: 'tok' },

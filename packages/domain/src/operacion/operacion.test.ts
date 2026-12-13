@@ -67,7 +67,7 @@ function sol(over: Partial<Solicitud> = {}): Solicitud {
       items: [{ servicioId: 'express', cantidad: 1 }],
       fecha: '2026-11-30',
       turno: 'manana',
-      metodoPago: 'transferencia',
+      metodoPago: 'tarjeta',
       aceptaPrivacidad: true,
     },
     { id: `s${n}`, codigo: `FX-${String(n).padStart(4, '0')}`, token: `t${n}` },

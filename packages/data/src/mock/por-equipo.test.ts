@@ -52,7 +52,7 @@ const pedido = (clienteId: string, hogarId = 'h-1') => ({
   items: [{ servicioId: 'express', cantidad: 1 }],
   fecha: '2026-11-30',
   turno: 'manana' as const,
-  metodoPago: 'efectivo' as const,
+  metodoPago: 'tarjeta' as const,
 })
 
 async function clienteConCasa(r: MockRepository) {

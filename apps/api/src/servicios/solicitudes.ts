@@ -14,6 +14,7 @@ import {
   participaEnSolicitud,
   pendientesDeVencer,
   sinSecretos,
+  vistaPara,
   vistaSeguimientoPorEnlace,
   ESTADOS,
   type Actor,
@@ -215,7 +216,7 @@ export async function obtenerSolicitud(
 ): Promise<Solicitud | null> {
   await alDia(deps)
   const s = await leerSolicitud(deps.conexion.db, id)
-  return s && participaEnSolicitud(s, actor) ? sinSecretos(s) : null
+  return s && participaEnSolicitud(s, actor) ? vistaPara(sinSecretos(s), actor) : null
 }
 
 /** Enlace de seguimiento: cualquiera con el token, sin ubicaciones ni fotos. */
@@ -297,7 +298,7 @@ export async function listarServiciosDeProveedor(
       ),
     )
     .orderBy(asc(solicitudes.fecha))
-  return filas.map((f) => sinSecretos(f.datos))
+  return filas.map((f) => vistaPara(sinSecretos(f.datos), actor))
 }
 
 export async function obtenerServicioParaProveedor(
@@ -341,6 +342,16 @@ async function conArchivos(
       accion: { ...accion, foto: { ...foto, tipoMime, miniatura: '' } },
       archivoIds: [foto.archivoId],
     })
+  }
+  // Fotos de un repaso o de un daño: ids de archivos que el propio cliente subió para este servicio.
+  if (accion.tipo === 'solicitar_repaso' || accion.tipo === 'reportar_dano') {
+    const ids = [...new Set(accion.fotos)]
+    if (ids.length !== accion.fotos.length) return falla('DATOS_INVALIDOS', 'Hay una foto repetida.', { fotos: 'Hay una foto repetida.' })
+    for (const id of ids) {
+      const f = await archivoSuelto(tx, id, { proposito: 'foto_servicio', solicitudId: s.id, actor })
+      if (!f.ok) return f
+    }
+    return ok({ accion, archivoIds: ids })
   }
   if (accion.tipo === 'subir_comprobante' && accion.archivo.archivoId) {
     const { archivo } = accion
@@ -452,7 +463,7 @@ export async function ejecutar(
       ahora,
       generarId: deps.generarId,
     })
-    return { ok: true as const, valor: sinSecretos(nueva), cambio: { antes: s, despues: nueva } }
+    return { ok: true as const, valor: vistaPara(sinSecretos(nueva), actor), cambio: { antes: s, despues: nueva } }
   })
 
   if ('cambio' in r && r.cambio) {

@@ -196,7 +196,7 @@ export const PREGUNTAS = {
     },
     {
       p: '¿Cómo pago?',
-      r: `Con ${formasDePago}. Lo eliges al pedir y pagas cuando el precio ya está confirmado.`,
+      r: `Con ${formasDePago}, sin recargo. Te mandamos el enlace de pago y tu reserva queda confirmada al pagar.`,
     },
     {
       p: '¿Necesito contraseña?',

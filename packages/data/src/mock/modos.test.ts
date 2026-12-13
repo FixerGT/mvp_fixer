@@ -61,7 +61,7 @@ async function pedir(r: MockRepository, extra: Record<string, unknown> = {}) {
       items: [{ servicioId: 'express', cantidad: 1 }],
       fecha: FECHA,
       turno: 'manana',
-      metodoPago: 'transferencia',
+      metodoPago: 'tarjeta',
       aceptaPrivacidad: true,
       ...extra,
     },

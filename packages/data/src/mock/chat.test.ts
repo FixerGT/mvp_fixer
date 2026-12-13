@@ -55,7 +55,7 @@ async function preparar() {
       items: [{ servicioId: 'express', cantidad: 1 }],
       fecha: '2026-11-30',
       turno: 'manana',
-      metodoPago: 'transferencia',
+      metodoPago: 'tarjeta',
       aceptaPrivacidad: true,
     },
     cliente,

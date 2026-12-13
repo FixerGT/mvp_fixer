@@ -29,6 +29,8 @@ import { ResumenSolicitud } from './resumen-solicitud'
 import { TarjetaCotizacion } from './tarjeta-cotizacion'
 import { TarjetaLlegada } from './tarjeta-llegada'
 import { TarjetaPago } from './tarjeta-pago'
+import { TarjetaPagoTarjeta } from '@/features/pagos/components/tarjeta-pago-tarjeta'
+import { TarjetaGarantia } from '@/features/garantia/components/tarjeta-garantia'
 import { TarjetaProveedor } from './tarjeta-proveedor'
 
 export function DetalleSeguimiento({
@@ -112,7 +114,12 @@ export function DetalleSeguimiento({
           )}
           <div className="mt-2 grid gap-4">
             <TarjetaCotizacion solicitud={s} principal={principal === 'aceptar_cotizacion'} />
-            <TarjetaPago solicitud={s} principal={principal === 'subir_comprobante'} />
+            {s.pago ? (
+              <TarjetaPagoTarjeta solicitud={s} clienteId={chatClienteId} />
+            ) : (
+              <TarjetaPago solicitud={s} principal={principal === 'subir_comprobante'} />
+            )}
+            {chatClienteId && <TarjetaGarantia solicitud={s} />}
             {(puedeEvaluar || s.evaluacion) && (
               <TarjetaEvaluacion
                 evaluacion={s.evaluacion}

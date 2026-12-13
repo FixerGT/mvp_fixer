@@ -15,7 +15,7 @@ describe('borrador solicitud por hogar', () => {
     items = agregarExtra(items, 'extra-patio')
     expect(servicioBaseId(items, SERVICIOS_INICIALES)).toBe('express')
     const entrada = aEntrada(
-      { ...borradorVacio(), hogarId: 'h1', items, fecha: '2026-06-05', turno: 'manana', metodoPago: 'transferencia', quienAbre: 'yo', personaConfianzaId: '', aceptaPrivacidad: true },
+      { ...borradorVacio(), hogarId: 'h1', items, fecha: '2026-06-05', turno: 'manana', metodoPago: 'tarjeta', quienAbre: 'yo', personaConfianzaId: '', aceptaPrivacidad: true },
       crypto.randomUUID(),
     )
     expect(entrada.items).toHaveLength(2)
@@ -55,7 +55,7 @@ describe('modos y pedido en 1 toque', () => {
       clienteId: 'c1',
       items: [{ servicioId: 'esencial', cantidad: 1 }],
       turno: 'tarde' as const,
-      metodoPago: 'efectivo' as const,
+      metodoPago: 'tarjeta' as const,
       notas: 'Perro',
       actualizadaEn: '2026-06-01T00:00:00Z',
     }

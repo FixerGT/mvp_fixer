@@ -66,6 +66,8 @@ export function repositorio(): FixerRepository & { reiniciar(): void } {
       almacen: almacenLocal(CLAVE_DATOS_DEMO),
       semilla: () => crearSemilla(),
       reloj: relojE2E,
+      // El precio sale del tarifario al pedir; solo lo raro pasa por cotización del equipo.
+      precioAutomatico: true,
     })
     const verificar = base.verificarCodigo.bind(base)
     base.verificarCodigo = async (input) => {

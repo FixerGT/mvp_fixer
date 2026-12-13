@@ -171,7 +171,7 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
     items: [{ servicioId: 'express', cantidad: 1 }],
     fecha,
     turno: 'manana' as const,
-    metodoPago: 'transferencia' as const,
+    metodoPago: 'tarjeta' as const,
     aceptaPrivacidad: true as const,
   })
 
@@ -741,7 +741,7 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
         items: [{ servicioId: 'express', cantidad: 1 }],
         fecha: DIA_SERVICIO,
         turno: 'manana' as const,
-        metodoPago: 'efectivo' as const,
+        metodoPago: 'tarjeta' as const,
       }
       const s = await lucia.r.crearSolicitudPorEquipo(datos, lucia.actor)
       const otraVez = await lucia.r.crearSolicitudPorEquipo(datos, lucia.actor)

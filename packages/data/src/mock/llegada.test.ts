@@ -53,7 +53,7 @@ async function pagada(r: MockRepository) {
       items: [{ servicioId: 'express', cantidad: 1 }],
       fecha: HOY,
       turno: 'tarde',
-      metodoPago: 'transferencia',
+      metodoPago: 'tarjeta',
       aceptaPrivacidad: true,
     },
     cliente,

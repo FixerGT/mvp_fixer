@@ -1,6 +1,6 @@
 'use client'
 
-import { FIXO_CONFIG, accionSchema, vistaCancelacion, type Solicitud } from '@fixer/domain'
+import { FIXO_CONFIG, accionSchema, vistaCancelacion, type DestinoDevolucion, type Solicitud } from '@fixer/domain'
 import { useRef, useState } from 'react'
 import { useAccionCliente } from '@/features/seguimiento/hooks/use-seguimiento'
 import { Alerta } from '@/shared/ui/alerta'
@@ -19,6 +19,8 @@ export function DialogoCancelar({ solicitud }: { solicitud: Solicitud }) {
   const [motivo, setMotivo] = useState('')
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null)
   const [politica, setPolitica] = useState<TextoPolitica | null>(null)
+  const [eligeDestino, setEligeDestino] = useState(false)
+  const [destino, setDestino] = useState<DestinoDevolucion>('reembolso')
 
   function abrir() {
     setMotivo('')
@@ -26,12 +28,15 @@ export function DialogoCancelar({ solicitud }: { solicitud: Solicitud }) {
     limpiarError()
     // La política se calcula al abrir: es lo que pasaría si confirma en este momento.
     const ahora = new Date().toISOString()
-    setPolitica(textoCancelacion(vistaCancelacion(solicitud, 'cliente', ahora, FIXO_CONFIG), ahora, FIXO_CONFIG))
+    const vista = vistaCancelacion(solicitud, 'cliente', ahora, FIXO_CONFIG)
+    setPolitica(textoCancelacion(vista, ahora, FIXO_CONFIG))
+    setEligeDestino(vista.eligeDestino)
+    setDestino('reembolso')
     dialogo.current?.showModal()
   }
 
   async function confirmar() {
-    const accion = { tipo: 'cancelar' as const, motivo }
+    const accion = { tipo: 'cancelar' as const, motivo, ...(eligeDestino ? { destino } : {}) }
     const r = accionSchema.safeParse(accion)
     if (!r.success) {
       setErrorMotivo(r.error.issues[0]?.message ?? 'Escribe el motivo')
@@ -72,6 +77,22 @@ export function DialogoCancelar({ solicitud }: { solicitud: Solicitud }) {
             <div className="mt-3">
               <CajaPolitica texto={politica} id="cancelar-politica" />
             </div>
+          )}
+          {eligeDestino && (
+            <fieldset className="mt-4">
+              <legend className="text-[15px] font-semibold">¿Cómo quieres tu devolución?</legend>
+              {(
+                [
+                  ['reembolso', 'A mi tarjeta'],
+                  ['credito', 'Como saldo a favor para otra reserva'],
+                ] as const
+              ).map(([valor, etiqueta]) => (
+                <label key={valor} className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+                  <input type="radio" name="destino" checked={destino === valor} onChange={() => setDestino(valor)} />
+                  {etiqueta}
+                </label>
+              ))}
+            </fieldset>
           )}
           <p className="mt-4 text-[15px] text-mut">{CANCELAR.texto}</p>
 

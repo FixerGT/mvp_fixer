@@ -48,7 +48,7 @@ function publicada(precioSugeridoCentavos: number | null = 300_00, fecha = FECHA
       items: [{ servicioId: 'express', cantidad: 1 }],
       fecha,
       turno: 'manana',
-      metodoPago: 'transferencia',
+      metodoPago: 'tarjeta',
       aceptaPrivacidad: true,
       modo: 'ofertas',
       precioSugeridoCentavos,

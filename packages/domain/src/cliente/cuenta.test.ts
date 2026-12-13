@@ -152,7 +152,7 @@ describe('solicitud pedida por teléfono', () => {
     items: [{ servicioId: 'express', cantidad: 1 }],
     fecha: '2026-11-30',
     turno: 'manana' as const,
-    metodoPago: 'efectivo' as const,
+    metodoPago: 'tarjeta' as const,
   }
   const snapshot = {
     tipo: 'casa' as const,

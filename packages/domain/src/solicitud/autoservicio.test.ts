@@ -40,7 +40,7 @@ function base(): Solicitud {
       items: [{ servicioId: 'express', cantidad: 1 }],
       fecha: FECHA,
       turno: 'manana',
-      metodoPago: 'transferencia',
+      metodoPago: 'tarjeta',
       aceptaPrivacidad: true,
     },
     { id: 's1', codigo: 'FX-0001', token: 'tok' },

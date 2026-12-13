@@ -31,10 +31,29 @@ export function participaEnSolicitud(
  * El enlace se puede reenviar: no lleva ubicaciones (la llegada marca dónde está la casa),
  * fotos del servicio, notas de la casa, la llamada de cierre ni el reclamo.
  */
+/**
+ * Quita lo del cobro que solo le toca al cliente y al equipo: el enlace de pago (quien lo tenga
+ * puede pagar o ver datos de la reserva), los reembolsos y la referencia de la pasarela. Lo que
+ * ve la persona asignada y quien abre el enlace de seguimiento.
+ */
+export function sinDatosDePago(s: Solicitud): Solicitud {
+  if (!s.pago) return s
+  return {
+    ...s,
+    pago: { ...s.pago, enlace: null, referenciaPasarela: null, reembolsos: [] },
+    compensacion: s.compensacion ? { ...s.compensacion, montoCentavos: 0 } : s.compensacion,
+  }
+}
+
+/** La solicitud como la debe ver `actor`: la persona asignada no ve el cobro. */
+export function vistaPara(s: Solicitud, actor: Pick<Actor, 'tipo'>): Solicitud {
+  return actor.tipo === 'proveedor' ? sinDatosDePago(s) : s
+}
+
 export function vistaSeguimientoPorEnlace(s: Solicitud): Solicitud {
   const v = s.verificacion
   return {
-    ...s,
+    ...sinDatosDePago(s),
     notas: '',
     llamadaCierre: null,
     disputa: null,

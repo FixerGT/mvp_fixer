@@ -38,7 +38,8 @@ export const nuevaSolicitudSchema = z.object({
   items: z.array(itemSchema).min(1).max(7),
   fecha: z.string().regex(FECHA_RE, 'Fecha inválida'),
   turno: z.enum(TURNO_IDS),
-  metodoPago: z.enum(['transferencia', 'tarjeta', 'efectivo']),
+  /** Las reservas nuevas se pagan solo con tarjeta. */
+  metodoPago: z.literal('tarjeta', { error: 'Paga con tarjeta' }),
   aceptaPrivacidad: z.literal(true, { error: 'Necesitamos tu autorización' }),
   /** Cómo se elige a la persona. Si falta, el predeterminado de `FIXO_CONFIG.modos`. */
   modo: z.enum(['rapido', 'ofertas']).optional(),
@@ -47,6 +48,10 @@ export const nuevaSolicitudSchema = z.object({
   /** «Con ofertas»: precio que sugiere el cliente (centavos). */
   precioSugeridoCentavos: z.number().int().positive().max(100_000_00).nullish(),
   notas: texto(300).optional(),
+  /** Quién abre la puerta el día del servicio. */
+  quienAbre: z.enum(['yo', 'confianza', 'nadie']).optional(),
+  /** Si abre alguien de confianza: cuál de las personas de la casa. */
+  personaConfianzaId: z.string().min(1).max(64).nullish(),
   /** Pide el patio (hasta 20 m²). Solo lo usa el precio automático. */
   patio: z.boolean().optional(),
   /** Esencial: 1 persona en jornada o 2 personas en medio turno. */

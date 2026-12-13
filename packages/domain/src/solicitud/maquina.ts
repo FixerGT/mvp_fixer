@@ -1379,6 +1379,8 @@ export function crearSolicitud(
   if (datos.modo) solicitud.modo = datos.modo
   if (datos.personaPreferidaId) solicitud.personaPreferidaId = datos.personaPreferidaId
   if (datos.notas?.trim()) solicitud.notas = datos.notas.trim()
+  if (datos.quienAbre) solicitud.quienAbre = datos.quienAbre
+  if (datos.quienAbre === 'confianza' && datos.personaConfianzaId) solicitud.personaConfianzaId = datos.personaConfianzaId
   if (ctx.recurrenciaId) solicitud.recurrenciaId = ctx.recurrenciaId
   if (datos.modo === 'ofertas') {
     solicitud.publicacion = nuevaPublicacion(

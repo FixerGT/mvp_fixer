@@ -204,6 +204,9 @@ export interface Solicitud {
   hogarSnapshot: HogarSnapshot
   items: ItemSolicitud[]
   metodoPago: MetodoPago
+  /** Quién abre la puerta (si el cliente lo indicó al pedir). */
+  quienAbre?: 'yo' | 'confianza' | 'nadie'
+  personaConfianzaId?: string
   fecha: string
   turno: TurnoId
   /**

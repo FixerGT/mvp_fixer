@@ -2,7 +2,6 @@
 
 import {
   ETIQUETA_FRECUENCIA,
-  FIXO_CONFIG,
   etiquetaTurno,
   formatoFechaServicio,
   formatoQ,
@@ -125,7 +124,7 @@ export function TuSolicitud({
           {r.desdeCentavos != null ? `Desde ${formatoQ(r.desdeCentavos)}` : 'Te confirmamos el precio'}
         </p>
         <p className="mt-1 text-[14px] text-mut">
-          ~{Math.round(r.minutosEstimados / 60)} h · métodos: {FIXO_CONFIG.metodosPago.join(', ')}
+          ~{Math.round(r.minutosEstimados / 60)} h · pago con tarjeta, sin recargo
         </p>
       </div>
     </Seccion>

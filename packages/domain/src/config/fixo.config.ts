@@ -189,7 +189,7 @@ export const FIXO_CONFIG: FixoConfig = {
   radioLlegadaM: 150,
   exigirHogarVerificado: true,
   llegada: { metodos: ['qr', 'codigo'], intentosMaximos: 5, permitirManual: true },
-  metodosPago: ['transferencia', 'tarjeta', 'efectivo'],
+  metodosPago: ['tarjeta'],
   whatsapp: { modo: 'enlace', numeroAtencion: '30003380' },
   camposProveedor: ['nombre', 'telefono', 'municipios', 'experiencia', 'disponibilidad'],
   transferencia: {

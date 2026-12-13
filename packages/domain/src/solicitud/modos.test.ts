@@ -57,7 +57,7 @@ function nueva(over: Partial<Parameters<typeof crearSolicitud>[0]> = {}): Solici
       items: [{ servicioId: 'express', cantidad: 1 }],
       fecha: FECHA,
       turno: 'manana',
-      metodoPago: 'transferencia',
+      metodoPago: 'tarjeta',
       aceptaPrivacidad: true,
       ...over,
     },

@@ -277,7 +277,7 @@ async function atajoOfertas(
         items: [{ servicioId: 'express', cantidad: 1 }],
         fecha: sumarDias(hoyEnGuatemala(ahoraDe(deps)), 2),
         turno: 'manana',
-        metodoPago: 'transferencia',
+        metodoPago: 'tarjeta',
         aceptaPrivacidad: true,
         modo: 'ofertas',
         precioSugeridoCentavos: MONTO_DEMO,
@@ -348,7 +348,7 @@ export async function ejecutarAtajo(atajo: AtajoId, deps: DepsAtajo): Promise<Re
         // Para hoy, así se puede seguir el día del servicio sin esperar.
         fecha: hoyEnGuatemala(ahora),
         turno,
-        metodoPago: 'transferencia',
+        metodoPago: 'tarjeta',
         aceptaPrivacidad: true,
       },
       gabriela,

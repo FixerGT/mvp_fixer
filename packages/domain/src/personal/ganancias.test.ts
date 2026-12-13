@@ -18,7 +18,7 @@ function servicio(
       items: [{ servicioId: 'express', cantidad: 1 }],
       fecha: over.fecha ?? '2026-12-01',
       turno: 'manana',
-      metodoPago: 'transferencia',
+      metodoPago: 'tarjeta',
       aceptaPrivacidad: true,
     },
     { id, codigo: `FX-${id}`, token: `tok-${id}` },

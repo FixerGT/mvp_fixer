@@ -17,7 +17,7 @@ function cerrada(id: string, proveedorId: string | null, evaluacion: Evaluacion 
       items: [{ servicioId: 'express', cantidad: 1 }],
       fecha: '2026-11-30',
       turno: 'manana',
-      metodoPago: 'transferencia',
+      metodoPago: 'tarjeta',
       aceptaPrivacidad: true,
     },
     { id, codigo: `FX-${id}`, token: `tok-${id}` },

@@ -26,7 +26,7 @@ export interface Borrador {
   items: ItemSolicitud[]
   fecha: string
   turno: TurnoId | ''
-  metodoPago: 'transferencia' | 'tarjeta' | 'efectivo'
+  metodoPago: 'tarjeta'
   quienAbre: QuienAbre
   personaConfianzaId: string
   aceptaPrivacidad: boolean
@@ -56,7 +56,7 @@ export function borradorVacio(): Borrador {
     items: [],
     fecha: '',
     turno: '',
-    metodoPago: 'transferencia',
+    metodoPago: 'tarjeta',
     quienAbre: 'yo',
     personaConfianzaId: '',
     aceptaPrivacidad: false,
@@ -77,7 +77,7 @@ export function conPreferencia(b: Borrador, p: PreferenciaHogar | null): Borrado
     ...b,
     items: p.items.map((i) => ({ ...i })),
     turno: p.turno,
-    metodoPago: p.metodoPago,
+    metodoPago: 'tarjeta',
     notas: p.notas,
     desdePreferencia: true,
   }
@@ -106,7 +106,9 @@ export function aEntrada(b: Borrador, idempotencyKey: string): NuevaSolicitudInp
     items: b.items,
     fecha: b.fecha,
     turno: b.turno as NuevaSolicitudInput['turno'],
-    metodoPago: b.metodoPago,
+    metodoPago: 'tarjeta',
+    quienAbre: b.quienAbre,
+    ...(b.quienAbre === 'confianza' && b.personaConfianzaId ? { personaConfianzaId: b.personaConfianzaId } : {}),
     aceptaPrivacidad: b.aceptaPrivacidad as true,
     ...(b.modo ? { modo: b.modo } : {}),
     ...(b.modo !== 'ofertas' && b.personaPreferidaId ? { personaPreferidaId: b.personaPreferidaId } : {}),

@@ -51,7 +51,7 @@ function hacer(
     items: [{ servicioId: 'express', cantidad: 1 }],
     fecha,
     turno,
-    metodoPago: 'transferencia',
+    metodoPago: 'tarjeta',
     aceptaPrivacidad: true,
   })
   let s = crearSolicitud(

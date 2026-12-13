@@ -1,6 +1,6 @@
 'use client'
 
-import { FECHA_RE, FIXO_CONFIG, TURNOS_BASE, formatoFechaServicio, type Hogar, type TurnoId } from '@fixer/domain'
+import { FECHA_RE, TURNOS_BASE, formatoFechaServicio, type Hogar, type TurnoId } from '@fixer/domain'
 import { EnlaceLegal } from '@/features/legal/components/cuadro-legal'
 import { PRIVACIDAD } from '../content/textos'
 import { fechaMinima, idCampo, type Borrador, type Errores } from '../model/borrador'
@@ -23,7 +23,6 @@ export function PasoCuando({
   mostrarQuienAbre?: boolean
 }) {
   const idTurno = idCampo('turno')
-  const idPago = idCampo('metodoPago')
   const minima = fechaMinima(hoy)
   const fechaValida = FECHA_RE.test(borrador.fecha) && borrador.fecha >= minima
 
@@ -122,24 +121,9 @@ export function PasoCuando({
       </section>
       )}
 
-      <fieldset>
-        <legend className="mb-3 text-[15px] font-semibold text-ink">Forma de pago</legend>
-        <div className="grid gap-2">
-          {FIXO_CONFIG.metodosPago.map((m, i) => (
-            <TarjetaRadio
-              key={m}
-              id={i === 0 ? idPago : undefined}
-              nombre="pago"
-              valor={m}
-              marcada={borrador.metodoPago === m}
-              onElegir={() => actualizar((b) => ({ ...b, metodoPago: m }))}
-              errorId={`${idPago}-error`}
-            >
-              <span className="capitalize font-semibold">{m === 'tarjeta' ? 'Tarjeta' : m}</span>
-            </TarjetaRadio>
-          ))}
-        </div>
-      </fieldset>
+      <p className="rounded-card bg-soft p-4 text-[15px] text-mut">
+        Pagas con tarjeta, sin recargo. Te mandamos el enlace de pago y tu reserva queda confirmada al pagar.
+      </p>
     </div>
   )
 }

@@ -133,7 +133,7 @@ export function solicitudDeVisita(
     items: r.items.map((i) => ({ ...i })),
     fecha,
     turno: r.turno,
-    metodoPago: r.metodoPago,
+    metodoPago: 'tarjeta',
     modo: r.modo,
     personaPreferidaId: r.modo === 'rapido' ? r.personaPreferidaId : null,
     ...(r.notas ? { notas: r.notas } : {}),

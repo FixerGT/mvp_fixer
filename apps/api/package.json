@@ -24,7 +24,7 @@
     "@electric-sql/pglite": "0.5.16",
     "@fixer/data": "workspace:*",
     "@fixer/domain": "workspace:*",
-    "@hono/node-server": "1.19.19",
+    "@hono/node-server": "2.1.11",
     "drizzle-orm": "0.45.4",
     "hono": "4.13.18",
     "pg": "8.23.1",

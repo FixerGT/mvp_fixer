@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { participaEnSolicitud, vistaSeguimientoPorEnlace } from './participantes'
+import { participaEnSolicitud, sinDatosDePago, vistaPara, vistaSeguimientoPorEnlace } from './participantes'
 import type { Solicitud } from './tipos'
 import { verificacionVacia } from './verificacion'
 
@@ -68,5 +68,33 @@ describe('vistaSeguimientoPorEnlace', () => {
     expect(JSON.stringify(v)).not.toContain('14.6')
     expect(JSON.stringify(v)).not.toContain('Llaves')
     expect(JSON.stringify(v)).not.toContain('No quedó bien')
+  })
+})
+
+describe('datos de pago', () => {
+  const conPago = {
+    pago: {
+      estado: 'pagado',
+      enlace: { url: 'https://pago.example/x', proveedor: 'manual', referencia: 'r1', creadoEn: 'a', venceEn: 'b' },
+      referenciaPasarela: 'ref-secreta',
+      reembolsos: [{ montoCentavos: 100, motivo: 'm', en: 'a', referencia: 'r' }],
+      montoCentavos: 5000,
+    },
+  } as unknown as Solicitud
+
+  it('la persona asignada no ve enlace, referencia ni reembolsos', () => {
+    const v = vistaPara(conPago, { tipo: 'proveedor' })
+    expect(v.pago?.enlace).toBeNull()
+    expect(v.pago?.referenciaPasarela).toBeNull()
+    expect(v.pago?.reembolsos).toEqual([])
+    expect(JSON.stringify(v)).not.toContain('ref-secreta')
+  })
+  it('el cliente y el equipo sí lo ven', () => {
+    expect(vistaPara(conPago, { tipo: 'cliente' }).pago?.referenciaPasarela).toBe('ref-secreta')
+    expect(vistaPara(conPago, { tipo: 'admin' }).pago?.enlace?.url).toContain('pago.example')
+  })
+  it('una solicitud sin pago queda igual', () => {
+    const s = {} as Solicitud
+    expect(sinDatosDePago(s)).toBe(s)
   })
 })

@@ -3,6 +3,7 @@ import {
   POSTULANTE_WEB,
   agregarNotaPostulacion,
   crearPostulacion,
+  decidirVerificacion,
   estadoPropioDe,
   TRANSICIONES_POSTULACION,
   aleatorioReferencia,
@@ -12,6 +13,7 @@ import {
   puedeMover,
   referenciaPostulacion,
 } from './reglas'
+import { verificacionAprobada } from '../personal/verificacion-personal'
 import type { Postulacion } from './tipos'
 import type { Actor } from '../solicitud/tipos'
 
@@ -250,7 +252,7 @@ describe('moverPostulacion', () => {
   })
 
   it('aprobación genera evento aprobar_postulacion', () => {
-    const p = postulacionBase({ etapa: 'entrevista' })
+    const p = postulacionBase({ etapa: 'entrevista', verificacion: verificacionAprobada('u-andrea', ahora) })
     const r = moverPostulacion(p, 'aprobada', { actor: admin, ahora })
     expect(r.ok).toBe(true)
     if (!r.ok) return
@@ -340,5 +342,45 @@ describe('crearPostulacion y notas', () => {
     expect(JSON.stringify(propio)).not.toContain('55010001')
     expect(JSON.stringify(propio)).not.toContain('Interna')
     expect(JSON.stringify(propio)).not.toContain('cv.pdf')
+  })
+})
+
+describe('verificación del personal en 7 puntos', () => {
+  it('sin los 7 puntos aprobados no se puede aprobar', () => {
+    const p = postulacionBase({ etapa: 'entrevista' })
+    const r = moverPostulacion(p, 'aprobada', { actor: admin, ahora })
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.error).toContain('DPI')
+  })
+  it('con 6 de 7 tampoco', () => {
+    const v = verificacionAprobada('u-andrea', ahora)
+    v.gafete = { ...v.gafete, estado: 'pendiente' }
+    const r = moverPostulacion(postulacionBase({ etapa: 'entrevista', verificacion: v }), 'aprobada', { actor: admin, ahora })
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.error).toContain('Gafete')
+  })
+  it('aprobar referencias pide 2 confirmadas', () => {
+    const r = decidirVerificacion(postulacionBase({ etapa: 'entrevista' }), 'referencias', { estado: 'aprobado', referenciasConfirmadas: 1 }, { actor: admin, ahora })
+    expect(r.ok).toBe(false)
+  })
+  it('rechazar un punto pide el motivo', () => {
+    const p = postulacionBase({ etapa: 'entrevista' })
+    expect(decidirVerificacion(p, 'dpi', { estado: 'rechazado' }, { actor: admin, ahora }).ok).toBe(false)
+    expect(decidirVerificacion(p, 'dpi', { estado: 'rechazado', nota: 'Foto borrosa' }, { actor: admin, ahora }).ok).toBe(true)
+  })
+  it('solo el equipo decide y queda en la bitácora', () => {
+    const p = postulacionBase({ etapa: 'entrevista' })
+    const cliente: Actor = { tipo: 'cliente', id: 'c1', nombre: 'Ana' }
+    expect(decidirVerificacion(p, 'dpi', { estado: 'aprobado' }, { actor: cliente, ahora }).ok).toBe(false)
+    const r = decidirVerificacion(p, 'dpi', { estado: 'aprobado' }, { actor: admin, ahora })
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.valor.evento.accion).toBe('verificar_personal')
+      expect(r.valor.postulacion.verificacion?.dpi.estado).toBe('aprobado')
+    }
+  })
+  it('no se decide en una postulación ya cerrada', () => {
+    const p = postulacionBase({ etapa: 'aprobada' })
+    expect(decidirVerificacion(p, 'dpi', { estado: 'aprobado' }, { actor: admin, ahora }).ok).toBe(false)
   })
 })

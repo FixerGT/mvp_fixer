@@ -2,6 +2,8 @@ import type { FiltroPostulaciones } from '@fixer/data'
 import {
   ETAPAS_POSTULACION,
   agregarNotaPostulacion as agregarNotaDominio,
+  decidirVerificacion as decidirVerificacionDominio,
+  PUNTOS_VERIFICACION,
   aleatorioReferencia,
   crearPostulacion as crearPostulacionDominio,
   eventoProveedorAprobado,
@@ -215,6 +217,37 @@ export async function moverPostulacion(
     await tx.update(postulaciones).set(fila(final)).where(eq(postulaciones.id, id))
     await registrarEvento(tx, deps.generarId(), r.valor.evento)
     return ok(final)
+  })
+}
+
+const decisionSchema = z.object({
+  estado: z.enum(['aprobado', 'rechazado']),
+  nota: z.string().max(500).optional(),
+  archivoId: z.string().min(1).max(64).nullish(),
+  referenciasConfirmadas: z.number().int().min(0).max(10).optional(),
+})
+
+export async function decidirVerificacion(
+  deps: Dependencias,
+  actor: Actor,
+  id: string,
+  punto: string,
+  entrada: unknown,
+): Promise<Resultado<Postulacion>> {
+  if (!puedeGestionarPostulaciones(actor)) return SOLO_EQUIPO
+  const pt = z.enum(PUNTOS_VERIFICACION).safeParse(punto)
+  if (!pt.success) return falla('DATOS_INVALIDOS', 'Ese punto no existe.', { punto: 'Ese punto no existe.' })
+  const d = decisionSchema.safeParse(entrada)
+  if (!d.success) return datosInvalidos(d.error)
+  const ahora = deps.reloj()
+  return deps.conexion.db.transaction(async (tx) => {
+    const p = await leer(tx, id, true)
+    if (!p) return falla('NO_ENCONTRADA', 'No encontramos la postulación.')
+    const r = decidirVerificacionDominio(p, pt.data, d.data, { actor, ahora })
+    if (!r.ok) return falla('ESTADO_INVALIDO', r.error)
+    await tx.update(postulaciones).set(fila(r.valor.postulacion)).where(eq(postulaciones.id, id))
+    await registrarEvento(tx, deps.generarId(), r.valor.evento)
+    return ok(r.valor.postulacion)
   })
 }
 

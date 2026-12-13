@@ -27,6 +27,7 @@ import { repositorio } from '@/shared/lib/repositorio'
 import { formatoTamano } from '@/features/seguimiento/model/seguimiento'
 import { TipoRegistro } from '@/features/panel-shell/components/tipo-registro'
 import { EtapaChip } from './etapa-chip'
+import { VerificacionPersonal } from './verificacion-personal'
 import { ETIQUETA_ACCION, destinosDesde } from '../model/acciones'
 import { EnlaceArchivo } from '@/features/archivos/components/enlace-archivo'
 
@@ -208,6 +209,7 @@ export function DetallePostulacion({
           </Seccion>
         )}
 
+        <VerificacionPersonal postulacion={p} />
         <Seccion titulo="Historial" className="mt-4">
           <ol className="flex flex-col gap-2 text-[13px]">
             {p.historial.map((paso) => (

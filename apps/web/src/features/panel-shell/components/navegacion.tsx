@@ -67,6 +67,31 @@ const GRUPOS: Grupo[] = [
         Icono: IconoCasa,
         activo: (r) => r.startsWith('/panel/clientes'),
       },
+      {
+        href: '/panel/quejas',
+        texto: 'Quejas',
+        Icono: IconoBandeja,
+        activo: (r) => r.startsWith('/panel/quejas'),
+      },
+      {
+        href: '/panel/facturas',
+        texto: 'Facturas',
+        Icono: IconoResumen,
+        activo: (r) => r.startsWith('/panel/facturas'),
+      },
+      {
+        href: '/panel/cobertura',
+        texto: 'Cobertura',
+        Icono: IconoCasa,
+        activo: (r) => r.startsWith('/panel/cobertura'),
+      },
+      {
+        href: '/panel/tarifario',
+        texto: 'Tarifario',
+        Icono: IconoAjustes,
+        soloAdmin: true,
+        activo: (r) => r.startsWith('/panel/tarifario'),
+      },
     ],
   },
   {
@@ -80,6 +105,13 @@ const GRUPOS: Grupo[] = [
         Icono: IconoPersonas,
         tourMovil: 'nav-postulaciones-movil',
         activo: (r) => r.startsWith('/panel/postulaciones'),
+      },
+      {
+        href: '/panel/liquidaciones',
+        texto: 'Liquidaciones',
+        Icono: IconoResumen,
+        soloAdmin: true,
+        activo: (r) => r.startsWith('/panel/liquidaciones'),
       },
       {
         href: '/panel/proveedores',

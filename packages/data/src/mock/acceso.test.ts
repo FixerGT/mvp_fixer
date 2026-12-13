@@ -1,3 +1,4 @@
+import { aprobarLosSietePuntos } from './verificar-prueba'
 import type { Actor, TipoCuenta } from '@fixer/domain'
 import { describe, expect, it } from 'vitest'
 import { almacenEnMemoria } from './almacen'
@@ -215,6 +216,7 @@ describe('acceso por código (mock)', () => {
     // Aprobada: ya puede entrar (pasada la espera entre códigos).
     await r.moverPostulacion(postulacion.valor.id, 'en_revision', agente)
     await r.moverPostulacion(postulacion.valor.id, 'entrevista', agente)
+    await aprobarLosSietePuntos(r, postulacion.valor.id, admin)
     expect((await r.moverPostulacion(postulacion.valor.id, 'aprobada', admin)).ok).toBe(true)
     adelantar(1)
     const despues = await entrar(r, 'proveedor', '55556666')

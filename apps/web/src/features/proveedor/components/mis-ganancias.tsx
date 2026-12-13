@@ -14,6 +14,7 @@ import { useConsulta, useEnCliente } from '@/shared/lib/repositorio'
 import { Alerta } from '@/shared/ui/alerta'
 import { Vacio } from '@/shared/ui/vacio'
 import { GANANCIAS } from '../content/textos'
+import { MisLiquidaciones } from './mis-liquidaciones'
 import { useGanancias } from '../hooks/use-dia-a-dia'
 
 /**
@@ -44,6 +45,7 @@ export function MisGanancias() {
         <p>{GANANCIAS.propinasTuyas(FIXO_CONFIG.politicas.propina.porcentajeParaPersonal)}</p>
         <p>{GANANCIAS.cuenta}</p>
       </div>
+      <MisLiquidaciones actor={actor} />
       <section aria-labelledby="ganancias-lista">
         <h2 id="ganancias-lista" className="font-head text-[20px] font-bold text-ink">
           {GANANCIAS.lista}

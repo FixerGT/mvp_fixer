@@ -1,5 +1,13 @@
 import { z } from 'zod'
 import { MUNICIPIO_IDS } from '../catalogo/municipios'
+import {
+  ETIQUETA_PUNTO,
+  decidirPunto,
+  puntosFaltantes,
+  verificacionCompleta,
+  verificacionPersonalVacia,
+  type PuntoVerificacion,
+} from '../personal/verificacion-personal'
 import type { Actor, Proveedor } from '../solicitud/tipos'
 import type {
   EstadoPostulacionPropio,
@@ -120,6 +128,38 @@ export const TRANSICIONES_POSTULACION: Record<EtapaPostulacion, readonly EtapaPo
   rechazada: [],
 }
 
+/** Decide un punto del checklist de verificación. Solo el equipo; queda en la bitácora. */
+export function decidirVerificacion(
+  p: Postulacion,
+  punto: PuntoVerificacion,
+  decision: { estado: 'aprobado' | 'rechazado'; nota?: string; archivoId?: string | null; referenciasConfirmadas?: number },
+  ctx: { actor: Actor; ahora: string },
+): { ok: true; valor: ResultadoMover } | { ok: false; error: string } {
+  if (!puedeGestionarPostulaciones(ctx.actor)) return { ok: false, error: 'Solo el equipo verifica al personal.' }
+  if (p.etapa === 'aprobada' || p.etapa === 'rechazada') return { ok: false, error: 'La postulación ya está cerrada.' }
+  const r = decidirPunto(p.verificacion ?? verificacionPersonalVacia(), punto, {
+    ...decision,
+    porUsuarioId: ctx.actor.id,
+    ahora: ctx.ahora,
+  })
+  if (!r.ok) return { ok: false, error: r.mensaje }
+  return {
+    ok: true,
+    valor: {
+      postulacion: { ...p, verificacion: r.verificacion, actualizadaEn: ctx.ahora },
+      evento: {
+        en: ctx.ahora,
+        actor: ctx.actor,
+        accion: 'verificar_personal',
+        entidad: 'postulacion',
+        entidadId: p.id,
+        antes: { [punto]: (p.verificacion ?? verificacionPersonalVacia())[punto].estado },
+        despues: { [punto]: decision.estado },
+      },
+    },
+  }
+}
+
 export function puedeMover(desde: EtapaPostulacion, hacia: EtapaPostulacion): boolean {
   return (TRANSICIONES_POSTULACION[desde] as readonly string[]).includes(hacia)
 }
@@ -163,6 +203,13 @@ export function moverPostulacion(
   }
   if (hacia === 'rechazada' && !opciones.motivoRechazo?.trim()) {
     return { ok: false, error: 'El motivo de rechazo es obligatorio.' }
+  }
+  if (hacia === 'aprobada') {
+    const faltan = puntosFaltantes(p.verificacion ?? verificacionPersonalVacia())
+    if (faltan.length > 0)
+      return { ok: false, error: `Faltan por aprobar: ${faltan.map((f) => ETIQUETA_PUNTO[f]).join(', ')}.` }
+    if (!verificacionCompleta(p.verificacion ?? verificacionPersonalVacia()))
+      return { ok: false, error: 'Confirma al menos 2 referencias.' }
   }
 
   const paso: PasoPostulacion = { etapa: hacia, en: opciones.ahora, por: opciones.actor }

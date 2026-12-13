@@ -18,6 +18,7 @@ import type {
   NuevoHogarInput,
   NuevaPostulacionInput,
   Postulacion,
+  PuntoVerificacion,
   PosicionEnCamino,
   PosicionEnCaminoInput,
   EnCaminoVisible,
@@ -258,6 +259,13 @@ export interface FixerRepository {
     opciones?: { nota?: string; motivoRechazo?: string },
   ): Promise<ResultadoRepo<Postulacion>>
   agregarNotaPostulacion(id: string, texto: string, actor: Actor): Promise<ResultadoRepo<Postulacion>>
+  /** Decide un punto del checklist de verificación (7 puntos). Solo nuestro equipo. */
+  decidirVerificacionPersonal(
+    id: string,
+    punto: PuntoVerificacion,
+    decision: { estado: 'aprobado' | 'rechazado'; nota?: string; archivoId?: string | null; referenciasConfirmadas?: number },
+    actor: Actor,
+  ): Promise<ResultadoRepo<Postulacion>>
 
   buscarClientes(texto?: string): Promise<Cliente[]>
   obtenerCliente(id: string): Promise<Cliente | null>

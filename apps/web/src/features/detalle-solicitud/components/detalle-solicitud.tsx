@@ -13,6 +13,7 @@ import { useVerificacionHogar } from '@/features/direccion/hooks/use-verificacio
 import { LlegadaSolicitud } from '@/features/llegada/components/llegada-solicitud'
 import { OfertasPanel } from '@/features/ofertas/components/ofertas-panel'
 import { Pago } from '@/features/pagos/components/pago'
+import { PagoEquipo } from '@/features/pagos/components/pago-equipo'
 import { Cargando, Seccion } from '@/features/panel-shell/components/ui'
 import { usePanel } from '@/features/panel-shell/hooks/use-panel'
 import { useConsulta } from '@/shared/lib/repositorio'
@@ -78,7 +79,7 @@ function VistaDetalle({ s }: { s: Solicitud }) {
             <Cotizacion s={s} principal={paso === 'cotizar'} />
           </div>
           <div className="order-6 lg:order-none">
-            <Pago s={s} principal={paso === 'verificar_comprobante'} />
+            {s.pago ? <PagoEquipo s={s} /> : <Pago s={s} principal={paso === 'verificar_comprobante'} />}
           </div>
           <div className="order-7 lg:order-none">
             <ResolverDisputa s={s} principal={paso === 'resolver_disputa'} />

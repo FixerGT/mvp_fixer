@@ -1,3 +1,4 @@
+import { aprobarLosSietePuntos } from './verificar-prueba'
 import { describe, expect, it } from 'vitest'
 import { MockRepository } from './mock-repository'
 import { almacenEnMemoria, crearSemilla } from '../index'
@@ -195,6 +196,7 @@ describe('moverPostulacion', () => {
     const p = await crearEjemplo(r, 'Petrona Xicará Tzoc')
     await r.moverPostulacion(p.id, 'en_revision', agente)
     await r.moverPostulacion(p.id, 'entrevista', agente)
+    await aprobarLosSietePuntos(r, p.id, admin)
     const result = await r.moverPostulacion(p.id, 'aprobada', admin)
     expect(result.ok).toBe(true)
     if (!result.ok) return

@@ -1,4 +1,5 @@
 import type { MunicipioId } from '../catalogo/municipios'
+import type { VerificacionPersonal } from '../personal/verificacion-personal'
 import type { Actor } from '../solicitud/tipos'
 
 /**
@@ -70,6 +71,8 @@ export interface Postulacion {
   motivoRechazo: string | null
   /** Se llena al aprobar: id del proveedor creado. */
   proveedorId: string | null
+  /** Checklist de 7 puntos. Sin los 7 aprobados no se puede aprobar. Si falta, nada está aprobado. */
+  verificacion?: VerificacionPersonal
 }
 
 export interface NuevaPostulacionInput {

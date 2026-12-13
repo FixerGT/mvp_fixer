@@ -641,6 +641,13 @@ export function crearApp(deps: Dependencias) {
     if (r.ok) deps.difusor.publicar({ tipo: 'postulacion', soloEquipo: true })
     return responder(c, r)
   })
+  app.put('/v1/postulaciones/:id/verificacion/:punto', async (c) => {
+    const actor = actorDe(c)
+    if (!actor) return sinSesion(c)
+    const r = await postulaciones.decidirVerificacion(deps, actor, c.req.param('id'), c.req.param('punto'), await cuerpo(c))
+    if (r.ok) deps.difusor.publicar({ tipo: 'postulacion', soloEquipo: true })
+    return responder(c, r)
+  })
   app.post('/v1/postulaciones/:id/notas', async (c) => {
     const actor = actorDe(c)
     if (!actor) return sinSesion(c)

@@ -1,5 +1,6 @@
 'use client'
 
+import { NovedadesServicio } from './novedades-servicio'
 import {
   FIXO_CONFIG,
   formatoHora,
@@ -257,6 +258,7 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
       </div>
 
       <VoyEnCamino solicitud={s} actor={{ tipo: 'proveedor', id: proveedorId, nombre: proveedorNombre }} />
+      <NovedadesServicio solicitud={s} actor={{ tipo: 'proveedor', id: proveedorId, nombre: proveedorNombre }} />
 
       {puedeLlegada && (
         <ConfirmarLlegada

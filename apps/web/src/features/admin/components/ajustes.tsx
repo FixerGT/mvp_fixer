@@ -4,6 +4,7 @@ import { FIXO_CONFIG } from '@fixer/domain'
 import { Seccion } from '@/features/panel-shell/components/ui'
 import { usePanel } from '@/features/panel-shell/hooks/use-panel'
 import { decisionesPendientes } from '../model/decisiones'
+import { PagoPersonal } from '@/features/gestion-bc/components/pago-personal'
 import { BorrarDatosPrueba } from './borrar-datos-prueba'
 import { Servicios } from './servicios'
 import { Usuarios } from './usuarios'
@@ -36,6 +37,7 @@ export function Ajustes() {
       </div>
       <Usuarios />
       <Servicios />
+      <PagoPersonal />
       <BorrarDatosPrueba />
       <Seccion id="decisiones" titulo="Decisiones pendientes de FIXO">
         <p className="mb-3 text-mut">

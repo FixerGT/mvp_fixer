@@ -15,6 +15,8 @@ import {
   normalizarPedido,
   puedeGuardarHogar,
   moverPostulacion as moverPostulacionDominio,
+  decidirVerificacion as decidirVerificacionDominio,
+  type PuntoVerificacion,
   pendientesDeVencer,
   proveedorDesdePostulacion,
   referenciaPostulacion,
@@ -861,6 +863,27 @@ export class MockRepository implements FixerRepository {
 
   async obtenerPostulacion(id: string): Promise<Postulacion | null> {
     return (this.leer().postulaciones ?? []).find((x) => x.id === id) ?? null
+  }
+
+  async decidirVerificacionPersonal(
+    id: string,
+    punto: PuntoVerificacion,
+    decision: { estado: 'aprobado' | 'rechazado'; nota?: string; archivoId?: string | null; referenciasConfirmadas?: number },
+    actor: Actor,
+  ): Promise<ResultadoRepo<Postulacion>> {
+    if (!puedeGestionarPostulaciones(actor))
+      return { ok: false, error: { codigo: 'SIN_PERMISO', mensaje: 'Solo el equipo puede verificar al personal.' } }
+    const e = this.leer()
+    const p = (e.postulaciones ?? []).find((x) => x.id === id)
+    if (!p) return { ok: false, error: { codigo: 'NO_ENCONTRADA', mensaje: 'No encontramos la postulación.' } }
+    const r = decidirVerificacionDominio(p, punto, decision, { actor, ahora: this.ahora() })
+    if (!r.ok) return { ok: false, error: { codigo: 'ESTADO_INVALIDO', mensaje: r.error } }
+    this.guardar({
+      ...e,
+      postulaciones: (e.postulaciones ?? []).map((x) => (x.id === id ? r.valor.postulacion : x)),
+      bitacora: [...e.bitacora, this.evento(r.valor.evento)],
+    })
+    return { ok: true, valor: r.valor.postulacion }
   }
 
   async moverPostulacion(

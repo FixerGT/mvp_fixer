@@ -253,6 +253,36 @@ export const TODAS_LAS_PANTALLAS: readonly GrupoPantallas[] = [
         quien: 'andrea',
       },
       {
+        ruta: '/panel/tarifario',
+        destino: '/panel/tarifario',
+        que: 'Precios vigentes y versiones nuevas.',
+        quien: 'andrea',
+      },
+      {
+        ruta: '/panel/cobertura',
+        destino: '/panel/cobertura',
+        que: 'Zonas cubiertas y lista de espera.',
+        quien: 'andrea',
+      },
+      {
+        ruta: '/panel/quejas',
+        destino: '/panel/quejas',
+        que: 'Quejas con plazos de acuse y respuesta.',
+        quien: 'andrea',
+      },
+      {
+        ruta: '/panel/facturas',
+        destino: '/panel/facturas',
+        que: 'Facturas por emitir y emitidas.',
+        quien: 'andrea',
+      },
+      {
+        ruta: '/panel/liquidaciones',
+        destino: '/panel/liquidaciones',
+        que: 'Pagos semanales al personal.',
+        quien: 'andrea',
+      },
+      {
         ruta: '/panel/reportes',
         destino: RUTAS.reportes,
         que: 'Ingresos, servicios, cancelaciones, reclamos y tiempos.',

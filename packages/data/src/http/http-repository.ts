@@ -26,6 +26,7 @@ import type {
   PosicionEnCamino,
   PosicionEnCaminoInput,
   Postulacion,
+  PuntoVerificacion,
   Proveedor,
   ServicioCatalogo,
   SesionAcceso,
@@ -483,6 +484,14 @@ export class HttpRepository implements FixerRepository {
       etapa,
       ...opciones,
     })
+  }
+  decidirVerificacionPersonal(
+    id: string,
+    punto: PuntoVerificacion,
+    decision: { estado: 'aprobado' | 'rechazado'; nota?: string; archivoId?: string | null; referenciasConfirmadas?: number },
+    _actor: Actor,
+  ) {
+    return this.cambiar<Postulacion>('PUT', `/v1/postulaciones/${q(id)}/verificacion/${q(punto)}`, decision)
   }
   agregarNotaPostulacion(id: string, texto: string, _actor: Actor) {
     return this.cambiar<Postulacion>('POST', `/v1/postulaciones/${q(id)}/notas`, { texto })

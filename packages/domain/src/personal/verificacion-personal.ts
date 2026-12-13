@@ -94,3 +94,12 @@ export function avanceVerificacion(v: VerificacionPersonal): { aprobados: number
     rechazados: PUNTOS_VERIFICACION.filter((p) => v[p].estado === 'rechazado'),
   }
 }
+
+/** Checklist con los 7 puntos aprobados: para datos de ejemplo y pruebas. */
+export function verificacionAprobada(porUsuarioId: string, ahora: string): VerificacionPersonal {
+  const v = verificacionPersonalVacia()
+  for (const p of PUNTOS_VERIFICACION) {
+    v[p] = { ...v[p], estado: 'aprobado', en: ahora, porUsuarioId, ...(p === 'referencias' ? { referenciasConfirmadas: REFERENCIAS_MINIMAS } : {}) }
+  }
+  return v
+}

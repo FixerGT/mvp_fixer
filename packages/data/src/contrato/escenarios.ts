@@ -803,6 +803,13 @@ export function pruebasDeContrato(nombre: string, fabrica: Fabrica, t: Herramien
         const m = await lucia.r.moverPostulacion(p.valor.id, etapa, lucia.actor)
         expect(m.ok && m.valor.etapa).toBe(etapa)
       }
+      // Sin los 7 puntos de verificación no se aprueba.
+      const sinChecklist = await lucia.r.moverPostulacion(p.valor.id, 'aprobada', lucia.actor)
+      expect(!sinChecklist.ok && sinChecklist.error.codigo).toBe('ESTADO_INVALIDO')
+      for (const punto of ['dpi', 'antecedentes_penales', 'antecedentes_policiacos', 'referencias', 'prueba_practica', 'contrato_civil', 'gafete'] as const) {
+        const d = await lucia.r.decidirVerificacionPersonal(p.valor.id, punto, { estado: 'aprobado', referenciasConfirmadas: 2 }, lucia.actor)
+        expect(d.ok).toBe(true)
+      }
       const aprobada = await lucia.r.moverPostulacion(p.valor.id, 'aprobada', lucia.actor)
       if (!aprobada.ok) throw new Error(aprobada.error.codigo)
       expect(Boolean(aprobada.valor.proveedorId)).toBe(true)

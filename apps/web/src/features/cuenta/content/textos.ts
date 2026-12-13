@@ -4,6 +4,7 @@ export const MENU = {
   navegacion: 'Tu cuenta',
   secciones: [
     { href: '/mi-hogar', texto: 'Mi hogar' },
+    { href: '/mi-hogar/saldo', texto: 'Saldo, factura y quejas' },
     { href: '/mi-hogar/datos', texto: 'Mis datos' },
   ],
   salir: 'Cerrar sesión',

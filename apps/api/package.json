@@ -16,7 +16,8 @@
     "db:generar": "drizzle-kit generate",
     "db:migrar": "tsx src/db/cli.ts migrar",
     "db:semilla": "tsx src/db/cli.ts semilla",
-    "tarea:retencion": "tsx src/tareas/cli.ts retencion"
+    "tarea:retencion": "tsx src/tareas/cli.ts retencion",
+    "sofia:eval": "tsx src/sofia/evals/ejecutar.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",

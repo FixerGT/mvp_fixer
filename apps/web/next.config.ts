@@ -22,7 +22,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Carpeta de salida aparte para correr pruebas sin tocar el servidor de desarrollo que ya esté abierto.
   distDir: process.env.FIXER_DIST_DIR || '.next',
-  allowedDevOrigins: ['127.0.0.1', 'localhost'],
+  // FIXER_DEV_ORIGENES: otros equipos que abren el servidor de desarrollo (p. ej. el teléfono por Tailscale).
+  allowedDevOrigins: ['127.0.0.1', 'localhost', ...(process.env.FIXER_DEV_ORIGENES?.split(',').map((o) => o.trim()).filter(Boolean) ?? [])],
   cacheComponents: true,
   // El botón flotante de Next tapa "Reiniciar demo".
   devIndicators: false,

@@ -1,11 +1,28 @@
+import {
+  CORREO_ATENCION,
+  DATOS_QUE_NO_PEDIMOS,
+  FIXO_CONFIG,
+  INVENTARIO_DATOS,
+  RAZON_SOCIAL,
+  VERSION_TERMINOS,
+} from '@fixer/domain'
 import type { DocumentoLegal } from './tipos'
+import { VIGENTE_DESDE } from './terminos'
 
-/** Texto literal de docs/legal/privacidad-fixer-gt.md */
+/**
+ * Aviso de privacidad. La lista de datos sale de `INVENTARIO_DATOS`, la misma que muestra la pantalla
+ * «Mis datos» de la cuenta: qué guardamos, para qué, quién lo ve y por cuánto tiempo. Así los dos
+ * dicen siempre lo mismo. Lo que sigue abierto queda marcado «Pendiente de confirmar con FIXER».
+ */
+
+const numero = FIXO_CONFIG.whatsapp.numeroAtencion
+const WHATSAPP = `${numero.slice(0, 4)}-${numero.slice(4)}`
+
 export const PRIVACIDAD_FIXER: DocumentoLegal = {
   titulo: 'Política de privacidad',
-  fechaActualizacion: '23 de noviembre de 2026',
+  fechaActualizacion: `Vigente desde el ${VIGENTE_DESDE} · versión ${VERSION_TERMINOS}`,
   introduccion:
-    'En FIXER cuidamos tus datos personales. Esta política explica qué información pedimos en este sitio, para qué la usamos, cómo la protegemos y cómo puedes pedirnos que la corrijamos o la eliminemos.',
+    'En Fixer cuidamos tus datos personales. Esta política explica qué información guardamos, para qué la usamos, quién la ve, cuánto tiempo la conservamos y cómo puedes pedirnos que la corrijamos, te la entreguemos o la eliminemos.',
   secciones: [
     {
       id: 'quienes-somos',
@@ -13,37 +30,30 @@ export const PRIVACIDAD_FIXER: DocumentoLegal = {
       bloques: [
         {
           tipo: 'p',
-          texto:
-            'FIXER ofrece servicios de limpieza doméstica en Guatemala y recibe postulaciones de personas que desean colaborar con nosotros. El responsable de los datos es FIXER, representada legalmente por Edgar Patzan. Puedes escribirnos por WhatsApp al 3000-3380 o al correo edgar.43400@gmail.com [confirmar contacto de privacidad].',
+          texto: `Fixer ofrece limpieza de casas en Guatemala y recibe postulaciones de personas que quieren trabajar con nosotros. El responsable de los datos es ${RAZON_SOCIAL} Puedes escribirnos por WhatsApp al ${WHATSAPP} o al correo ${CORREO_ATENCION}.`,
         },
       ],
     },
     {
       id: 'datos',
-      titulo: '2. Qué datos recopilamos',
+      titulo: '2. Qué datos guardamos',
       bloques: [
-        { tipo: 'p', texto: 'Si solicitas una cotización:' },
         {
           tipo: 'ul',
-          items: [
-            'Nombre, teléfono o WhatsApp y, si quieres, correo electrónico.',
-            'Dirección, referencias para ubicar el lugar y, solo si tú lo autorizas, tu ubicación GPS.',
-            'Descripción de lo que necesitas, fotos opcionales, fecha y horario preferidos.',
-            'Si pagas por transferencia bancaria: el comprobante de pago y el DPI de la persona titular de la cuenta.',
-          ],
+          items: INVENTARIO_DATOS.map(
+            (d) => `${d.dato}. Para qué: ${d.paraQue} Quién lo ve: ${d.quienLoVe} Cuánto tiempo: ${d.cuantoTiempo}`,
+          ),
         },
-        { tipo: 'p', texto: 'Si te postulas para trabajar con FIXER:' },
+        { tipo: 'p', texto: `Lo que no pedimos: ${DATOS_QUE_NO_PEDIMOS.join(', ')}.` },
         {
-          tipo: 'ul',
-          items: [
-            'Nombre, teléfono o WhatsApp, correo electrónico opcional y municipio donde resides.',
-            'Experiencia, disponibilidad, una breve descripción sobre ti y tu CV.',
-          ],
+          tipo: 'p',
+          texto:
+            'Para frenar envíos repetidos o abusivos guardamos durante una hora una versión codificada de tu dirección IP. No la usamos para identificarte.',
         },
         {
           tipo: 'p',
           texto:
-            'Datos técnicos: para evitar envíos repetidos o abusivos guardamos durante una hora una versión codificada de tu dirección IP. No usamos esa información para identificarte.',
+            'No guardamos los datos de tu tarjeta: el pago se hace en el enlace de pago, con el proveedor de pagos, y a nosotros solo nos llega si quedó pagado.',
         },
       ],
     },
@@ -54,15 +64,16 @@ export const PRIVACIDAD_FIXER: DocumentoLegal = {
         {
           tipo: 'ul',
           items: [
-            'Gestionar tu solicitud, confirmar disponibilidad, alcance y precio, y coordinar el servicio.',
-            'Validar el pago por transferencia.',
-            'Evaluar tu postulación y contactarte si hay una oportunidad.',
+            'Gestionar tu reserva, calcular el precio, coordinar el servicio y mandar a la persona indicada.',
+            'Cobrar con tarjeta, emitir tu factura electrónica y atender garantías, daños y quejas.',
+            'Avisarte de tu servicio por WhatsApp o por correo.',
+            'Evaluar tu postulación, si te postulas para trabajar con nosotros.',
           ],
         },
         {
           tipo: 'p',
           texto:
-            'No vendemos tus datos ni los usamos para fines distintos a los indicados aquí sin pedirte antes tu autorización. La base para usarlos es tu consentimiento, que nos das al marcar la casilla de autorización en cada formulario.',
+            'No vendemos tus datos ni los usamos para otra cosa sin pedirte antes tu autorización. La base para usarlos es tu consentimiento, que nos das al crear tu cuenta o al enviar un formulario.',
         },
       ],
     },
@@ -73,8 +84,11 @@ export const PRIVACIDAD_FIXER: DocumentoLegal = {
         {
           tipo: 'ul',
           items: [
-            'DPI: se elimina automáticamente a los 30 días de recibido.',
-            'Demás datos de solicitudes y postulaciones: los conservamos [plazo por definir con el cliente] o mientras sean necesarios para las finalidades descritas. Puedes pedir su eliminación en cualquier momento.',
+            `DPI y documentos de verificación: se borran automáticamente a los ${FIXO_CONFIG.retencionDpiDias} días.`,
+            'Chat de un servicio: se borra a los 90 días de cerrado.',
+            'Cuenta y casas: mientras tengas tu cuenta. Si la borras, quitamos tu nombre, tu teléfono y tus casas.',
+            'Montos y facturas de tus servicios: se conservan sin tus datos personales, porque la ley nos obliga a guardar los registros contables.',
+            'Pendiente de confirmar con FIXER (con su abogado): el plazo exacto de conservación de las facturas y de los demás datos.',
           ],
         },
       ],
@@ -86,7 +100,7 @@ export const PRIVACIDAD_FIXER: DocumentoLegal = {
         {
           tipo: 'p',
           texto:
-            'Los datos y los documentos que envías se guardan en un espacio privado del servidor, al que solo accede el equipo autorizado de FIXER. Los documentos no tienen dirección pública en internet. Cuando recibimos una solicitud o una postulación, el equipo de FIXER recibe un aviso por correo electrónico, y en el caso de las postulaciones el CV va adjunto.',
+            'Los datos viven en una base de datos privada y los documentos y fotos, en un almacén privado sin dirección pública: solo se abren con enlaces que vencen en minutos y solo los ve quien tiene permiso. Nuestro equipo entra con un código de su teléfono y, en el caso de la administración, con un segundo paso.',
         },
       ],
     },
@@ -97,10 +111,11 @@ export const PRIVACIDAD_FIXER: DocumentoLegal = {
         {
           tipo: 'ul',
           items: [
-            'WhatsApp: al final de la solicitud se abre WhatsApp con un resumen que tú revisas y envías. Desde ese momento aplican las condiciones y la política de privacidad de WhatsApp.',
-            'Hosting y correo: el sitio y el correo funcionan sobre servicios de SiteGround.',
-            'Tipografías: el sitio carga sus fuentes desde Google Fonts, por lo que Google puede recibir tu dirección IP al mostrarlas.',
-            'Mapas: si compartes tu ubicación, el equipo de FIXER puede abrirla en Google Maps.',
+            'WhatsApp (Meta): tus mensajes con nosotros pasan por WhatsApp y aplican sus condiciones. Nuestra asistente Sofía responde con ayuda de un modelo de inteligencia artificial: a ese servicio solo le llega tu nombre de pila y lo que escribes, nunca tu teléfono, tu dirección, tu DPI ni tu NIT.',
+            'Pagos: el enlace de pago lo maneja el proveedor de pagos con tarjeta.',
+            'Facturación: tu NIT y tu nombre llegan al certificador de facturas electrónicas (FEL).',
+            'Correo: usamos un servicio de correo para avisarte y para el acuse de tus quejas.',
+            'Mapas: si fijas tu casa en el mapa, se cargan mosaicos de OpenStreetMap, que puede recibir tu dirección IP.',
           ],
         },
       ],
@@ -112,7 +127,7 @@ export const PRIVACIDAD_FIXER: DocumentoLegal = {
         {
           tipo: 'p',
           texto:
-            'Puedes pedirnos, conforme a la legislación guatemalteca aplicable, que te mostremos los datos que tenemos de ti, los corrijamos, los eliminemos o dejemos de usarlos. Escríbenos por los medios de contacto indicados y te responderemos lo antes posible.',
+            'Puedes ver los datos que tenemos de ti en «Mis datos», descargarlos en un archivo y borrar tu cuenta desde la misma pantalla. También puedes pedirnos, conforme a la legislación guatemalteca aplicable, que los corrijamos o dejemos de usarlos: escríbenos a los medios de contacto y te respondemos lo antes posible.',
         },
       ],
     },
@@ -123,7 +138,7 @@ export const PRIVACIDAD_FIXER: DocumentoLegal = {
         {
           tipo: 'p',
           texto:
-            'Aplicamos medidas técnicas y organizativas razonables para proteger tu información: almacenamiento privado de documentos, acceso restringido, límites de tamaño y tipo de archivo y eliminación automática del DPI. Ninguna medida es infalible, pero trabajamos para reducir los riesgos.',
+            'Aplicamos medidas técnicas y organizativas razonables: almacenamiento privado, acceso restringido por permisos, límites de intentos, copias de seguridad cifradas y eliminación automática de documentos sensibles. Ninguna medida es infalible, pero trabajamos para reducir los riesgos.',
         },
       ],
     },
@@ -134,7 +149,7 @@ export const PRIVACIDAD_FIXER: DocumentoLegal = {
         {
           tipo: 'p',
           texto:
-            'Nuestros servicios y formularios están dirigidos a personas adultas. No pedimos de forma intencional datos de menores de edad.',
+            'Nuestros servicios y formularios son para personas adultas. No pedimos de forma intencional datos de menores de edad.',
         },
       ],
     },
@@ -145,19 +160,14 @@ export const PRIVACIDAD_FIXER: DocumentoLegal = {
         {
           tipo: 'p',
           texto:
-            'Si cambiamos esta política, publicaremos la nueva versión en esta página con su fecha de actualización.',
+            'Si cambiamos esta política, publicaremos la nueva versión en esta página con su fecha y su número de versión.',
         },
       ],
     },
     {
       id: 'contacto',
       titulo: '11. Contacto',
-      bloques: [
-        {
-          tipo: 'p',
-          texto: 'WhatsApp: 3000-3380 · Correo: edgar.43400@gmail.com [confirmar]',
-        },
-      ],
+      bloques: [{ tipo: 'p', texto: `WhatsApp: ${WHATSAPP} · Correo: ${CORREO_ATENCION}` }],
     },
   ],
 }

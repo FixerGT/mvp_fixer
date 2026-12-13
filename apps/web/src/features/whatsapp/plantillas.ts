@@ -41,8 +41,8 @@ const PLANTILLAS: Record<Estado, Plantilla> = {
     `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, la cotización de tu solicitud ${s.codigo} es de ${d.monto}. ` +
     `Si estás de acuerdo, acéptala aquí: ${d.enlace} o respóndenos por este chat.`,
   confirmada: (s, d) =>
-    `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, tu servicio ${s.codigo} por ${d.monto} quedó confirmado para ${cuando(s)}. ` +
-    `Para reservar tu turno, envíanos el comprobante de la transferencia aquí: ${d.enlace}`,
+    `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, tu servicio ${s.codigo} por ${d.monto} es para ${cuando(s)}. ` +
+    `Falta el pago: págalo con tarjeta aquí y queda confirmado: ${d.enlace}`,
   asignada: (s, d) =>
     `Hola ${primerNombre(s.cliente?.nombre ?? 'Cliente')}, ${d.proveedor ? `${primerNombre(d.proveedor)} llegará` : 'nuestro equipo llegará'} ` +
     `a tu casa ${cuando(s)} para tu servicio ${s.codigo}. Detalles: ${d.enlace}`,

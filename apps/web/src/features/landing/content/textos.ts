@@ -147,7 +147,7 @@ export const CONFIANZA = {
     },
     {
       cifra: `${FIXO_CONFIG.retencionDpiDias} días`,
-      texto: 'y el DPI se borra. Solo lo usamos para validar una transferencia.',
+      texto: 'y el DPI de quien trabaja con nosotros se borra, después de verificarlo.',
     },
     { cifra: String(MUNICIPIOS.length), texto: 'municipios del departamento de Guatemala.' },
     {
@@ -204,7 +204,7 @@ export const PREGUNTAS = {
     },
     {
       p: '¿Qué pasa con mis datos y mi DPI?',
-      r: `Pedimos solo lo necesario para el servicio. Si pagas por transferencia, el DPI de quien transfiere se borra a los ${FIXO_CONFIG.retencionDpiDias} días.`,
+      r: `Pedimos solo lo necesario para el servicio. El DPI y los documentos con los que verificamos al personal se borran a los ${FIXO_CONFIG.retencionDpiDias} días. A ti nunca te pedimos el DPI.`,
     },
     {
       p: '¿Dónde atienden?',

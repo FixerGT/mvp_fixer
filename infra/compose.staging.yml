@@ -24,3 +24,6 @@ services:
       FIXER_SEMILLA_AL_ARRANCAR: "1"
       FIXER_CODIGO_EN_PANTALLA: "1"
       FIXER_TELEFONOS_PRUEBA: "5555*"
+      # Sin límites por IP: la prueba de carga (infra/k6) sale desde una sola dirección.
+      FIXER_LIMITE_IP_ACCESO: "1000000"
+      FIXER_LIMITE_IP_PUBLICO: "1000000"

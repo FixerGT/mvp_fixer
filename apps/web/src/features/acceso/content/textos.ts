@@ -90,7 +90,7 @@ export const ALTA = {
 
 /** Segundo paso del equipo: código de la app de autenticación. */
 export const SEGUNDO_PASO = {
-  etiqueta: 'Código de tu app de autenticación',
+  etiqueta: 'Código de tu autenticador',
   ayuda: 'Solo si ya la activaste. Son 6 dígitos y cambian cada 30 segundos.',
 } as const
 

@@ -88,12 +88,12 @@ export const INVENTARIO_DATOS: readonly DatoPersonal[] = [
     obligatorio: true,
   },
   {
-    id: 'comprobante',
-    dato: 'Comprobante de transferencia',
-    paraQue: 'Confirmar tu pago.',
-    quienLoVe: 'Solo nuestro equipo.',
+    id: 'pago-factura',
+    dato: 'Pago con tarjeta y datos de factura (NIT y nombre)',
+    paraQue: 'Confirmar tu pago y emitir tu factura electrónica.',
+    quienLoVe: 'Tú y nuestro equipo. Los datos de tu tarjeta no los guardamos.',
     cuantoTiempo: 'El plazo que pida la ley contable.',
-    obligatorio: false,
+    obligatorio: true,
     pendiente: true,
   },
   {

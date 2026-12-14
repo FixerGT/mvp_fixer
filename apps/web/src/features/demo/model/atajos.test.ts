@@ -107,18 +107,20 @@ describe('Entrar como…', () => {
 
 describe('Hacerlo por mí', () => {
   it('lleva el servicio de la cuenta nueva a «Rosa va en camino», paso a paso', async () => {
-    const { repo, deps } = preparar()
+    const { repo, deps, mover } = preparar()
     for (const a of ATAJOS) {
       const r = await ejecutarAtajo(a, deps)
       expect(r, `${a}: ${r.mensaje}`).toMatchObject({ ok: true })
       expect(palabrasProhibidas(r.mensaje)).toEqual([])
+      // No hay servicio el mismo día: se pide para mañana y el recorrido sigue ese día.
+      if (a === 'solicitar') mover(new Date('2026-12-01T15:00:00Z'))
     }
 
     const s = await servicioDelRecorrido(repo)
     expect(s).toMatchObject({
       estado: 'asignada',
       proveedorId: 'p-rosa',
-      fecha: '2026-11-30',
+      fecha: '2026-12-01',
       turno: 'manana',
     })
     expect(s?.enCamino).toBeTruthy()

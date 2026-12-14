@@ -124,6 +124,12 @@ export async function sesionDe(persona: PersonaId, deps: DepsAtajo): Promise<Res
 }
 
 /** Turno de hoy que todavía no termina (si ya terminaron los dos, el de la tarde). */
+/** Mañana, o el lunes si mañana es domingo (el domingo pide 48 horas de aviso). */
+export function fechaDeServicioDemo(ahora: Date): string {
+  const manana = sumarDias(hoyEnGuatemala(ahora), 1)
+  return new Date(`${manana}T12:00:00Z`).getUTCDay() === 0 ? sumarDias(manana, 1) : manana
+}
+
 export function turnoParaHoy(ahora: Date): TurnoId {
   const hoy = hoyEnGuatemala(ahora)
   return ahora.toISOString() <= finTurnoIso(hoy, 'manana') ? 'manana' : 'tarde'
@@ -345,8 +351,8 @@ export async function ejecutarAtajo(atajo: AtajoId, deps: DepsAtajo): Promise<Re
         idempotencyKey: crypto.randomUUID(),
         hogarId: casa.id,
         items: [{ servicioId: 'express', cantidad: 1 }],
-        // Para hoy, así se puede seguir el día del servicio sin esperar.
-        fecha: hoyEnGuatemala(ahora),
+        // No hay servicio el mismo día: la fecha es mañana (o el lunes, si mañana es domingo).
+        fecha: fechaDeServicioDemo(ahora),
         turno,
         metodoPago: 'tarjeta',
         aceptaPrivacidad: true,
@@ -356,7 +362,7 @@ export async function ejecutarAtajo(atajo: AtajoId, deps: DepsAtajo): Promise<Re
     if (!r.ok) return fallo(r.error.mensaje)
     const tarde = ahora.toISOString() > finTurnoIso(r.valor.fecha, turno)
     return listo(
-      `Listo: Gabriela pidió ${r.valor.codigo} para hoy.${tarde ? ` ${MENSAJES_ATAJO.tarde}` : ''}`,
+      `Listo: Gabriela pidió ${r.valor.codigo} para mañana.${tarde ? ` ${MENSAJES_ATAJO.tarde}` : ''}`,
     )
   }
 

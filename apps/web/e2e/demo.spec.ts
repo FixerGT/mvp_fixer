@@ -52,7 +52,7 @@ test('las escenas abren la pantalla de quien la vive y «Hacerlo por mí» avanz
   await page.getByRole('button', { name: 'Siguiente escena' }).click()
   await expect(marco).toHaveAttribute('src', '/solicitar', { timeout: 20_000 })
   await page.getByRole('button', { name: 'Hacerlo por mí' }).click()
-  await expect(page.getByText(/Gabriela pidió FX-\d+ para hoy/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Gabriela pidió FX-\d+ para mañana/)).toBeVisible({ timeout: 20_000 })
   await expect(marco).toHaveAttribute('src', /\/mi-hogar\/servicios\//, { timeout: 20_000 })
 
   // La escena del equipo abre el detalle en el panel con la cuenta de Lucía.

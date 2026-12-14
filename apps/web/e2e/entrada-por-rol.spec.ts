@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { cerrarSesion, limpiarAlmacen, pedirYEscribirCodigo } from './utils'
+import { cerrarSesion, fijarReloj, limpiarAlmacen, pedirYEscribirCodigo } from './utils'
 
 /*
  * Entrada desde la portada: un selector de rol y dos botones con dos rutas por rol.
@@ -146,6 +146,8 @@ test('Ingresar sin cuenta ofrece crearla sin otro código; Crear cuenta con cuen
 
   // /crear-cuenta con ese mismo número (ya tiene cuenta): entra y se lo decimos en Mi hogar.
   await cerrarSesion(page)
+  // Entre un código y el siguiente hay que esperar 30 segundos: se adelanta el reloj.
+  await fijarReloj(page, new Date(Date.now() + 5 * 60_000).toISOString())
   await page.goto('/crear-cuenta')
   await tituloEs(page, 'Crea tu cuenta')
   await pedirYEscribirCodigo(page, telefono)

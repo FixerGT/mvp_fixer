@@ -70,7 +70,7 @@ export const CUENTA_SEMILLA: Partial<Record<PersonaId, string>> = {
 }
 
 /**
- * Casa de ejemplo de Gabriela: en zona 15 de Guatemala, donde trabaja Rosa, con su pin.
+ * Casa de ejemplo de Gabriela: en zona 10 de Guatemala (zona cubierta), de un nivel, con su pin.
  * Dirección ficticia.
  */
 export const CASA_GABRIELA: NuevoHogarInput = {
@@ -78,9 +78,9 @@ export const CASA_GABRIELA: NuevoHogarInput = {
   tipo: 'casa',
   habitaciones: 3,
   banos: 2,
-  niveles: 2,
+  niveles: 1,
   mascotas: true,
-  ubicacion: { municipioId: 'guatemala', zona: 15 },
+  ubicacion: { municipioId: 'guatemala', zona: 10 },
   privado: {
     direccion: '13 calle 15-20, colonia de ejemplo',
     referencias: 'Portón negro frente al parque',

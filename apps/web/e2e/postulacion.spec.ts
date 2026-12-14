@@ -28,6 +28,16 @@ test('postulación aprobada puede entrar como proveedor', async ({ page }) => {
   await page.getByRole('button', { name: /Postulante E2E/i }).click()
   await page.getByRole('button', { name: 'Pasar a revisión' }).click()
   await page.getByRole('button', { name: 'Agendar entrevista' }).click()
+  // Sin los 7 puntos de verificación aprobados no se puede aprobar: se revisan uno por uno.
+  for (let i = 0; i < 7; i++) {
+    const pendientes = page.locator('li').filter({ has: page.getByText('Pendiente', { exact: true }) })
+    await expect(pendientes).toHaveCount(7 - i, { timeout: 10_000 })
+    await pendientes.getByRole('button', { name: 'Revisar' }).first().click()
+    const referencias = page.getByLabel(/Referencias confirmadas/)
+    if (await referencias.isVisible().catch(() => false)) await referencias.fill('2')
+    const abierto = page.locator('li').filter({ has: page.getByLabel(/^Nota/) })
+    await abierto.getByRole('button', { name: 'Aprobar' }).click()
+  }
   await page.getByRole('button', { name: 'Aprobar' }).click()
   await expect(page.getByText(/Ya es parte del equipo/i)).toBeVisible({ timeout: 15_000 })
 

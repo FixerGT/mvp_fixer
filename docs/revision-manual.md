@@ -42,7 +42,6 @@ Todo se probó con un Meta falso y un modelo simulado: **nada se ha probado con 
 Textos legales reescritos desde las políticas (quedan 4 puntos «Pendiente de confirmar con FIXER» para el abogado). Guías: `docs/operacion/guia-diaria.md`, `lista-de-salida.md`, `cambio-desde-fixer-gt.md`. Carga: `infra/k6/escenarios.js` (probado 50 usuarios/90 s contra la API local con PGlite: p95 < 180 ms, 0 % de errores; **falta correrlo 10 min contra el staging real con Postgres**).
 
 ## Todavía NO está hecho o es un atajo conocido
-- **9 e2e siguen fallando** (guiones con textos o reglas viejas; ver abajo). No son fallos de seguridad.
 - El asistente `/solicitar` sigue en 4 pasos (no los 5 del plan) y el flujo viejo del comprobante coexiste con el pago por enlace para solicitudes anteriores.
 - El enlace de reservar de Sofía lleva a `/solicitar` sin datos precargados.
 - Las imágenes que mandan por WhatsApp no se guardan: Sofía avisa y pasa la conversación al equipo.
@@ -56,4 +55,5 @@ Textos legales reescritos desde las políticas (quedan 4 puntos «Pendiente de c
 ## Estado de las pruebas automáticas (2026-12-13)
 - Unitarias y de contrato: domain 545, data 145, web 220, api 167. Lint, typecheck y `pnpm build` de la web: en verde.
 - **axe (accesibilidad), 8 pruebas: pasan.** Cubren todas las rutas públicas en 5 anchos (con contraste de color) y las de cliente, equipo y personal. Salieron y se corrigieron: etiquetas distintas del texto visible y dos regiones con scroll sin foco por teclado.
-- **e2e chromium (suite completa): 41 pasaban, 16 fallaban antes de los últimos arreglos.** Se reescribió el flujo al modelo nuevo (precio automático, enlace de pago, zona 10, 4 h del Express). Ya pasan: flujo cliente→equipo→personal, modos, entrada por rol y el resto. **Siguen fallando 9** (a revisar con el código en la mano): `autoservicio` ×2 (cargo de cancelación y propina), `demo`, `entrada-por-rol` (crear cuenta), `equipo-operacion` (calendario por asignar), `estado-landing`, `postulacion` (aprobación con checklist), `ventana-auto`, `verificacion-sin-cliente`/`chat` (no re-verificados).
+- **e2e chromium (suite completa): 60 pasan, 0 fallan, 4 omitidos** (3 son del modo http y 1 es «Con ofertas», en `fixme` porque negocia el precio y la base de conocimiento lo fija). Se reescribieron al modelo nuevo: precio automático, enlace de pago, zona 10, 4 h del Express, 48 h de ventana, cancelación tardía del 25 % con retracto, propina con tarjeta y checklist de 7 puntos.
+- El recorrido `/demo` ahora pide el servicio para mañana (no hay servicio el mismo día) y la casa de Gabriela pasó a zona 10 de un nivel.

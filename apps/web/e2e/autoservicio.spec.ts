@@ -13,6 +13,8 @@ import { fijarReloj, limpiarAlmacen } from './utils'
 
 // Sábado 28 nov, 10:00 en Guatemala. El servicio es el lunes 30 en la mañana (desde las 8:00).
 const SABADO = '2026-11-28T16:00:00.000Z'
+// Lunes 16 nov: de ahí al domingo 29 pasan más de 5 días hábiles.
+const PEDIDO = '2026-11-16T16:00:00.000Z'
 // Domingo 29 nov, 14:00: ya pasó el límite sin cargo (domingo 8:00).
 const DOMINGO_TARDE = '2026-11-29T20:00:00.000Z'
 const LUNES_NOCHE = '2026-11-30T23:00:00.000Z'
@@ -50,7 +52,8 @@ async function servicioAsignado(opciones: { cerrado?: boolean } = {}) {
   semilla.clientes = [{ id: cliente.id, nombre: cliente.nombre, telefono: '55551234', correo: null }]
   semilla.hogares = [casa]
   const almacen = almacenEnMemoria()
-  const r = new MockRepository({ almacen, semilla: () => semilla, reloj: () => SABADO })
+  // El servicio se pidió y pagó hace más de 5 días hábiles: ya no corre el retracto y rige el cargo por cancelar tarde.
+  const r = new MockRepository({ almacen, semilla: () => semilla, reloj: () => PEDIDO })
   const creada = await r.crearSolicitud(
     {
       idempotencyKey: 'e2e00000-0000-4000-8000-000000000001',
@@ -149,12 +152,12 @@ test('cancela tarde: antes de confirmar ve el cargo y después el recibo del car
 
   await page.getByRole('button', { name: 'Cancelar solicitud' }).click()
   const dialogo = page.getByRole('dialog', { name: '¿Cancelar tu solicitud?' })
-  await expect(dialogo.getByText('Cancelar ahora tiene un cargo de Q 175.00.')).toBeVisible()
+  await expect(dialogo.getByText('Cancelar ahora tiene un cargo de Q 87.50.')).toBeVisible()
   await dialogo.getByLabel(/Motivo/).fill('Me surgió un viaje')
   await dialogo.getByRole('button', { name: 'Cancelar con cargo' }).click()
 
   await expect(dialogo).toBeHidden()
-  await expect(page.getByText(/cargo de Q 175\.00/i).first()).toBeVisible()
+  await expect(page.getByText(/cargo de Q 87\.50/i).first()).toBeVisible()
   await page.getByRole('link', { name: 'Ver recibo' }).click()
   await expect(page.getByRole('heading', { name: 'Recibo del cargo por cancelación' })).toBeVisible()
   await expect(page.getByText('Este recibo no es una factura.', { exact: false })).toBeVisible()
@@ -167,7 +170,8 @@ test('califica con etiquetas y propina, y ve el recibo con la propina', async ({
   await page.getByRole('radio', { name: /5 estrellas/i }).check({ force: true })
   await page.getByRole('checkbox', { name: 'Puntual' }).check({ force: true })
   await page.getByRole('radio', { name: 'Q 30' }).check({ force: true })
-  await page.getByRole('radio', { name: 'Efectivo' }).check({ force: true })
+  // La propina se paga con tarjeta (ya viene marcada).
+  await page.getByRole('radio', { name: /^Tarjeta/ }).check({ force: true })
   await page.getByRole('button', { name: 'Enviar evaluación' }).click()
 
   await expect(page.getByText('¡Gracias por tu evaluación!')).toBeVisible()

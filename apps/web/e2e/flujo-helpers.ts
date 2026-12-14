@@ -32,7 +32,7 @@ export const RELOJ_DIA_SERVICIO = '2026-11-30T15:00:00.000Z'
 export const RELOJ_SALIDA = '2026-11-30T19:30:00.000Z'
 export const FECHA_SERVICIO = '2026-11-30'
 /** Miércoles 2 de diciembre, 10:00: ya pasaron más de 24 h desde la salida. */
-export const RELOJ_VENTANA_VENCIDA = '2026-12-02T16:00:00.000Z'
+export const RELOJ_VENTANA_VENCIDA = '2026-12-03T16:00:00.000Z'
 
 /** Coordenadas de la casa en las pruebas de llegada con ubicación. */
 export const CASA = { lat: 14.63, lng: -90.51 }

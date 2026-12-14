@@ -66,7 +66,7 @@ export const GUION: readonly Escena[] = [
   {
     id: 'solicitar',
     titulo: 'Pide una limpieza',
-    nota: 'Elige su casa, el servicio, los extras, el día y el turno; «Tu solicitud» resume todo. Con «Hacerlo por mí» la pedimos para hoy, así sigues el día del servicio sin esperar.',
+    nota: 'Elige su casa, el servicio, los extras, el día y el turno; «Tu solicitud» resume todo. Con «Hacerlo por mí» la pedimos para mañana.',
     quien: 'gabriela',
     destino: { ruta: '/mi-hogar/servicios/{servicio.id}', siFalta: RUTAS.solicitar },
     atajo: 'solicitar',

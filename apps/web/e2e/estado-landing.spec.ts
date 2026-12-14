@@ -23,8 +23,8 @@ test('con sesión de equipo la portada lleva al panel y no ofrece crear cuenta',
   // El selector de rol no cambia lo suyo.
   await page.getByRole('tab', { name: 'Quiero dar servicio' }).click()
   await expect(page.getByRole('link', { name: 'Ir al panel' }).first()).toBeVisible()
-  // El botón principal de la portada no ofrece postularse a quien ya es del equipo.
-  await expect(page.getByRole('main').getByRole('link', { name: 'Postularme' })).toHaveCount(0)
+  // Los botones de acceso de la portada no ofrecen postularse a quien ya es del equipo (el enlace «Postularme como personal» de la sección es otro).
+  await expect(page.getByRole('link', { name: 'Postularme', exact: true })).toHaveCount(0)
 })
 
 test('con sesión de personal la portada lleva a sus servicios', async ({ page }) => {

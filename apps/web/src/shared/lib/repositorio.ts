@@ -9,6 +9,7 @@ import {
   type FixerRepository,
 } from '@fixer/data'
 import { useEffect, useRef, useState } from 'react'
+import './uuid-respaldo'
 import './zod-sin-eval'
 import { CLAVE_DATOS_DEMO } from '@/features/acceso/lib/claves'
 

@@ -1,5 +1,7 @@
 # Qué revisar a mano
 
+Para probar desde el teléfono, usa la lista con casillas y el formato de informe: `docs/checklist-prueba-telefono.md`.
+
 Rama de trabajo apilada: `feat/reglas-bc` → `feat/contrato-api-bc` → `feat/ux-cliente` → `feat/ux-equipo-personal` → `feat/sitio-publico-seo` → `feat/seguridad`. Nada está publicado ni desplegado.
 
 ## Cliente (`/solicitar`, `/s/<enlace>`, `/mi-hogar`)
@@ -45,8 +47,8 @@ Textos legales reescritos desde las políticas (quedan 4 puntos «Pendiente de c
 - El asistente `/solicitar` sigue en 4 pasos (no los 5 del plan) y el flujo viejo del comprobante coexiste con el pago por enlace para solicitudes anteriores.
 - El enlace de reservar de Sofía lleva a `/solicitar` sin datos precargados.
 - Las imágenes que mandan por WhatsApp no se guardan: Sofía avisa y pasa la conversación al equipo.
-- El segundo paso es opcional hasta que cada persona lo activa; no es obligatorio para administración.
-- El modo «Con ofertas» sigue encendido en el pedido (el e2e quedó en `fixme`: choca con el precio fijo).
+- El segundo paso es obligatorio para el equipo en producción (`FIXER_TOTP_ADMIN_OBLIGATORIO`); no hay códigos de recuperación (si se pierde el autenticador, se restablece en la base) ni QR.
+- El modo «Con ofertas» está apagado en la configuración (la BC fija el precio); solo la demo lo muestra.
 - Sin Sentry, sin `LISTEN/NOTIFY`, `app.ts` sin partir, hora adicional en domingo y pago al personal siguen como `PENDIENTE de Edgar`.
 - CSP sin nonce (con `unsafe-inline` para scripts): el nonce rompe el prerenderizado parcial.
 - Rendimiento de Lighthouse (100) sin medir; el job de CI lo exige y fallará si no se llega.

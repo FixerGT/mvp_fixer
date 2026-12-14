@@ -24,3 +24,7 @@ test-results
 .next-*
 
 .lighthouseci/
+
+.tmp-tailscale/
+**/.pglite-tailscale/
+**/.archivos-tailscale/

@@ -108,3 +108,9 @@ export const WHATSAPP = {
   prefieroCodigo: 'Prefiero recibir un código',
   cambiar: 'Cambiar teléfono',
 } as const
+
+/** Pantalla que ve el equipo la primera vez, antes de abrir el panel. */
+export const SEGUNDO_PASO_OBLIGATORIO = {
+  titulo: 'Activa tu segundo paso',
+  texto: 'Para cuidar los datos de los clientes, necesitamos que también entres con el código de tu autenticador. Te toma un minuto y solo se hace una vez.',
+} as const

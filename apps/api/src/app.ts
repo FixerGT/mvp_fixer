@@ -178,11 +178,12 @@ export function crearApp(deps: Dependencias) {
   app.use('/v1/*', async (c, next) => {
     const quien = await acceso.quienEs(deps, getCookie(c, COOKIE))
     c.set('quien', quien)
-    // Administración entra al panel solo con el segundo paso activo. Mientras no lo tenga,
+    // El equipo (admin y agentes: ven datos de clientes) entra al panel solo con el segundo paso
+    // activo. Mientras no lo tenga,
     // solo puede activarlo, ver su sesión y salir.
     if (
       config.totpAdminObligatorio &&
-      quien?.actor.tipo === 'admin' &&
+      (quien?.actor.tipo === 'admin' || quien?.actor.tipo === 'agente') &&
       !PASOS_SIN_SEGUNDO_PASO.some((r) => c.req.path.startsWith(r)) &&
       !(await acceso.tieneSegundoPaso(deps, quien.actor.id))
     ) {

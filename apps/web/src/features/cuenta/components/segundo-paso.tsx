@@ -9,7 +9,7 @@ import { Boton, claseBoton } from '@/shared/ui/boton'
 import { SEGUNDO_PASO } from '../content/textos'
 
 /** Activar el segundo paso al entrar: una app de autenticación (TOTP). Solo el equipo. */
-export function SegundoPaso({ actor }: { actor: Actor }) {
+export function SegundoPaso({ actor, alActivar }: { actor: Actor; alActivar?: () => void }) {
   const estado = useConsulta(`segundo-paso:${actor.id}`, async (r) => {
     const e = await r.estadoSegundoPaso(actor)
     return e.ok ? e.valor : null
@@ -41,6 +41,7 @@ export function SegundoPaso({ actor }: { actor: Actor }) {
     }
     setActivado(true)
     setClave(null)
+    alActivar?.()
   }
 
   const activo = activado || estado?.activo === true

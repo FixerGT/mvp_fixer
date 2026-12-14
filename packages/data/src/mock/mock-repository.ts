@@ -941,7 +941,7 @@ export class MockRepository implements FixerRepository {
   /** Demostración: el segundo paso no protege nada en modo de muestra, solo deja ver la pantalla. */
   private segundoPasoActivo = false
 
-  async estadoSegundoPaso(_actor: Actor): Promise<ResultadoRepo<{ activo: boolean }>> {
+  async estadoSegundoPaso(_actor: Actor): Promise<ResultadoRepo<{ activo: boolean; obligatorio?: boolean }>> {
     return { ok: true, valor: { activo: this.segundoPasoActivo } }
   }
 

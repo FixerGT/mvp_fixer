@@ -15,12 +15,15 @@ import { z } from 'zod'
 export async function estadoTotp(
   deps: Dependencias,
   usuarioId: string,
-): Promise<Resultado<{ activo: boolean }>> {
+): Promise<Resultado<{ activo: boolean; obligatorio: boolean }>> {
   const [u] = await deps.conexion.db
     .select({ activoEn: usuarios.totpActivoEn })
     .from(usuarios)
     .where(eq(usuarios.id, usuarioId))
-  return ok({ activo: Boolean(u?.activoEn) })
+  return ok({
+    activo: Boolean(u?.activoEn),
+    obligatorio: deps.config.totpAdminObligatorio,
+  })
 }
 
 export async function iniciarTotp(

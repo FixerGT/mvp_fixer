@@ -45,6 +45,8 @@ describe('segundo paso obligatorio para administración', () => {
 
     const sesion = await n.fetch(`${URL_API}/v1/acceso/sesion`)
     expect(sesion.status).toBe(200)
+    const estado = await n.fetch(`${URL_API}/v1/cuenta/totp`)
+    expect((await estado.json()).valor).toEqual({ activo: false, obligatorio: true })
     const ini = await post(n, '/v1/cuenta/totp/iniciar')
     expect(ini.json.ok).toBe(true)
   })

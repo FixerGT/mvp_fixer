@@ -48,7 +48,7 @@ export interface ConfigApi {
   limiteIp: { accesoPorHora: number; publicoPorHora: number }
   /** Detrás de un proxy (Vercel, Nginx): la IP real viene en `X-Forwarded-For`. */
   confiarProxy: boolean
-  /** El admin debe tener el segundo paso (autenticador) activo para usar el panel. */
+  /** El equipo (admin y agentes) debe tener el segundo paso (autenticador) activo para usar el panel. */
   totpAdminObligatorio: boolean
   /** Cómo salen los avisos. Hoy solo `bandeja` (WhatsApp simulado: se guardan en la base). */
   avisos: 'bandeja' | 'whatsapp'

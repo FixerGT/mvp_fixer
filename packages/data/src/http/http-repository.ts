@@ -520,7 +520,7 @@ export class HttpRepository implements FixerRepository {
     return this.cambiar<{ enviado: true; conPlantilla: boolean }>('POST', `/v1/sofia/conversaciones/${q(id)}/responder`, { texto })
   }
   estadoSegundoPaso(_actor: Actor) {
-    return this.pedir<{ activo: boolean }>('GET', '/v1/cuenta/totp')
+    return this.pedir<{ activo: boolean; obligatorio?: boolean }>('GET', '/v1/cuenta/totp')
   }
   iniciarSegundoPaso(_actor: Actor) {
     return this.cambiar<{ secreto: string; otpauth: string }>('POST', '/v1/cuenta/totp/iniciar', {})

@@ -315,7 +315,7 @@ export interface FixerRepository {
   cerrarConversacion(id: string, actor: Actor): Promise<ResultadoRepo<{ estado: string }>>
   responderConversacion(id: string, texto: string, actor: Actor): Promise<ResultadoRepo<{ enviado: true; conPlantilla: boolean }>>
   /** Segundo paso del equipo (app de autenticación). Solo nuestro equipo, sobre su propia cuenta. */
-  estadoSegundoPaso(actor: Actor): Promise<ResultadoRepo<{ activo: boolean }>>
+  estadoSegundoPaso(actor: Actor): Promise<ResultadoRepo<{ activo: boolean; obligatorio?: boolean }>>
   iniciarSegundoPaso(actor: Actor): Promise<ResultadoRepo<{ secreto: string; otpauth: string }>>
   confirmarSegundoPaso(actor: Actor, codigo: string): Promise<ResultadoRepo<{ activo: true }>>
   /** Decide un punto del checklist de verificación (7 puntos). Solo nuestro equipo. */

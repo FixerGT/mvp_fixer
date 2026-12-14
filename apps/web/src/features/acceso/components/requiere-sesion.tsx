@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from 'react'
 import { useEnCliente } from '@/shared/lib/repositorio'
 import { enTransicionDeSesion, useSesion } from '../hooks/use-sesion'
 import { SegmentoProtegido } from './segmento-protegido'
+import { ExigeSegundoPaso } from './exige-segundo-paso'
 
 /**
  * Protege rutas del panel: exige sesión de equipo.
@@ -32,7 +33,7 @@ export function RequiereSesionEquipo({ children }: { children: ReactNode }) {
         </div>
       }
     >
-      {children}
+      <ExigeSegundoPaso>{children}</ExigeSegundoPaso>
     </SegmentoProtegido>
   )
 }

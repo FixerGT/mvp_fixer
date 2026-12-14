@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import type { Actor } from '@fixer/domain'
 import type { Context, Hono, Next } from 'hono'
 import { firmaValida } from '../whatsapp/firma'
@@ -24,6 +25,14 @@ interface Ayudas<E extends { Variables: object }> {
   ponerCookie: (c: Context<E>, nueva: SesionNueva) => void
 }
 
+/** Compara sin filtrar por tiempo cuántos caracteres coinciden. */
+function iguales(a: string | null, b: string): boolean {
+  if (a === null) return false
+  const x = Buffer.from(a)
+  const y = Buffer.from(b)
+  return x.length === y.length && timingSafeEqual(x, y)
+}
+
 /** Tope del webhook: 600 por minuto en total (Meta no manda tanto; esto frena a un atacante con la firma rota). */
 const MAX_WEBHOOK_POR_MINUTO = 600
 
@@ -45,7 +54,7 @@ export function montarRutasWhatsapp<E extends { Variables: object }>(app: Hono<E
   app.get('/v1/whatsapp/webhook', (c) => {
     if (!meta) return c.text('No encontrado', 404)
     const q = (n: string) => new URL(c.req.url).searchParams.get(n)
-    if (q('hub.mode') === 'subscribe' && q('hub.verify_token') === meta.verifyToken) {
+    if (q('hub.mode') === 'subscribe' && iguales(q('hub.verify_token'), meta.verifyToken)) {
       return c.text(q('hub.challenge') ?? '', 200)
     }
     return c.text('Prohibido', 403)

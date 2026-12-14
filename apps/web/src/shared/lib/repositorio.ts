@@ -1,5 +1,6 @@
 'use client'
 
+import { FIXO_CONFIG } from '@fixer/domain'
 import {
   HttpRepository,
   MockRepository,
@@ -69,6 +70,8 @@ export function repositorio(): FixerRepository & { reiniciar(): void } {
       reloj: relojE2E,
       // El precio sale del tarifario al pedir; solo lo raro pasa por cotización del equipo.
       precioAutomatico: true,
+      // La demo muestra también «Con ofertas»; en producción la API lo tiene apagado (la BC fija el precio).
+      config: { ...FIXO_CONFIG, modos: { ...FIXO_CONFIG.modos, disponibles: ['rapido', 'ofertas'] } },
     })
     const verificar = base.verificarCodigo.bind(base)
     base.verificarCodigo = async (input) => {

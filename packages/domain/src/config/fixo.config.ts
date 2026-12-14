@@ -216,7 +216,9 @@ export const FIXO_CONFIG: FixoConfig = {
     rutas: { cacheSeg: 120, intervaloMinSeg: 30, esperaMaxMs: 5_000 },
   },
   modos: {
-    disponibles: ['rapido', 'ofertas'],
+    // La BC fija el precio (tarifario): el modo con ofertas negocia precios y queda apagado.
+    // El código y las reglas siguen listos; para encenderlo, agregar 'ofertas' aquí.
+    disponibles: ['rapido'],
     predeterminado: 'rapido',
     rapido: {
       minutosParaResponder: 60,

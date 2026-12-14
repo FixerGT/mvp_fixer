@@ -18,6 +18,11 @@ import type { Actor, Proveedor, Solicitud } from './tipos'
 const AHORA = '2026-11-28T16:00:00.000Z'
 const FECHA = '2026-11-30'
 
+const conOfertas: FixoConfig = {
+  ...FIXO_CONFIG,
+  modos: { ...FIXO_CONFIG.modos, disponibles: ['rapido', 'ofertas'] },
+}
+
 const cliente: Actor = { tipo: 'cliente', id: 'c1', nombre: 'Ana' }
 const agente: Actor = { tipo: 'agente', id: 'a1', nombre: 'Lucía' }
 const sistema: Actor = { tipo: 'sistema', id: 'sistema', nombre: 'Sistema' }
@@ -121,10 +126,12 @@ describe('modo de la solicitud', () => {
     expect(resolverModo(undefined, FIXO_CONFIG)).toEqual({ ok: true, valor: 'rapido' })
     const soloRapido: FixoConfig = { ...FIXO_CONFIG, modos: { ...FIXO_CONFIG.modos, disponibles: ['rapido'] } }
     expect(resolverModo('ofertas', soloRapido).ok).toBe(false)
-    expect(resolverModo('ofertas', FIXO_CONFIG)).toEqual({ ok: true, valor: 'ofertas' })
+    expect(resolverModo('ofertas', FIXO_CONFIG).ok).toBe(false) // apagado: la BC fija el precio
+    expect(resolverModo('ofertas', conOfertas)).toEqual({ ok: true, valor: 'ofertas' })
   })
 
   it('ajusta lo pedido a lo habilitado: favorita solo en «Fixer elige», precio en rango', () => {
+    const FIXO_CONFIG = conOfertas
     expect(normalizarPedido({ modo: 'rapido', personaPreferidaId: 'rosa', precioSugeridoCentavos: 300_00 }, FIXO_CONFIG)).toEqual({
       ok: true,
       valor: { modo: 'rapido', personaPreferidaId: 'rosa', precioSugeridoCentavos: null },

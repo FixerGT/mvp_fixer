@@ -62,6 +62,9 @@ const ESTADO_HTTP: Partial<Record<ErrorRepo['codigo'], number>> = {
   ERROR_SERVIDOR: 500,
 }
 
+/** Rutas que un admin sin segundo paso todavía puede usar: activarlo, ver su sesión y salir. */
+const PASOS_SIN_SEGUNDO_PASO = ['/v1/cuenta/totp', '/v1/acceso/'] as const
+
 /** Nombre de la cookie. Con `Secure`, el prefijo `__Host-` impide que otro subdominio la pise. */
 export function nombreCookie(segura: boolean) {
   return segura ? '__Host-fixer_sesion' : 'fixer_sesion'
@@ -173,7 +176,21 @@ export function crearApp(deps: Dependencias) {
     await next()
   })
   app.use('/v1/*', async (c, next) => {
-    c.set('quien', await acceso.quienEs(deps, getCookie(c, COOKIE)))
+    const quien = await acceso.quienEs(deps, getCookie(c, COOKIE))
+    c.set('quien', quien)
+    // Administración entra al panel solo con el segundo paso activo. Mientras no lo tenga,
+    // solo puede activarlo, ver su sesión y salir.
+    if (
+      config.totpAdminObligatorio &&
+      quien?.actor.tipo === 'admin' &&
+      !PASOS_SIN_SEGUNDO_PASO.some((r) => c.req.path.startsWith(r)) &&
+      !(await acceso.tieneSegundoPaso(deps, quien.actor.id))
+    ) {
+      return c.json(
+        falla('SIN_PERMISO', 'Activa tu segundo paso en Mi cuenta para usar el panel.'),
+        403,
+      )
+    }
     await next()
   })
 

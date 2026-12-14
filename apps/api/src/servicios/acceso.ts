@@ -477,6 +477,15 @@ export interface Quien {
   cuenta: CuentaAcceso
 }
 
+/** ¿La persona del equipo ya activó su segundo paso? */
+export async function tieneSegundoPaso(deps: Dependencias, usuarioId: string): Promise<boolean> {
+  const [u] = await deps.conexion.db
+    .select({ activoEn: usuarios.totpActivoEn })
+    .from(usuarios)
+    .where(eq(usuarios.id, usuarioId))
+  return Boolean(u?.activoEn)
+}
+
 export async function quienEs(
   deps: Dependencias,
   token: string | undefined,

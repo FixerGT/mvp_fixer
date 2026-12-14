@@ -37,7 +37,10 @@ const casa: Hogar = {
   actualizadaEn: AHORA,
 }
 
-function mundo(config: FixoConfig = FIXO_CONFIG) {
+/** «Con ofertas» está apagado por defecto (la BC fija el precio): estas pruebas lo encienden. */
+const CON_OFERTAS: FixoConfig = { ...FIXO_CONFIG, modos: { ...FIXO_CONFIG.modos, disponibles: ['rapido', 'ofertas'] } }
+
+function mundo(config: FixoConfig = CON_OFERTAS) {
   let ahora = AHORA
   const semilla = crearSemilla()
   semilla.clientes = [{ id: 'c1', nombre: 'Ana', telefono: '55551234', correo: null }]

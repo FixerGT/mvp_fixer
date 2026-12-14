@@ -48,6 +48,8 @@ export interface ConfigApi {
   limiteIp: { accesoPorHora: number; publicoPorHora: number }
   /** Detrás de un proxy (Vercel, Nginx): la IP real viene en `X-Forwarded-For`. */
   confiarProxy: boolean
+  /** El admin debe tener el segundo paso (autenticador) activo para usar el panel. */
+  totpAdminObligatorio: boolean
   /** Cómo salen los avisos. Hoy solo `bandeja` (WhatsApp simulado: se guardan en la base). */
   avisos: 'bandeja' | 'whatsapp'
   /**
@@ -174,6 +176,7 @@ const esquemaEntorno = z.object({
   FIXER_LIMITE_IP_ACCESO: z.coerce.number().int().min(1).optional(),
   FIXER_LIMITE_IP_PUBLICO: z.coerce.number().int().min(1).optional(),
   FIXER_CONFIAR_PROXY: z.string().optional(),
+  FIXER_TOTP_ADMIN_OBLIGATORIO: z.string().optional(),
   FIXER_AVISOS: z.enum(['bandeja', 'whatsapp']).optional().or(z.literal('')),
   FIXER_PRECIO_AUTOMATICO: z.string().optional(),
   FIXER_PASARELA: z.enum(['manual']).optional().or(z.literal('')),
@@ -276,6 +279,7 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
       publicoPorHora: e.FIXER_LIMITE_IP_PUBLICO ?? 30,
     },
     confiarProxy: bandera(e.FIXER_CONFIAR_PROXY, false),
+    totpAdminObligatorio: bandera(e.FIXER_TOTP_ADMIN_OBLIGATORIO, entorno === 'produccion'),
     avisos: e.FIXER_AVISOS === 'whatsapp' ? 'whatsapp' : 'bandeja',
     precioAutomatico: bandera(e.FIXER_PRECIO_AUTOMATICO, entorno === 'produccion'),
     pasarela: 'manual',
@@ -475,6 +479,7 @@ export function configDePrueba(cambios: Partial<ConfigApi> = {}): ConfigApi {
     },
     limiteIp: { accesoPorHora: 100_000, publicoPorHora: 100_000 },
     confiarProxy: false,
+    totpAdminObligatorio: false,
     avisos: 'bandeja',
     precioAutomatico: false,
     pasarela: 'manual',

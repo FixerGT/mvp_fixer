@@ -41,12 +41,9 @@ describe('modos y pedido en 1 toque', () => {
     expect(ofertas).not.toHaveProperty('personaPreferidaId')
   })
 
-  it('el precio sugerido fuera de rango lo rechaza el dominio, en el paso 4', () => {
-    const e = validar({ ...base, modo: 'ofertas', precioSugerido: '10' }, crypto.randomUUID(), '2026-06-01', SERVICIOS_INICIALES)
-    expect(e.precioSugerido).toMatch(/rango/)
-    expect(erroresDelPaso(e, 4)).toHaveProperty('precioSugerido')
-    const texto = validar({ ...base, modo: 'ofertas', precioSugerido: 'mucho' }, crypto.randomUUID(), '2026-06-01', SERVICIOS_INICIALES)
-    expect(texto.precioSugerido).toBeTruthy()
+  it('«Con ofertas» está apagado: el dominio no deja pedirlo', () => {
+    const e = validar({ ...base, modo: 'ofertas', precioSugerido: '300' }, crypto.randomUUID(), '2026-06-01', SERVICIOS_INICIALES)
+    expect(e.modo ?? e.precioSugerido).toMatch(/no está disponible/)
   })
 
   it('la limpieza de siempre llena el borrador solo si está vacío', () => {

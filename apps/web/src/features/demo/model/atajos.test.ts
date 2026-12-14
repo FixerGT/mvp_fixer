@@ -1,3 +1,4 @@
+import { FIXO_CONFIG } from '@fixer/domain'
 import { MockRepository, almacenEnMemoria, crearSemilla } from '@fixer/data'
 import { describe, expect, it } from 'vitest'
 import type { SesionFixer } from '@/features/acceso/hooks/use-sesion'
@@ -23,6 +24,7 @@ function preparar(ahora = MANANA, modoPrueba = true) {
     almacen: almacenEnMemoria(),
     semilla: () => crearSemilla(),
     reloj: () => reloj.toISOString(),
+    config: { ...FIXO_CONFIG, modos: { ...FIXO_CONFIG.modos, disponibles: ['rapido', 'ofertas'] } },
   })
   const guardadas: Partial<Record<PersonaId, SesionFixer>> = {}
   const deps: DepsAtajo = {

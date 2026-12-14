@@ -115,6 +115,7 @@ function mundo(solicitudes: Solicitud[] = []) {
     almacen: almacenEnMemoria(),
     semilla: () => semilla,
     reloj: () => ahora,
+    config: { ...FIXO_CONFIG, modos: { ...FIXO_CONFIG.modos, disponibles: ['rapido', 'ofertas'] } },
     generarId: () => `id-${++n}`,
   })
   return { r, mover: (iso: string) => (ahora = iso) }

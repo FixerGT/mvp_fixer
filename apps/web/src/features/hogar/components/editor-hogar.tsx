@@ -152,7 +152,7 @@ function FormularioGuardar({
         Volver a Mi hogar
       </Link>
       <h1 className="mt-4 font-head text-[28px] font-bold text-ink md:text-[32px]">{titulo}</h1>
-      <form onSubmit={(e) => void enviar(e)} className="mt-8 space-y-6">
+      <form noValidate onSubmit={(e) => void enviar(e)} className="mt-8 space-y-6">
         <FormularioHogar
           valor={borrador}
           onChange={(v) => {

@@ -10,7 +10,7 @@ import type { Actor, Solicitud } from './tipos'
  * El servidor lo aplica en cada lectura y antes de `aplicar()`.
  */
 export function participaEnSolicitud(
-  s: Pick<Solicitud, 'clienteId' | 'proveedorId'>,
+  s: Pick<Solicitud, 'clienteId' | 'proveedorId'> & { segundaPersonaId?: string | null },
   lector: Pick<Lector, 'tipo' | 'id'> | Pick<Actor, 'tipo' | 'id'>,
 ): boolean {
   switch (lector.tipo) {
@@ -20,7 +20,8 @@ export function participaEnSolicitud(
     case 'cliente':
       return s.clienteId === lector.id
     case 'proveedor':
-      return s.proveedorId != null && s.proveedorId === lector.id
+      // «Esencial rápido»: las dos personas del servicio lo ven y trabajan en él.
+      return (s.proveedorId != null && s.proveedorId === lector.id) || (s.segundaPersonaId != null && s.segundaPersonaId === lector.id)
     default:
       return false
   }

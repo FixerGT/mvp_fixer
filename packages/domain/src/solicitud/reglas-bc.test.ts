@@ -5,7 +5,9 @@ import { nuevoCredito } from '../pagos/creditos'
 import { pagoNuevo, type Pago } from '../pagos/pago'
 import { calcularCancelacion, creditoDeCancelacion, enRetracto } from './cancelacion'
 import { aplicar, crearSolicitud, puede, type Contexto } from './maquina'
+import { buscarChoque } from '../reglas/choques'
 import { puedeReprogramar } from './reprogramacion'
+import { participaEnSolicitud } from './participantes'
 import type { Accion } from './esquemas'
 import type { Actor, Proveedor, Solicitud } from './tipos'
 
@@ -370,5 +372,51 @@ describe('Esencial rápido: 2 personas', () => {
     expect(igual.ok).toBe(false)
     const bien = aplicarOk(dos(), { tipo: 'asignar', proveedorId: 'p1', segundaPersonaId: 'p2' }, ctx(agente, CONTRATADA))
     expect(bien.solicitud).toMatchObject({ estado: 'asignada', proveedorId: 'p1', segundaPersonaId: 'p2' })
+  })
+})
+
+describe('antes de publicar: lo que no se puede saltar', () => {
+  it('el crédito se aplica una sola vez y no después de crear el enlace de pago', () => {
+    const creditos = [nuevoCredito({ id: 'k1', clienteId: 'c1', montoCentavos: 10_000, origen: 'cancelacion' }, '2026-12-01T00:00:00.000Z')]
+    const una = aplicarOk(confirmada(), { tipo: 'aplicar_credito' }, ctx(cliente, CONTRATADA, { creditos })).solicitud
+    const otra = aplicar(una, { tipo: 'aplicar_credito' }, ctx(cliente, CONTRATADA, { creditos }))
+    expect(!otra.ok && otra.error.codigo).toBe('CREDITO_INVALIDO')
+
+    const conEnlace = aplicarOk(confirmada(), { tipo: 'registrar_enlace_pago', url: 'https://pagos.banco.com.gt/p/abc', proveedor: 'manual', referencia: 'E1' }, ctx(agente, CONTRATADA)).solicitud
+    const tarde = aplicar(conEnlace, { tipo: 'aplicar_credito' }, ctx(cliente, CONTRATADA, { creditos }))
+    expect(!tarde.ok && tarde.error.codigo).toBe('CREDITO_INVALIDO')
+  })
+
+  it('una reserva cuya fecha ya pasó no se cobra, ni se le pega enlace, ni se asigna', () => {
+    const despues = '2026-12-15T16:00:00.000Z' // el servicio era el 14
+    for (const accion of [
+      { tipo: 'registrar_enlace_pago', url: 'https://pagos.banco.com.gt/p/abc', proveedor: 'manual', referencia: 'E1' },
+      { tipo: 'registrar_pago', referencia: 'T1' },
+    ] as Accion[]) {
+      const r = aplicar(confirmada(), accion, ctx(agente, despues))
+      expect(r.ok, accion.tipo).toBe(false)
+    }
+    const asignar = aplicar(pagada(), { tipo: 'asignar', proveedorId: 'p1' }, ctx(agente, despues))
+    expect(asignar.ok).toBe(false)
+  })
+
+  it('la hora de llegada y de salida la pone el servidor, no lo que mande el teléfono', () => {
+    const llegada = '2026-12-14T14:05:00.000Z'
+    const foto = { id: 'f1', momento: 'fachada' as const, tomadaEn: llegada, tipoMime: 'image/jpeg' as const, miniatura: '' }
+    // El teléfono dice que llegó a las 08:00, pero el servidor lo recibe a las 09:30 (90 min tarde, sin aviso).
+    const tarde = '2026-12-14T15:30:00.000Z'
+    const r = aplicarOk(asignada(), { tipo: 'registrar_llegada', en: INICIO, foto }, ctx(rosaActor, tarde))
+    expect(r.solicitud.verificacion.llegada?.en).toBe(tarde)
+    expect(r.solicitud.compensacion).toBeTruthy()
+    // Una hora que ni siquiera es fecha no rompe nada.
+    const rara = aplicarOk(asignada(), { tipo: 'registrar_llegada', en: 'x', foto }, ctx(rosaActor, llegada))
+    expect(rara.solicitud.verificacion.llegada?.en).toBe(llegada)
+  })
+
+  it('la segunda persona del Esencial rápido ve el servicio y cuenta para los choques', () => {
+    const dos = asignada({ segundaPersonaId: 'p2' })
+    expect(participaEnSolicitud(dos, { tipo: 'proveedor', id: 'p2' })).toBe(true)
+    expect(participaEnSolicitud(dos, { tipo: 'proveedor', id: 'p3' })).toBe(false)
+    expect(buscarChoque('p2', FECHA, 'manana', [dos])?.id).toBe(dos.id)
   })
 })

@@ -25,7 +25,7 @@ import {
   type Estado,
   type Solicitud,
 } from '@fixer/domain'
-import { and, asc, desc, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, lte, ne, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { tokenAleatorio } from '../acceso/secretos'
 import type { Ejecutor } from '../db/conexion'
@@ -297,7 +297,7 @@ export async function listarServiciosDeProveedor(
     .from(solicitudes)
     .where(
       and(
-        eq(solicitudes.proveedorId, proveedorId),
+        or(eq(solicitudes.proveedorId, proveedorId), sql`${solicitudes.datos}->>'segundaPersonaId' = ${proveedorId}`),
         gte(solicitudes.fecha, rango.desde),
         lte(solicitudes.fecha, rango.hasta),
         ne(solicitudes.estado, 'cancelada'),
@@ -315,7 +315,7 @@ export async function obtenerServicioParaProveedor(
 ): Promise<Solicitud | null> {
   if (!esEquipo(actor) && !(actor.tipo === 'proveedor' && actor.id === proveedorId)) return null
   const s = await obtenerSolicitud(deps, actor, solicitudId)
-  return s && s.proveedorId === proveedorId ? s : null
+  return s && (s.proveedorId === proveedorId || s.segundaPersonaId === proveedorId) ? s : null
 }
 
 type AccionValidada = z.output<typeof accionSchema>

@@ -29,7 +29,7 @@ export function ListaSolicitudesCliente({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-ui text-[18px] font-semibold">{titulo}</h2>
         {!ocultarNueva && (
-          <Link href="/solicitar" className={claseBoton('principal', 'min-h-11 px-4 text-[13px]')}>
+          <Link href="/solicitar" className={claseBoton('secundario', 'min-h-11 px-4 text-[15px]')}>
             Nueva limpieza
           </Link>
         )}
@@ -56,7 +56,7 @@ export function ListaSolicitudesCliente({
           texto={
             pestaña === 'activas'
               ? 'Cuando pidas una limpieza, la verás aquí.'
-              : 'Aquí aparecen las cerradas y canceladas.'
+              : 'Aquí verás tus servicios terminados o cancelados.'
           }
         />
       ) : (
@@ -94,12 +94,12 @@ function FilaSolicitud({ s }: { s: Solicitud }) {
       </p>
       <div className="flex flex-wrap gap-2">
         {puedeAceptar && (
-          <Link href={rutaSeguimiento(s)} className={claseBoton('principal', 'min-h-11 px-4 text-[13px]')}>
+          <Link href={rutaSeguimiento(s)} className={claseBoton('secundario', 'min-h-11 px-4 text-[15px]')}>
             Ver y aceptar cotización
           </Link>
         )}
         {!puedeAceptar && s.estado !== 'cancelada' && (
-          <Link href={rutaSeguimiento(s)} className={claseBoton('secundario', 'min-h-11 px-4 text-[13px]')}>
+          <Link href={rutaSeguimiento(s)} className={claseBoton('secundario', 'min-h-11 px-4 text-[15px]')}>
             Ver detalle
           </Link>
         )}

@@ -18,7 +18,7 @@ export function buscarChoque(
     solicitudes.find(
       (s) =>
         s.id !== excluirId &&
-        s.proveedorId === proveedorId &&
+        (s.proveedorId === proveedorId || s.segundaPersonaId === proveedorId) &&
         s.estado !== 'cancelada' &&
         s.fecha === fecha &&
         turnosSeSuperponen(s.turno, turno),

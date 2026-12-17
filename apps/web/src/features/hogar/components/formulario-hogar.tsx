@@ -191,7 +191,7 @@ export function FormularioHogar({
               )}
             </Campo>
             <fieldset className="space-y-3 rounded-card border border-line p-4">
-              <legend className="px-1 text-[13px] font-semibold text-mut">Tu inmueble</legend>
+              <legend className="px-1 text-[15px] font-semibold text-mut">Tu casa</legend>
               <div className="flex flex-wrap gap-2">
                 {(['casa', 'apartamento'] as const).map((t) => (
                   <button
@@ -205,7 +205,7 @@ export function FormularioHogar({
                         niveles: t === 'apartamento' ? 1 : valor.niveles,
                       })
                     }
-                    className={`min-h-11 rounded-full px-4 text-[13px] font-semibold ${
+                    className={`min-h-11 rounded-full px-4 text-[15px] font-semibold ${
                       valor.tipo === t ? 'bg-anil text-white' : 'bg-soft text-mut'
                     }`}
                   >
@@ -278,17 +278,17 @@ export function FormularioHogar({
               {(p) => (
                 <input
                   {...p}
-                  type="number"
+                  type="text"
                   inputMode="numeric"
-                  min={1}
-                  max={25}
+                  pattern="[0-9]*"
+                  maxLength={2}
                   value={valor.ubicacion.zona ?? ''}
                   onChange={(e) =>
                     onChange({
                       ...valor,
                       ubicacion: {
                         ...valor.ubicacion,
-                        zona: e.target.value ? Number(e.target.value) : null,
+                        zona: e.target.value.replace(/\D/g, '') ? Number(e.target.value.replace(/\D/g, '')) : null,
                       },
                     })
                   }
@@ -301,6 +301,7 @@ export function FormularioHogar({
                 <input
                   {...p}
                   required
+                  autoComplete="street-address"
                   value={valor.privado.direccion}
                   onChange={(e) =>
                     onChange({
@@ -312,11 +313,12 @@ export function FormularioHogar({
                 />
               )}
             </Campo>
-            <Campo label="Referencias" id={`${pref}-referencias`} error={errores?.referencias}>
+            <Campo label="Referencias para llegar" id={`${pref}-referencias`} error={errores?.referencias}>
               {(p) => (
                 <textarea
                   {...p}
                   rows={2}
+                  placeholder="Por ejemplo: portón negro, frente a la tienda"
                   value={valor.privado.referencias}
                   onChange={(e) =>
                     onChange({
@@ -333,13 +335,13 @@ export function FormularioHogar({
         {ver('entrada') && (
           <>
             <fieldset className="space-y-3 rounded-card border border-line p-4">
-              <legend className="px-1 text-[13px] font-semibold text-mut">Cómo se entra</legend>
+              <legend className="px-1 text-[15px] font-semibold text-mut">Cómo se entra</legend>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
-                    ['directo', 'Directo'],
-                    ['garita', 'Garita'],
-                    ['recepcion', 'Recepción'],
+                    ['directo', 'Entro directo'],
+                    ['garita', 'Hay garita'],
+                    ['recepcion', 'Hay recepción'],
                   ] as const
                 ).map(([tipo, etiqueta]) => (
                   <button
@@ -355,7 +357,7 @@ export function FormularioHogar({
                         },
                       })
                     }
-                    className={`min-h-11 rounded-full px-4 text-[13px] font-semibold ${
+                    className={`min-h-11 rounded-full px-4 text-[15px] font-semibold ${
                       valor.privado.acceso.tipo === tipo ? 'bg-anil text-white' : 'bg-soft text-mut'
                     }`}
                   >
@@ -363,7 +365,7 @@ export function FormularioHogar({
                   </button>
                 ))}
               </div>
-              <Campo label="Instrucciones de entrada" id={`${pref}-instrucciones`} error={errores?.instrucciones}>
+              <Campo label="Instrucciones para entrar" id={`${pref}-instrucciones`} error={errores?.instrucciones}>
                 {(p) => (
                   <textarea
                     {...p}
@@ -425,7 +427,7 @@ export function borradorAHogar(
 }
 
 const claseInput =
-  'min-h-12 w-full rounded-control border border-line bg-white px-3 text-[15px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-anil aria-[invalid=true]:border-coral-d aria-[invalid=true]:bg-coral-l/40'
+  'min-h-12 w-full rounded-control border border-line bg-white px-3 text-[16px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-anil aria-[invalid=true]:border-coral-d aria-[invalid=true]:bg-coral-l/40'
 
 function Campo({
   label,
@@ -444,7 +446,7 @@ function Campo({
 }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-[12.5px] font-semibold text-mut">
+      <label htmlFor={id} className="text-[15px] font-semibold text-mut">
         {label}
       </label>
       {children({
@@ -453,7 +455,7 @@ function Campo({
         'aria-describedby': error ? `${id}-error` : undefined,
       })}
       {error ? (
-        <p id={`${id}-error`} className="text-[13px] font-medium text-coral-d">
+        <p id={`${id}-error`} className="text-[14px] font-medium text-coral-d">
           {error}
         </p>
       ) : null}
@@ -476,7 +478,7 @@ function Rango({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-[13px] font-semibold">{etiqueta}</span>
+      <span className="text-[15px] font-semibold">{etiqueta}</span>
       <div className="flex items-center gap-2">
         <button
           type="button"

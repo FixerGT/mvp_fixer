@@ -220,13 +220,14 @@ export function pagoVerificado(s: Solicitud): boolean {
 }
 
 function proveedorAsignado(actor: Actor, s: Solicitud): boolean {
-  return actor.tipo === 'proveedor' && s.proveedorId === actor.id
+  return actor.tipo === 'proveedor' && (s.proveedorId === actor.id || s.segundaPersonaId === actor.id)
 }
 
 function minutosServicioBase(s: Solicitud, servicios: readonly ServicioCatalogo[]): number {
   for (const item of s.items) {
     const sv = servicios.find((x) => x.id === item.servicioId && x.tipo === 'base')
-    if (sv) return sv.minutosMinimos
+    // «Esencial rápido»: dos personas terminan en la mitad del tiempo (4 h, mismo precio).
+    if (sv) return s.segundaPersonaId ? Math.ceil(sv.minutosMinimos / 2) : sv.minutosMinimos
   }
   return 180
 }
@@ -316,7 +317,15 @@ function revisarConfirmacionPresencial(
 }
 
 /** Lo que falta para asignar (u ofrecer): pago verificado según la configuración y casa verificada. */
+const FECHA_PASADA = 'La fecha de este servicio ya pasó. Cancela la reserva y pide una nueva.'
+
+/** El día del servicio ya terminó (hora de Guatemala): no se cobra ni se asigna una reserva vencida. */
+function fechaYaPaso(s: Solicitud, extra: ExtraPuede): boolean {
+  return Boolean(extra.ahora) && s.fecha < hoyEnGuatemala(new Date(extra.ahora!))
+}
+
 function listaParaAsignar(s: Solicitud, config: FixoConfig, extra: ExtraPuede): Resultado<true> {
+  if (fechaYaPaso(s, extra)) return fallo('ESTADO_INVALIDO', FECHA_PASADA)
   if (config.momentoPago === 'antes_de_asignar' && !pagoVerificado(s))
     return fallo('PAGO_PENDIENTE', 'Falta el pago de la reserva.')
   if (config.exigirHogarVerificado && extra.hogarVerificado === false)
@@ -523,10 +532,12 @@ export function puede(
         : fallo('ESTADO_INVALIDO', 'Ya no se puede cancelar: el servicio está en curso o terminó.')
     case 'registrar_enlace_pago':
       if (!en('confirmada')) return fallo('ESTADO_INVALIDO', 'El enlace de pago se crea cuando el cliente acepta el precio.')
+      if (fechaYaPaso(s, extra)) return fallo('ESTADO_INVALIDO', FECHA_PASADA)
       if (pagoVerificado(s)) return fallo('PAGO_NO_PENDIENTE', 'Esta reserva ya está pagada.')
       return ok
     case 'registrar_pago':
       if (!en('confirmada')) return fallo('ESTADO_INVALIDO', 'Solo se registra el pago de una reserva por confirmar.')
+      if (fechaYaPaso(s, extra)) return fallo('ESTADO_INVALIDO', FECHA_PASADA)
       if (pagoVerificado(s)) return fallo('PAGO_NO_PENDIENTE', 'Esta reserva ya está pagada.')
       return ok
     case 'registrar_reembolso':
@@ -534,6 +545,7 @@ export function puede(
       return ok
     case 'aplicar_credito':
       if (!en('confirmada')) return fallo('ESTADO_INVALIDO', 'El crédito se usa al pagar la reserva.')
+      if (fechaYaPaso(s, extra)) return fallo('ESTADO_INVALIDO', FECHA_PASADA)
       if (pagoVerificado(s)) return fallo('PAGO_NO_PENDIENTE', 'Esta reserva ya está pagada.')
       if ((s.pago?.creditoAplicadoCentavos ?? 0) > 0)
         return fallo('CREDITO_INVALIDO', 'Ya usaste tu saldo a favor en esta reserva.')

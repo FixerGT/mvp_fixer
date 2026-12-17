@@ -120,9 +120,12 @@ export function PasoCuando({
           [
             ['yo', 'Yo'],
             ['confianza', 'Alguien de confianza'],
-            ['nadie', 'Nadie (instrucciones de acceso)'],
+            ['nadie', 'Nadie estará: usen las instrucciones de entrada'],
           ] as const
-        ).map(([valor, etiqueta]) => (
+        )
+          // Sin nadie de confianza registrado en la casa, esa opción no lleva a ningún lado.
+          .filter(([valor]) => valor !== 'confianza' || (hogar?.privado.personasDeConfianza.length ?? 0) > 0)
+          .map(([valor, etiqueta]) => (
           <TarjetaRadio
             key={valor}
             nombre="quien-abre"
@@ -176,7 +179,7 @@ export function PasoRevisa({
   return (
     <div className="space-y-4 rounded-card border border-line bg-white p-5">
       <p className="text-[15px] text-mut">
-        Revisa el resumen a la derecha. Si todo está bien, acepta el aviso de privacidad y envía.
+        Revisa el resumen y el precio. Si todo está bien, acepta el aviso de privacidad y envía.
       </p>
       <label htmlFor={idPrivacidad} className="flex min-h-12 cursor-pointer items-start gap-3">
         <input

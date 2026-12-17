@@ -113,6 +113,10 @@ export interface ResultadoCiclo {
   errores: Array<{ tarea: string; mensaje: string }>
 }
 
+/** Una tarea diaria o semanal que falla se vuelve a intentar a los 5 minutos, no al día o la semana siguiente. */
+const ESPERA_REINTENTO_MS = 5 * MIN
+const reintentoDesde = new Map<string, number>()
+
 export async function correrCiclo(deps: Dependencias, enviador: EnviadorAvisos, tareas: readonly Tarea[] = TAREAS): Promise<ResultadoCiclo> {
   const db = deps.conexion.db
   const ahora = deps.reloj()
@@ -120,6 +124,7 @@ export async function correrCiclo(deps: Dependencias, enviador: EnviadorAvisos, 
   for (const t of tareas) {
     const [fila] = await db.select().from(trabajos).where(eq(trabajos.nombre, t.nombre))
     if (!leToca(t.frecuencia, fila?.ultimaCorrida ?? null, ahora)) continue
+    if ((reintentoDesde.get(t.nombre) ?? 0) > Date.parse(ahora)) continue
     // Se anota antes de correr: si dos procesos coinciden, solo uno gana la fila.
     const [tomada] = await db
       .insert(trabajos)
@@ -134,10 +139,21 @@ export async function correrCiclo(deps: Dependencias, enviador: EnviadorAvisos, 
     try {
       await t.correr(deps, enviador)
       await db.update(trabajos).set({ ultimoResultado: 'ok', ultimoError: null }).where(eq(trabajos.nombre, t.nombre))
+      reintentoDesde.delete(t.nombre)
       salida.corridas.push(t.nombre)
     } catch (e) {
       const mensaje = e instanceof Error ? e.message.slice(0, 300) : 'error'
-      await db.update(trabajos).set({ ultimoResultado: 'error', ultimoError: mensaje }).where(eq(trabajos.nombre, t.nombre))
+      const periodica = !('cada' in t.frecuencia)
+      await db
+        .update(trabajos)
+        .set({
+          ultimoResultado: 'error',
+          ultimoError: mensaje,
+          // Diaria o semanal: queda como si no hubiera corrido, para reintentarla pronto.
+          ...(periodica ? { ultimaCorrida: fila?.ultimaCorrida ?? null } : {}),
+        })
+        .where(eq(trabajos.nombre, t.nombre))
+      if (periodica) reintentoDesde.set(t.nombre, Date.parse(ahora) + ESPERA_REINTENTO_MS)
       salida.errores.push({ tarea: t.nombre, mensaje })
     }
   }

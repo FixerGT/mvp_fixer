@@ -3,14 +3,14 @@
 export const TITULOS_PASO = {
   1: '¿En qué casa?',
   2: '¿Qué limpieza necesitas?',
-  3: '¿Cuándo y cómo pagas?',
+  3: '¿Cuándo quieres la limpieza?',
   4: 'Revisa y envía',
 } as const
 
 export const AYUDA_PASO = {
   1: 'Elige una de tus casas guardadas o agrega otra.',
   2: 'Elige el servicio base y los extras que quieras.',
-  3: 'Fecha, turno, quién abre y forma de pago.',
+  3: 'Elige la fecha, el turno y quién abre.',
   4: 'Confirma que todo está bien antes de enviar.',
 } as const
 
@@ -58,11 +58,3 @@ export const PRIVACIDAD = {
   enlace: 'Leer el aviso',
 } as const
 
-export const EXITO = {
-  titulo: '¡Listo! Recibimos tu solicitud',
-  precio: 'Te confirmaremos el precio por WhatsApp',
-  enlaceTitulo: 'Tu enlace privado',
-  enlaceAyuda: 'Guárdalo. Ahí ves el estado, aceptas el precio y envías tu comprobante.',
-  verSolicitud: 'Ver mi solicitud',
-  otra: 'Pedir otra limpieza',
-} as const

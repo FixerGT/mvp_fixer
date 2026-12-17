@@ -3,6 +3,8 @@
 import { NovedadesServicio } from './novedades-servicio'
 import {
   FIXO_CONFIG,
+  etiquetaTurno,
+  formatoFechaServicio,
   formatoHora,
   puede,
   type AccionInput,
@@ -102,6 +104,10 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
   const claveCola = claveDeCuenta('fixer-proveedor-cola', sesion)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Quien está abajo (fotos, salida) tiene que ver el aviso: se lleva la vista hasta él.
+  useEffect(() => {
+    if (error) document.getElementById('error-servicio')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [error])
   const [cobro, setCobro] = useState('')
   const [guardadoOffline, setGuardadoOffline] = useState(false)
   // Sin leer `navigator` al renderizar: al hidratar vale lo mismo que en el servidor.
@@ -244,7 +250,9 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
           ← Mis servicios
         </Link>
         <h1 className="font-head text-[26px] font-bold text-ink">Servicio {s.codigo}</h1>
-        <Alerta mensaje={error} />
+        <div id="error-servicio">
+          <Alerta mensaje={error} />
+        </div>
         {guardadoOffline && (
           <p className="rounded-card bg-soft p-3 text-[15px] text-ink">
             Guardado. Se enviará cuando tengas señal.
@@ -256,6 +264,8 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
           </p>
         )}
       </div>
+
+      <DondeYQueHacer s={s} proveedorId={proveedorId} />
 
       <VoyEnCamino solicitud={s} actor={{ tipo: 'proveedor', id: proveedorId, nombre: proveedorNombre }} />
       <NovedadesServicio solicitud={s} actor={{ tipo: 'proveedor', id: proveedorId, nombre: proveedorNombre }} />
@@ -270,9 +280,12 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
       {enCurso && fotosAntes < 3 && (
         <section className="space-y-4 rounded-card border border-line bg-white p-4">
           <h2 className="font-semibold text-ink">Fotos antes</h2>
-          <p className="text-[15px] text-mut">Mínimo 3. Llevas {fotosAntes}.</p>
+          <p className="text-[15px] text-mut">
+            Toma 3 fotos antes de empezar: la cocina, el baño y la sala. Llevas {fotosAntes} de 3.
+          </p>
           <input
             id="fotos-antes"
+            aria-label="Tomar o elegir fotos de antes"
             type="file"
             accept="image/*"
             capture="environment"
@@ -298,7 +311,7 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
             onClick={() => void onFotos('antes')}
             className="w-full"
           >
-            Subir fotos antes
+            Enviar fotos
           </Boton>
         </section>
       )}
@@ -309,8 +322,12 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
           {s.verificacion.llegada && (
             <p className="text-[15px] text-mut">Desde {formatoHora(s.verificacion.llegada.en)}</p>
           )}
+          <p className="text-[15px] text-mut">
+            Toma 3 fotos de cómo quedó. Llevas {fotosDespues} de 3.
+          </p>
           <input
             id="fotos-despues"
+            aria-label="Tomar o elegir fotos de después"
             type="file"
             accept="image/*"
             capture="environment"
@@ -337,14 +354,14 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
             onClick={() => void onFotos('despues')}
             className="w-full"
           >
-            Agregar fotos después
+            Enviar fotos
           </Boton>
         </section>
       )}
 
       {puedeSalida && fotosDespues >= 3 && (
         <section className="space-y-4 rounded-card border border-line bg-white p-4">
-          <h2 className="font-semibold text-ink">Terminé</h2>
+          <h2 className="font-semibold text-ink">Ya terminé</h2>
           {s.metodoPago === 'efectivo' && (
             <label className="block space-y-1">
               <span className="text-[14px] text-mut">¿Cuánto cobraste?</span>
@@ -352,7 +369,8 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
                 value={cobro}
                 onChange={(e) => setCobro(e.target.value)}
                 inputMode="decimal"
-                className="min-h-12 w-full rounded-control border border-line px-3"
+                placeholder="Por ejemplo, 300"
+                className="min-h-12 w-full rounded-control border border-line px-3 text-[16px]"
               />
             </label>
           )}
@@ -362,7 +380,7 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
             onClick={() => void onSalida()}
             className="w-full"
           >
-            Marcar salida
+            Ya terminé
           </Boton>
         </section>
       )}
@@ -378,5 +396,50 @@ function Wizard({ solicitud: s, proveedor }: { solicitud: Solicitud; proveedor: 
         />
       </div>
     </div>
+  )
+}
+
+/** Qué día y a qué hora, dónde es y cómo se entra. La dirección aparece desde el día anterior. */
+function DondeYQueHacer({ s, proveedorId }: { s: Solicitud; proveedorId: string }) {
+  const hogar = useConsulta(`hogar-proveedor:${s.id}`, (repo) =>
+    repo.obtenerHogarPara(s.hogarId, s.id, { tipo: 'proveedor', id: proveedorId }),
+  )
+  const i = s.hogarSnapshot
+  const p = hogar?.privado
+  const direccion = p?.direccion
+  return (
+    <section aria-labelledby="donde-hacer" className="space-y-2 rounded-card border border-line bg-white p-4 lg:col-span-2">
+      <h2 id="donde-hacer" className="font-semibold text-ink">
+        Dónde y qué hacer
+      </h2>
+      <p className="text-[16px]">
+        {formatoFechaServicio(s.fecha)} · {etiquetaTurno(s.turno)}
+      </p>
+      <p className="text-[15px] text-mut">
+        {i.zona ? `Zona ${i.zona} · ` : ''}
+        {i.habitaciones} {i.habitaciones === 1 ? 'cuarto' : 'cuartos'} · {i.banos} {i.banos === 1 ? 'baño' : 'baños'}
+        {i.mascotas ? ' · Hay mascotas' : ''}
+      </p>
+      {hogar === undefined ? (
+        <p className="text-[15px] text-mut">Cargando…</p>
+      ) : direccion ? (
+        <>
+          <p className="text-[16px] font-semibold text-ink">{direccion}</p>
+          {p?.referencias && <p className="text-[15px] text-mut">Para llegar: {p.referencias}</p>}
+          {p?.acceso?.instrucciones && <p className="text-[15px] text-mut">Para entrar: {p.acceso.instrucciones}</p>}
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${direccion}, Guatemala`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center text-[15px] font-semibold text-anil underline"
+          >
+            Abrir en mapas
+          </a>
+        </>
+      ) : (
+        <p className="text-[15px] text-mut">La dirección aparece el día anterior al servicio.</p>
+      )}
+      {s.notas && <p className="text-[15px] text-ink">Notas del cliente: {s.notas}</p>}
+    </section>
   )
 }

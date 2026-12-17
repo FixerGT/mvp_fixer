@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 /**
  * Diálogo modal nativo (<dialog>): atrapa el foco, se cierra con Escape
@@ -23,6 +24,13 @@ export function Dialogo({
   ancladoAbajo?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  // Se pinta en el <body>, fuera de cualquier formulario: así «Ir» del teclado del teléfono
+  // no envía el formulario de la pantalla que está detrás.
+  const montado = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  )
   const tid = useId()
   const did = useId()
 
@@ -31,23 +39,32 @@ export function Dialogo({
     if (!d) return
     if (abierto && !d.open) d.showModal()
     if (!abierto && d.open) d.close()
-  }, [abierto])
+  }, [abierto, montado])
 
   const clase = ancladoAbajo
-    ? 'm-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-card border-x-0 border-b-0 sm:m-auto sm:max-h-none sm:w-[min(460px,calc(100vw-32px))] sm:rounded-card sm:border'
-    : 'm-auto w-[min(460px,calc(100vw-32px))]'
+    ? 'm-0 mt-auto max-h-[85dvh] overflow-y-auto w-full max-w-none rounded-t-card border-x-0 border-b-0 sm:m-auto sm:max-h-none sm:w-[min(460px,calc(100vw-32px))] sm:rounded-card sm:border'
+    : 'm-auto max-h-[calc(100dvh-2rem)] w-[min(460px,calc(100vw-32px))] overflow-y-auto'
 
-  return (
+  if (!montado) return null
+  return createPortal(
     <dialog
       ref={ref}
       onClose={alCerrar}
       aria-labelledby={tid}
       aria-describedby={descripcion ? did : undefined}
-      className={`${clase} border border-line bg-white p-0 font-ui text-[13.5px] text-ink shadow-float backdrop:bg-ink/40`}
+      className={`${clase} border border-line bg-white p-0 font-ui text-[15px] text-ink shadow-float backdrop:bg-ink/40`}
     >
       {abierto && (
-        <div className="p-5">
-          <h2 id={tid} className="font-head text-[18px] font-bold tracking-tight text-ink">
+        <div className="relative p-5">
+          <button
+            type="button"
+            onClick={alCerrar}
+            aria-label="Cerrar"
+            className="absolute right-2 top-2 grid size-11 place-items-center rounded-full text-2xl leading-none text-mut hover:bg-soft hover:text-ink"
+          >
+            ×
+          </button>
+          <h2 id={tid} className="pr-10 font-head text-[18px] font-bold tracking-tight text-ink">
             {titulo}
           </h2>
           {descripcion && (
@@ -58,6 +75,7 @@ export function Dialogo({
           <div className="mt-4">{children}</div>
         </div>
       )}
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }

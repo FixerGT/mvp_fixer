@@ -4,7 +4,7 @@ import { AsistenteSolicitud } from '@/features/solicitud/components/asistente-so
 export const metadata: Metadata = {
   title: 'Pide tu limpieza',
   description:
-    'Cuéntanos qué limpieza necesitas, dónde y cuándo. Te confirmamos el precio por WhatsApp.',
+    'Cuéntanos qué limpieza necesitas, dónde y cuándo. Ves el precio al instante y pagas con tarjeta.',
 }
 
 export default function Solicitar() {

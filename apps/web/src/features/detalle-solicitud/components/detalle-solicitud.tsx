@@ -38,7 +38,7 @@ export function DetalleSolicitud() {
         <h1 className="font-ui text-[18px] font-semibold tracking-normal">
           No encontramos esta solicitud
         </h1>
-        <p className="mt-1 text-mut">Puede que la demo se haya reiniciado.</p>
+        <p className="mt-1 text-mut">Puede que se haya eliminado o que el enlace sea incorrecto.</p>
         <Link href="/panel" className="mt-3 inline-block font-semibold text-anil underline">
           Volver a la bandeja
         </Link>

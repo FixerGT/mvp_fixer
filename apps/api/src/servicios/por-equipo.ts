@@ -19,7 +19,7 @@ import { cambioDeSolicitud } from '../eventos/difusor'
 import { falla, ok, registrarEvento, type Dependencias, type Resultado } from './base'
 import { hogarCompleto } from './hogares'
 import { clienteDeFila } from './mapeo'
-import { catalogo, filaDeSolicitud, siguienteNumero } from './solicitudes'
+import { catalogo, filaDeSolicitud, revisarAgenda, siguienteNumero } from './solicitudes'
 
 /**
  * El equipo pide a nombre de un cliente que llamó: abre su cuenta (sin código: el teléfono lo
@@ -96,6 +96,8 @@ export async function crearSolicitudPorEquipo(
       if (s) return ok(sinSecretos(s.datos))
     }
 
+    const agenda = revisarAgenda(p.data, ahora, deps.config.entorno)
+    if (agenda) return agenda
     const n = await siguienteNumero(tx)
     const creada = crearSolicitudPorTelefono(
       p.data,

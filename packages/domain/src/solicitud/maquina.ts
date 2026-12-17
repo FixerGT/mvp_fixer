@@ -535,6 +535,9 @@ export function puede(
     case 'aplicar_credito':
       if (!en('confirmada')) return fallo('ESTADO_INVALIDO', 'El crédito se usa al pagar la reserva.')
       if (pagoVerificado(s)) return fallo('PAGO_NO_PENDIENTE', 'Esta reserva ya está pagada.')
+      if ((s.pago?.creditoAplicadoCentavos ?? 0) > 0)
+        return fallo('CREDITO_INVALIDO', 'Ya usaste tu saldo a favor en esta reserva.')
+      if (s.pago?.enlace) return fallo('CREDITO_INVALIDO', 'Ya hay un enlace de pago. Pide al equipo uno nuevo para usar tu saldo.')
       return ok
     case 'registrar_intento_contacto':
       if (!en('asignada')) return fallo('ESTADO_INVALIDO', 'Solo se registran intentos en un servicio asignado.')
@@ -872,7 +875,7 @@ export function aplicar(
       n.verificacion = {
         ...n.verificacion,
         llegada: {
-          en: accion.en,
+          en: ahora,
           recibidaEn: ahora,
           ubicacion,
           fotoFachada: accion.foto,
@@ -886,7 +889,7 @@ export function aplicar(
       if (n.enCamino) n.enCamino = null
       // Más de 30 minutos tarde y sin haber avisado: el cliente elige reembolso total o 10 % de descuento.
       {
-        const tarde = (Date.parse(accion.en) - Date.parse(inicioServicio(s))) / 60_000
+        const tarde = (Date.parse(ahora) - Date.parse(inicioServicio(s))) / 60_000
         const pol = config.politicas.compensacion
         if (tarde > pol.minutosTardanza && !s.retraso && !n.compensacion) {
           n.compensacion = { minutosTarde: Math.round(tarde), detectadaEn: ahora, opcion: null, montoCentavos: 0, elegidaEn: null }
@@ -940,7 +943,7 @@ export function aplicar(
         return fallo('ESTADO_INVALIDO', 'Primero marca la llegada.')
       }
       const minutos = minutosServicioBase(s, ctx.servicios)
-      const duracionMin = (new Date(accion.en).getTime() - new Date(n.verificacion.llegada.en).getTime()) / 60_000
+      const duracionMin = (new Date(ahora).getTime() - new Date(n.verificacion.llegada.en).getTime()) / 60_000
       if (duracionMin < minutos) {
         return fallo('DURACION_MINIMA', `El servicio debe durar al menos ${minutos} minutos.`)
       }
@@ -951,12 +954,12 @@ export function aplicar(
       n.verificacion = {
         ...n.verificacion,
         salida: {
-          en: accion.en,
+          en: ahora,
           recibidaEn: ahora,
           ubicacion,
           cobroEfectivoCentavos: accion.cobroEfectivoCentavos ?? null,
         },
-        ventanaHasta: sumarHoras(accion.en, config.horasConfirmacion),
+        ventanaHasta: sumarHoras(ahora, config.horasConfirmacion),
       }
       nuevoEstado = 'finalizada'
       accionBitacora = 'salida'

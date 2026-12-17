@@ -174,6 +174,7 @@ describe('acceso en el servidor', () => {
       FIXER_ENTORNO: 'produccion',
       FIXER_PEPPER: 'x'.repeat(40),
       FIXER_ORIGENES: 'https://fixer.gt',
+      FIXER_ADMIN_TELEFONO: '55550999',
       FIXER_CODIGO_EN_PANTALLA: '1',
       FIXER_TELEFONOS_PRUEBA: '55550101',
     })

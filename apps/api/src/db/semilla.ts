@@ -8,6 +8,8 @@ import { disponibilidades, proveedores, reputaciones, servicios, usuarios } from
 export type OpcionesSemilla = {
   /** Teléfono de 8 dígitos para el admin de la semilla (`u-andrea`). */
   adminTelefono?: string
+  /** Producción: solo catálogo y el admin. Sin cuentas de demostración (equipo ni personal). */
+  soloBase?: boolean
 }
 
 /**
@@ -19,7 +21,7 @@ export type OpcionesSemilla = {
  */
 export async function sembrar(db: Ejecutor, opciones: OpcionesSemilla = {}): Promise<void> {
   const adminTelefono = opciones.adminTelefono?.trim() || undefined
-  const usuariosSemilla = USUARIOS_DEMO.map((u) =>
+  const usuariosSemilla = USUARIOS_DEMO.filter((u) => !opciones.soloBase || u.id === 'u-andrea').map((u) =>
     u.id === 'u-andrea' && adminTelefono ? { ...u, telefono: adminTelefono } : u,
   )
 
@@ -39,6 +41,7 @@ export async function sembrar(db: Ejecutor, opciones: OpcionesSemilla = {}): Pro
     // Si la fila ya existía con el teléfono de la demo, lo actualiza al del entorno.
     await db.update(usuarios).set({ telefono: adminTelefono }).where(eq(usuarios.id, 'u-andrea'))
   }
+  if (opciones.soloBase) return
   await db.insert(proveedores).values(PROVEEDORES_DEMO).onConflictDoNothing()
   // Calificaciones previas y disponibilidad de la demo (Julia solo en Mixco, Lidia en pausa).
   await db

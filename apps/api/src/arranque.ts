@@ -59,6 +59,6 @@ export async function crearDependencias(
 export async function prepararApi(config: ConfigApi, cambios: Cambios = {}) {
   const deps = await crearDependencias(config, cambios)
   if (config.migrarAlArrancar) await deps.conexion.migrar()
-  if (config.semillaAlArrancar) await sembrar(deps.conexion.db, { adminTelefono: config.adminTelefono })
+  if (config.semillaAlArrancar) await sembrar(deps.conexion.db, { adminTelefono: config.adminTelefono, soloBase: config.entorno === 'produccion' })
   return { app: crearApp(deps), deps }
 }

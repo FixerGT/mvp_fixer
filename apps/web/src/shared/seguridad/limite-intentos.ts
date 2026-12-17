@@ -43,5 +43,6 @@ export function ipDe(request: Request): string {
 
 /** Las puertas de prueba no existen en producción. */
 export function puertasActivas(): boolean {
-  return (process.env.FIXER_ENTORNO ?? process.env.NODE_ENV) !== 'produccion'
+  const entorno = process.env.FIXER_ENTORNO ?? process.env.NODE_ENV
+  return entorno !== 'produccion' && entorno !== 'production'
 }

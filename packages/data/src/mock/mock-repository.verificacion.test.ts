@@ -17,10 +17,10 @@ const foto = (momento: 'fachada' | 'antes' | 'despues', id: string, en: string):
 
 describe('mock verificación', () => {
   it('vence la ventana al consultar solicitudes', async () => {
-    const llegadaEn = '2026-11-28T08:00:00.000Z'
-    const salidaEn = '2026-11-28T12:30:00.000Z'
-    const ventana = '2026-11-29T10:00:00.000Z'
-    const despues = '2026-11-29T10:00:01.000Z'
+    const llegadaEn = '2026-11-28T14:30:00.000Z'
+    const salidaEn = '2026-11-28T18:40:00.000Z'
+    const ventana = '2026-11-30T18:40:00.000Z'
+    const despues = '2026-11-30T18:40:01.000Z'
     const semilla = crearSemilla()
     const agente: Actor = { tipo: 'agente', id: 'u-lucia', nombre: 'Lucía' }
     const proveedor: Actor = { tipo: 'proveedor', id: 'p-rosa', nombre: 'Rosa' }
@@ -52,12 +52,14 @@ describe('mock verificación', () => {
       },
     ]
 
+    let ahora = '2026-11-28T14:00:00.000Z'
     const almacen = almacenEnMemoria()
     almacen.escribir(JSON.stringify(semilla))
     const r = new MockRepository({
       almacen,
       semilla: () => semilla,
-      reloj: () => '2026-11-28T17:00:00.000Z',
+      // La hora la pone el servidor: el reloj avanza con el servicio.
+      reloj: () => ahora,
     })
 
     const creada = await r.crearSolicitud(
@@ -83,6 +85,7 @@ describe('mock verificación', () => {
     if (!verificada.ok) throw new Error(verificada.error.mensaje)
     paso = await r.ejecutar(id, { tipo: 'asignar', proveedorId: 'p-rosa' }, agente)
     if (!paso.ok) throw new Error(paso.error.mensaje)
+    ahora = llegadaEn
     const codigos = await r.codigosDeLlegada(id, cliente)
     if (!codigos) throw new Error('El cliente debía ver sus códigos el día del servicio')
     paso = await r.ejecutar(
@@ -107,6 +110,7 @@ describe('mock verificación', () => {
         proveedor,
       )
     }
+    ahora = salidaEn
     paso = await r.ejecutar(id, { tipo: 'registrar_salida', en: salidaEn }, proveedor)
     if (!paso.ok) throw new Error(paso.error.mensaje)
 

@@ -252,6 +252,9 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
     throw new Error('FIXER_MODO_PRUEBAS solo se permite con FIXER_ENTORNO=desarrollo.')
   }
 
+  if (entorno === 'produccion' && !e.FIXER_ADMIN_TELEFONO?.trim()) {
+    throw new Error('FIXER_ADMIN_TELEFONO es obligatorio en producción: es quien administra Fixer.')
+  }
   const adminTelefono = normalizarTelefono(e.FIXER_ADMIN_TELEFONO?.trim() || ADMIN_TELEFONO_DEFECTO)
   if (!esTelefonoGT(adminTelefono)) {
     throw new Error(
@@ -279,9 +282,9 @@ export function leerConfig(env: Record<string, string | undefined> = process.env
       publicoPorHora: e.FIXER_LIMITE_IP_PUBLICO ?? 30,
     },
     confiarProxy: bandera(e.FIXER_CONFIAR_PROXY, false),
-    totpAdminObligatorio: bandera(e.FIXER_TOTP_ADMIN_OBLIGATORIO, entorno === 'produccion'),
+    totpAdminObligatorio: bandera(e.FIXER_TOTP_ADMIN_OBLIGATORIO, !desarrollo),
     avisos: e.FIXER_AVISOS === 'whatsapp' ? 'whatsapp' : 'bandeja',
-    precioAutomatico: bandera(e.FIXER_PRECIO_AUTOMATICO, entorno === 'produccion'),
+    precioAutomatico: bandera(e.FIXER_PRECIO_AUTOMATICO, !desarrollo),
     pasarela: 'manual',
     correo: leerCorreo(e),
     sseDuracionMaxSeg: e.FIXER_SSE_DURACION_MAX_SEG ?? 0,

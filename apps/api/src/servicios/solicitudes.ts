@@ -1,10 +1,12 @@
-import type { FiltroSolicitudes, RangoFechas } from '@fixer/data'
+import type { ErrorRepo, FiltroSolicitudes, RangoFechas } from '@fixer/data'
 import {
   accionSchema,
   aplicar,
   cotizarAlCrear,
   derivadosDeTransicion,
   hoyEnGuatemala,
+  MENSAJE_SIN_COTIZACION,
+  validarFechaServicio,
   avisosDeAccion,
   codigosLlegadaPara,
   crearSolicitud as crearSolicitudDominio,
@@ -18,6 +20,7 @@ import {
   vistaSeguimientoPorEnlace,
   ESTADOS,
   type Actor,
+  type TurnoId,
   type CodigosLlegada,
   type Estado,
   type Solicitud,
@@ -38,6 +41,7 @@ import {
 import { archivoSuelto, marcarVinculados } from './archivos'
 import { chatAlDia, chatsAlDia } from './chat'
 import {
+  bloquearPasos,
   cargarEstado,
   catalogo,
   disponibilidadesDe,
@@ -162,6 +166,8 @@ export async function crearSolicitud(
       : []
     const datos = { ...p.data, ...pedido.valor, personaPreferidaId: favorita?.id ?? null }
 
+    const agenda = revisarAgenda(datos, ahora, deps.config.entorno)
+    if (agenda) return agenda
     const n = await siguienteNumero(tx)
     const hogarSnapshot = {
       tipo: hogar.tipo,
@@ -319,11 +325,38 @@ type AccionValidada = z.output<typeof accionSchema>
  * del propósito, del servicio y de quien lo subió, y se toman el tipo y el tamaño reales. La
  * miniatura nunca se guarda: al leer, se pone un enlace que vence.
  */
+/**
+ * Fecha y turno de un pedido nuevo, siempre en el servidor (también para servicios que no son
+ * paquete): fecha real, desde mañana, dentro del plazo y el domingo con 48 h de aviso.
+ */
+export function revisarAgenda(
+  e: { fecha: string; turno: TurnoId },
+  ahora: string,
+  entorno: string,
+): { ok: false; error: ErrorRepo } | null {
+  if (entorno === 'desarrollo') return null
+  const f = validarFechaServicio({ ...e, ahora })
+  if (f.ok) return null
+  const mensaje = MENSAJE_SIN_COTIZACION[f.motivo]
+  return falla('DATOS_INVALIDOS', mensaje, { fecha: mensaje })
+}
+
+/** Acciones que reservan a una persona en una fecha y turno. */
+const ACCIONES_QUE_AGENDAN: ReadonlySet<string> = new Set([
+  'asignar',
+  'ofrecer_servicio',
+  'aceptar_servicio',
+  'reprogramar',
+  'elegir_oferta',
+  'vencer_ofrecimiento',
+])
+
 async function conArchivos(
   tx: Ejecutor,
   accion: AccionValidada,
   s: Solicitud,
   actor: Actor,
+  entorno: string,
 ): Promise<Resultado<{ accion: AccionValidada; archivoIds: string[] }>> {
   if (accion.tipo === 'registrar_llegada' || accion.tipo === 'subir_foto') {
     const { foto } = accion
@@ -352,6 +385,14 @@ async function conArchivos(
       if (!f.ok) return f
     }
     return ok({ accion, archivoIds: ids })
+  }
+  if (accion.tipo === 'subir_comprobante' && entorno !== 'desarrollo') {
+    // Fixer solo cobra con tarjeta por enlace. El comprobante sigue solo para solicitudes anteriores
+    // que ya lo tenían (el equipo puede pedirlo de nuevo si se rechazó), y siempre con archivo real.
+    if (!(s.comprobantes?.length ?? 0))
+      return falla('ESTADO_INVALIDO', 'Fixer solo recibe pagos con tarjeta, por el enlace que te enviamos.')
+    if (!accion.archivo.archivoId)
+      return falla('DATOS_INVALIDOS', 'Sube la foto del comprobante.', { archivo: 'Sube la foto del comprobante.' })
   }
   if (accion.tipo === 'subir_comprobante' && accion.archivo.archivoId) {
     const { archivo } = accion
@@ -393,6 +434,9 @@ export async function ejecutar(
   const ahora = deps.reloj()
 
   const r = await deps.conexion.db.transaction(async (tx) => {
+    // Quien agenda a una persona toma antes el mismo candado que los pasos del dominio (siempre en
+    // este orden: candado y luego fila). Así dos solicitudes no la reservan a la vez para el mismo turno.
+    if (ACCIONES_QUE_AGENDAN.has(p.data.tipo)) await bloquearPasos(tx)
     const [f] = await tx
       .select({ datos: solicitudes.datos })
       .from(solicitudes)
@@ -404,7 +448,7 @@ export async function ejecutar(
     if (!participaEnSolicitud(s, actor))
       return falla('NO_ENCONTRADA', 'No encontramos la solicitud.')
 
-    const conArch = await conArchivos(tx, p.data, s, actor)
+    const conArch = await conArchivos(tx, p.data, s, actor, deps.config.entorno)
     if (!conArch.ok) return conArch
     const { accion, archivoIds } = conArch.valor
 

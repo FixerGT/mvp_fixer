@@ -9,6 +9,8 @@
 		reverse_proxy api:3510 {
 			# Para que la API vea la IP real (límites por IP) con FIXER_CONFIAR_PROXY=1.
 			header_up X-Forwarded-For {remote_host}
+			# Sin esto, el cliente podría mandar su propio X-Real-IP y saltarse los límites por IP.
+			header_up X-Real-IP {remote_host}
 			# SSE: sin acumular la respuesta, para que los avisos lleguen al instante.
 			flush_interval -1
 		}

@@ -151,7 +151,15 @@ export async function listarProveedores(
 ): Promise<Proveedor[]> {
   const filas = await deps.conexion.db.select().from(proveedores).orderBy(asc(proveedores.nombre))
   const lista = filas.map(proveedorDeFila)
-  return esEquipo(actor) ? lista : lista.map((p) => ({ ...p, telefono: '' }))
+  if (esEquipo(actor)) return lista
+  // Quien no es del equipo no ve el teléfono ni el desempeño interno. Sin sesión (enlace de
+  // seguimiento) tampoco el apellido ni dónde trabaja.
+  return lista.map((p) => ({
+    ...p,
+    telefono: '',
+    reclamosPerdidos: 0,
+    ...(actor ? {} : { nombre: p.nombre.split(/\s+/)[0] ?? p.nombre, municipios: [] }),
+  }))
 }
 
 export async function guardarProveedor(

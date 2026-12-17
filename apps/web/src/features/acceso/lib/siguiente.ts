@@ -1,7 +1,9 @@
 /** Solo rutas internas absolutas (`/…`), sin `//` ni esquemas externos. */
 export function rutaSiguienteValida(siguiente: string | null | undefined, fallback: string): string {
   const s = siguiente?.trim()
-  if (!s || !s.startsWith('/') || s.startsWith('//')) return fallback
+  // Sin `//`, sin `\\` (los navegadores lo leen como `/`) ni caracteres de control.
+  // eslint-disable-next-line no-control-regex
+  if (!s || !s.startsWith('/') || s.startsWith('//') || /[\\\u0000-\u001f]/.test(s)) return fallback
   return s
 }
 

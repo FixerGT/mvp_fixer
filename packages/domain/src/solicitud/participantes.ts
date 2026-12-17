@@ -47,13 +47,27 @@ export function sinDatosDePago(s: Solicitud): Solicitud {
 
 /** La solicitud como la debe ver `actor`: la persona asignada no ve el cobro. */
 export function vistaPara(s: Solicitud, actor: Pick<Actor, 'tipo'>): Solicitud {
-  return actor.tipo === 'proveedor' ? sinDatosDePago(s) : s
+  return actor.tipo === 'proveedor' ? sinDatosInternos(sinDatosDePago(s)) : s
+}
+
+const nombreDePilaDe = (nombre: string) => nombre.trim().split(/\s+/)[0] ?? nombre
+
+/**
+ * Lo que no debe salir de Fixer hacia el personal ni hacia quien abra un enlace: los apellidos de
+ * las personas en el historial y las notas internas de los intentos de contacto.
+ */
+function sinDatosInternos(s: Solicitud): Solicitud {
+  return {
+    ...s,
+    historial: (s.historial ?? []).map((h) => ({ ...h, por: { ...h.por, nombre: nombreDePilaDe(h.por.nombre) } })),
+    ...(s.contactos ? { contactos: s.contactos.map((c) => ({ ...c, nota: '', por: { ...c.por, nombre: nombreDePilaDe(c.por.nombre) } })) } : {}),
+  }
 }
 
 export function vistaSeguimientoPorEnlace(s: Solicitud): Solicitud {
   const v = s.verificacion
   return {
-    ...sinDatosDePago(s),
+    ...sinDatosInternos(sinDatosDePago(s)),
     notas: '',
     llamadaCierre: null,
     disputa: null,

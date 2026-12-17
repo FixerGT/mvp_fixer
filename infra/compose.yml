@@ -45,6 +45,8 @@ services:
     restart: unless-stopped
     env_file: [.env]
     environment:
+      # Explícito: si faltara, la API arrancaría con la configuración de desarrollo.
+      FIXER_ENTORNO: ${FIXER_ENTORNO:-produccion}
       FIXER_API_HOST: 0.0.0.0
       DATABASE_URL: postgres://fixer:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD}@postgres:5432/fixer
       FIXER_ORIGENES: ${ORIGEN_PUBLICO:-https://${DOMINIO}}
@@ -69,6 +71,7 @@ services:
       FIXER_ORIGENES: ${ORIGEN_PUBLICO:-https://${DOMINIO}}
       FIXER_SITIO_URL: ${ORIGEN_PUBLICO:-https://${DOMINIO}}
       FIXER_MIGRAR_AL_ARRANCAR: "0"
+      FIXER_ENTORNO: ${FIXER_ENTORNO:-produccion}
     healthcheck:
       disable: true
     depends_on:

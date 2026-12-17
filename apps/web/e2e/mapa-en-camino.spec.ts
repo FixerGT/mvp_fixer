@@ -84,7 +84,7 @@ test('el cliente fija su casa con un pin; Rosa va en camino, el cliente ve en cu
   await page.getByRole('radio', { name: /Escribir el código/i }).check({ force: true })
   await page.getByLabel('Código de 4 números', { exact: true }).fill(codigo)
   await page.getByRole('button', { name: 'Confirmar llegada' }).click()
-  await expect(page.getByText(/Mínimo 3/i)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Llevas 0 de 3/i)).toBeVisible({ timeout: 20_000 })
 
   // Sin historial: la última ubicación se borró al llegar y la bitácora no tiene coordenadas.
   const e = await estadoGuardado(page)

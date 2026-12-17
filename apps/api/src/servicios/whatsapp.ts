@@ -50,11 +50,16 @@ export async function registrarWebhook(deps: Dependencias, crudo: unknown): Prom
       .onConflictDoUpdate({ target: waContactos.waId, set: { ultimoEntranteEn: ahora, nombrePerfil: m.nombrePerfil } })
   }
   for (const s of estados) {
+    // Meta puede mandar «enviado» después de «entregado» o «leído»: el estado solo avanza.
+    const [previo] = await db.select({ estado: avisos.estadoEntrega }).from(avisos).where(eq(avisos.wamid, s.wamid))
+    if (previo && s.estado !== 'failed' && (ORDEN_ENTREGA[previo.estado ?? ''] ?? 0) >= (ORDEN_ENTREGA[s.estado] ?? 0)) continue
     const cambios = s.estado === 'failed' ? { estadoEntrega: 'failed', estado: 'fallo' as const, ultimoError: s.error ?? 'WhatsApp no pudo entregarlo.' } : { estadoEntrega: s.estado }
     await db.update(avisos).set(cambios).where(eq(avisos.wamid, s.wamid))
   }
   return { nuevos }
 }
+
+const ORDEN_ENTREGA: Record<string, number> = { sent: 1, delivered: 2, read: 3 }
 
 /** Procesa los mensajes pendientes en el orden en que llegaron. Un fallo se anota y no frena a los demás. */
 export async function procesarEntrantes(deps: Dependencias, limite = 50): Promise<{ procesados: number; errores: number }> {
@@ -180,7 +185,12 @@ export async function consultarReto(
       return ok({ estado: { estado: 'vencido' as const }, nueva: null })
     }
     const r = await resolverAcceso(deps, tx, { tipo: fila.tipo, telefono: fila.telefono, ahora, totp: p.data.totp })
-    if (!r.ok) return r
+    if (!r.ok) {
+      // Un código del autenticador equivocado gasta el reto: no se puede adivinar con intentos
+      // ilimitados durante los 10 minutos. (Sin código todavía, solo se pide y el reto sigue.)
+      if (p.data.totp) await tx.update(retosWhatsapp).set({ entregadoEn: ahora }).where(eq(retosWhatsapp.id, fila.id))
+      return r
+    }
     await tx.update(retosWhatsapp).set({ entregadoEn: ahora }).where(eq(retosWhatsapp.id, fila.id))
     return ok({ estado: { estado: 'listo' as const, acceso: r.valor.acceso }, nueva: r.valor.nueva })
   })

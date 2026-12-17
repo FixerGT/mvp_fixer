@@ -279,19 +279,19 @@ export async function proveedorCompletaServicio(
     await page.getByRole('radio', { name: /No hay nadie en casa/i }).check({ force: true })
     await page.getByRole('button', { name: 'Confirmar llegada' }).click()
   }
-  await expect(page.getByText(/Mínimo 3/i)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Llevas 0 de 3/i)).toBeVisible({ timeout: 20_000 })
 
   await subirFotosDelMomento(page.locator('#fotos-antes'), 3)
-  await page.getByRole('button', { name: 'Subir fotos antes' }).click()
-  await expect(page.getByRole('button', { name: 'Agregar fotos después' })).toBeVisible({ timeout: 45_000 })
+  await page.getByRole('button', { name: 'Enviar fotos' }).click()
+  await expect(page.getByText(/Toma 3 fotos de cómo quedó/i)).toBeVisible({ timeout: 45_000 })
 
   // Un servicio dura al menos 3 h: se adelanta el reloj antes de las fotos de después.
   await fijarReloj(page, RELOJ_SALIDA)
   await subirFotosDelMomento(page.locator('#fotos-despues'), 3)
-  await page.getByRole('button', { name: 'Agregar fotos después' }).click()
-  await expect(page.getByRole('button', { name: 'Marcar salida' })).toBeVisible({ timeout: 45_000 })
+  await page.getByRole('button', { name: 'Enviar fotos' }).click()
+  await expect(page.getByRole('button', { name: 'Ya terminé' })).toBeVisible({ timeout: 45_000 })
 
-  await page.getByRole('button', { name: 'Marcar salida' }).click()
+  await page.getByRole('button', { name: 'Ya terminé' }).click()
   await expect(page.getByText(/confirmación del cliente/i)).toBeVisible({ timeout: 20_000 })
 }
 

@@ -18,7 +18,7 @@ test('reclamo por llegada con baja confianza', async ({ page, context }) => {
   await subirFotosDelMomento(page.locator('#foto-fachada'))
   await page.getByRole('radio', { name: /No hay nadie en casa/i }).check({ force: true })
   await page.getByRole('button', { name: 'Confirmar llegada' }).click()
-  await expect(page.getByText(/Mínimo 3/i)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/Llevas 0 de 3/i)).toBeVisible({ timeout: 20_000 })
 
   // El cliente recibe «¿No es así?» y abre un reclamo.
   await cerrarSesion(page)

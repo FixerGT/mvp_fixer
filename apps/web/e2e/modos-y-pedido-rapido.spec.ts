@@ -48,7 +48,8 @@ async function pedir(page: Page, o: Opciones = {}) {
   if (o.frecuencia) await page.locator('label').filter({ hasText: o.frecuencia }).click()
   await page.getByRole('button', { name: 'Continuar' }).click()
 
-  if (o.modo) await page.locator('label').filter({ has: page.getByRole('radio', { name: new RegExp(o.modo) }) }).click()
+  // «Fixer elige» es el único modo mientras «Con ofertas» está apagado: no hay selector.
+  if (o.modo && o.modo !== 'Fixer elige') await page.locator('label').filter({ has: page.getByRole('radio', { name: new RegExp(o.modo) }) }).click()
   if (o.favorita) {
     await page.locator('label').filter({ has: page.getByRole('radio', { name: new RegExp(o.favorita) }) }).click()
   }

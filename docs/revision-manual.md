@@ -27,7 +27,7 @@ Rama de trabajo apilada: `feat/reglas-bc` → `feat/contrato-api-bc` → `feat/u
 `/precios`, `/preguntas`, `/garantia`, `/politicas`, `/cobertura` (lista de espera), `/nosotros`, `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/llms-full.txt`. Lighthouse móvil (Accesibilidad, Buenas prácticas, SEO): 100 en `/`, `/precios` y `/cobertura`. Rendimiento no se midió.
 
 ## Seguridad
-Descargar mis datos y borrar mi cuenta (API lista: `/v1/cuenta/exportar` y `/v1/cuenta/borrar`; falta el botón en la web). Puertas de prueba con límite de 10 intentos por 15 min y 404 en producción.
+Descargar mis datos y borrar mi cuenta (API y botones en Mi cuenta). Puertas de prueba con límite de 10 intentos por 15 min y 404 en producción.
 
 ## WhatsApp y Sofía (PT 7)
 Todo se probó con un Meta falso y un modelo simulado: **nada se ha probado con Meta ni con un modelo reales.**
@@ -59,3 +59,30 @@ Textos legales reescritos desde las políticas (quedan 4 puntos «Pendiente de c
 - **axe (accesibilidad), 8 pruebas: pasan.** Cubren todas las rutas públicas en 5 anchos (con contraste de color) y las de cliente, equipo y personal. Salieron y se corrigieron: etiquetas distintas del texto visible y dos regiones con scroll sin foco por teclado.
 - **e2e chromium (suite completa): 60 pasan, 0 fallan, 4 omitidos** (3 son del modo http y 1 es «Con ofertas», en `fixme` porque negocia el precio y la base de conocimiento lo fija). Se reescribieron al modelo nuevo: precio automático, enlace de pago, zona 10, 4 h del Express, 48 h de ventana, cancelación tardía del 25 % con retracto, propina con tarjeta y checklist de 7 puntos.
 - El recorrido `/demo` ahora pide el servicio para mañana (no hay servicio el mismo día) y la casa de Gabriela pasó a zona 10 de un nivel.
+
+## Revisión previa a publicar (17 dic)
+Cinco revisiones independientes (reglas de negocio frente a la BC, ciberseguridad, bugs y arquitectura, UX para personas no técnicas y qué falta para publicar). Ya corregido:
+- La hora de llegada y de salida la pone el servidor (antes la mandaba el teléfono: se podía evitar la compensación por tardanza o la duración mínima).
+- El saldo a favor se aplica una sola vez y no después de crear el enlace de pago.
+- Dos reservas de la misma persona en el mismo turno: candado al agendar.
+- Reservas con la fecha ya pasada no se cobran ni se asignan.
+- El comprobante de pago está cerrado fuera de desarrollo (solo tarjeta por enlace; sigue para solicitudes anteriores que ya lo tenían).
+- La fecha y el turno del pedido se validan siempre en el servidor (también por teléfono).
+- En producción la semilla solo crea al admin (sin cuentas de demostración) y `FIXER_ADMIN_TELEFONO` es obligatorio. Segundo paso y precio automático también se encienden en piloto.
+- Caddy fija `X-Real-IP` (antes se podían saltar los límites por IP). `FIXER_ENTORNO` explícito en el compose.
+- Lista pública de personal y enlace de seguimiento sin apellidos, desempeño ni notas internas; el personal tampoco ve apellidos del equipo.
+- La segunda persona del Esencial rápido ve el servicio, cuenta para choques y su duración mínima es la mitad.
+- Una tarea diaria o semanal que falla se reintenta a los 5 minutos; el estado de entrega de WhatsApp solo avanza; un código del autenticador equivocado gasta el reto de WhatsApp.
+- UX: diálogos fuera de los formularios y con botón de cerrar; el personal ve dónde y qué hacer; textos sin jerga; formulario de la casa legible en el teléfono; «Alguien de confianza» solo si hay alguien registrado.
+
+### Pendiente (no se hizo)
+- **Pago por la propina** sin cobro verificado: hoy se suma a la liquidación (pendiente de Edgar cómo se cobra).
+- **Pago a la segunda persona** del Esencial rápido: la regla de reparto es de Edgar.
+- Fixer que no llega (no-show) sin alerta automática, ni cancelación automática de reservas sin pagar.
+- Reprogramar no revalida turno ni precio sábado/domingo.
+- Cancelar o reembolsar sin tope atado al monto calculado; créditos sin límite diario ni segunda firma.
+- Aviso al equipo de riesgo, daño, sin acceso y repaso (hoy solo bitácora).
+- Retención de mensajes de WhatsApp y de Sofía; `borrarCuenta` no los anonimiza.
+- `whatsapp_entrantes` comparte ciclo con los avisos; índices en `avisos.wamid`.
+- Códigos de recuperación y reinicio del segundo paso por otro admin; sesión del equipo de 30 días.
+- UX: alta de casa con «Paso n de 4» y borrador; botón «Continuar» fijo en móvil; cotización exacta en el resumen; cancelar con motivos de un toque; menú del personal con página activa.

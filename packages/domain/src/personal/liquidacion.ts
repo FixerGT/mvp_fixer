@@ -101,7 +101,10 @@ export function calcularLiquidacion(
         montoCentavos: Math.round(unitario * c.cantidad * factor),
       })
     }
-    if (s.propina?.montoCentavos) propinas += s.propina.montoCentavos
+    // La propina en efectivo se la dio el cliente en persona y la ya pagada no se repite. Se paga
+    // lo que le toca a la persona (no el monto completo). Que el cobro por tarjeta llegó a Fixer
+    // lo confirma el equipo antes de generar la liquidación (PENDIENTE de Edgar: registro del cobro).
+    if (s.propina && s.propina.metodo !== 'efectivo' && !s.propina.pagadaAlPersonalEn) propinas += s.propina.paraPersonalCentavos
   }
 
   const base = lineas.reduce((t, l) => t + l.montoCentavos, 0)

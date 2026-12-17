@@ -82,7 +82,7 @@ describe('liquidación semanal', () => {
       semanaInicio: '2026-12-14',
       servicios: [
         servicio({ id: '1', fecha: '2026-12-15' }),
-        servicio({ id: '2', fecha: '2026-12-20', propina: { montoCentavos: 3_000 } as Solicitud['propina'] }), // domingo
+        servicio({ id: '2', fecha: '2026-12-20', propina: { montoCentavos: 3_000, paraPersonalCentavos: 3_000, metodo: 'tarjeta', pagadaAlPersonalEn: null } as Solicitud['propina'] }), // domingo
         servicio({ id: '3', fecha: '2026-12-16', estado: 'cancelada' }),
         servicio({ id: '4', fecha: '2026-12-16', proveedorId: 'p2' }),
         servicio({ id: '5', fecha: '2026-12-22' }), // otra semana

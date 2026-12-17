@@ -1,6 +1,6 @@
 import { SERVICIOS_INICIALES, agregarExtra, cambiarBase } from '@fixer/domain'
 import { describe, expect, it } from 'vitest'
-import { aEntrada, borradorVacio, conPreferencia, erroresDelPaso, servicioBaseId, validar } from './borrador'
+import { aEntrada, borradorVacio, conPreferencia, servicioBaseId, validar } from './borrador'
 
 describe('borrador solicitud por hogar', () => {
   it('exige hogar y un servicio base', () => {

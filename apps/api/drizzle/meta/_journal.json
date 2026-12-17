@@ -50,6 +50,13 @@
       "when": 1797194298111,
       "tag": "0006_material_calypso",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797494650483,
+      "tag": "0007_slimy_riptide",
+      "breakpoints": true
     }
   ]
 }

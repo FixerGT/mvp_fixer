@@ -222,7 +222,7 @@ describe('reprogramar según la BC', () => {
   })
 
   it('el domingo exige 48 h de aviso', () => {
-    const r = aplicar(asignada(), accion('2026-12-20'), ctx(cliente, '2026-12-19T00:00:00.000Z'))
+    const r = aplicar(asignada(), accion('2026-12-13'), ctx(cliente, '2026-12-12T00:00:00.000Z'))
     expect(!r.ok && r.error.mensaje).toContain('domingo')
   })
 
@@ -372,6 +372,32 @@ describe('Esencial rápido: 2 personas', () => {
     expect(igual.ok).toBe(false)
     const bien = aplicarOk(dos(), { tipo: 'asignar', proveedorId: 'p1', segundaPersonaId: 'p2' }, ctx(agente, CONTRATADA))
     expect(bien.solicitud).toMatchObject({ estado: 'asignada', proveedorId: 'p1', segundaPersonaId: 'p2' })
+  })
+})
+
+describe('antes de publicar: reprogramar y reembolsar', () => {
+  const accion = (fecha: string): Extract<Accion, { tipo: 'reprogramar' }> => ({ tipo: 'reprogramar', fecha, turno: 'manana', motivo: '' })
+  it('cambiar entre domingo y otro día no deja el precio viejo', () => {
+    const r = aplicar(confirmada({ cotizaciones: [{ version: 1, montoCentavos: 31_900, detalle: 'Express', creadaPor: agente, creadaEn: CONTRATADA, vigente: true, aceptadaEn: CONTRATADA, origen: 'tarifario' }] }), accion('2026-12-20'), ctx(cliente, CONTRATADA))
+    expect(!r.ok && r.error.mensaje).toContain('domingo')
+  })
+
+  it('el cliente no cambia la fecha con el turno ya empezado', () => {
+    const r = aplicar(asignada(), accion('2026-12-22'), ctx(cliente, '2026-12-14T15:00:00.000Z'))
+    expect(!r.ok && r.error.mensaje).toContain('turno ya empezó')
+  })
+
+  it('el equipo no devuelve más de lo que calculó la política; administración sí', () => {
+    const cancelada = pagada({
+      estado: 'cancelada',
+      cancelacion: { motivo: 'x', por: cliente, en: INICIO, desdeEstado: 'confirmada', cargo: { cargoCentavos: 7_975, paraPersonalCentavos: 0, devolucionCentavos: 23_925, reembolsoCentavos: 23_925, creditoCentavos: 0 } },
+    })
+    const mucho = aplicar(cancelada, { tipo: 'registrar_reembolso', montoCentavos: 31_900, motivo: 'cancelación', destino: 'tarjeta', referencia: 'R1' }, ctx(agente, INICIO))
+    expect(!mucho.ok && mucho.error.codigo).toBe('REEMBOLSO_INVALIDO')
+    const justo = aplicar(cancelada, { tipo: 'registrar_reembolso', montoCentavos: 23_925, motivo: 'cancelación', destino: 'tarjeta', referencia: 'R1' }, ctx(agente, INICIO))
+    expect(justo.ok).toBe(true)
+    const todo = aplicar(cancelada, { tipo: 'registrar_reembolso', montoCentavos: 31_900, motivo: 'cortesía', destino: 'tarjeta', referencia: 'R2' }, ctx({ tipo: 'admin', id: 'ad', nombre: 'Edgar' }, INICIO))
+    expect(todo.ok).toBe(true)
   })
 })
 

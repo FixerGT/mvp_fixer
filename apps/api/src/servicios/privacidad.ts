@@ -1,5 +1,5 @@
 import type { Actor } from '@fixer/domain'
-import { eq, inArray } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 import {
   avisosLeidos,
   clientes,
@@ -85,6 +85,12 @@ export async function borrarCuenta(deps: Dependencias, actor: Actor, entrada: un
       await tx.update(hogares).set({ alias: 'Casa eliminada', archivada: true, actualizadaEn: ahora }).where(inArray(hogares.id, idsCasas))
       await tx.delete(preferenciasHogar).where(inArray(preferenciasHogar.hogarId, idsCasas))
     }
+    // Las notas libres que el cliente escribió para quien fue y la persona de confianza que abría.
+    if (idsServicios.length)
+      await tx
+        .update(solicitudes)
+        .set({ datos: sql`(${solicitudes.datos} - 'notas' - 'personaConfianzaId' - 'contactos')` })
+        .where(inArray(solicitudes.id, idsServicios))
     if (idsServicios.length) await tx.delete(mensajes).where(inArray(mensajes.solicitudId, idsServicios))
     await tx.delete(recurrencias).where(eq(recurrencias.clienteId, actor.id))
     await tx.delete(favoritas).where(eq(favoritas.clienteId, actor.id))

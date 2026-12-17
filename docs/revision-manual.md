@@ -75,12 +75,17 @@ Cinco revisiones independientes (reglas de negocio frente a la BC, cibersegurida
 - Una tarea diaria o semanal que falla se reintenta a los 5 minutos; el estado de entrega de WhatsApp solo avanza; un código del autenticador equivocado gasta el reto de WhatsApp.
 - UX: diálogos fuera de los formularios y con botón de cerrar; el personal ve dónde y qué hacer; textos sin jerga; formulario de la casa legible en el teléfono; «Alguien de confianza» solo si hay alguien registrado.
 
+- Reprogramar: el turno tiene que existir para el paquete y no se cambia entre domingo y otro día (cambia el precio). No se reprograma con el turno ya empezado.
+- Reembolso: tras una cancelación el equipo solo devuelve lo que la política calculó; administración puede devolver más.
+- Liquidación: la propina paga lo que le toca a la persona, no la en efectivo y no la ya pagada.
+- Borrar cuenta también limpia las notas escritas en las solicitudes. Índice en `avisos.wamid`.
+- Dónde desplegar: `docs/operacion/donde-desplegar.md` ahora compara el VPS con una plataforma administrada y recomienda esta última.
+
 ### Pendiente (no se hizo)
-- **Pago por la propina** sin cobro verificado: hoy se suma a la liquidación (pendiente de Edgar cómo se cobra).
+- **Cobro de la propina por tarjeta**: no hay registro de que el cobro llegó; el equipo lo confirma a mano antes de liquidar (pendiente de Edgar).
 - **Pago a la segunda persona** del Esencial rápido: la regla de reparto es de Edgar.
 - Fixer que no llega (no-show) sin alerta automática, ni cancelación automática de reservas sin pagar.
-- Reprogramar no revalida turno ni precio sábado/domingo.
-- Cancelar o reembolsar sin tope atado al monto calculado; créditos sin límite diario ni segunda firma.
+- Créditos sin límite diario ni segunda firma.
 - Aviso al equipo de riesgo, daño, sin acceso y repaso (hoy solo bitácora).
 - Retención de mensajes de WhatsApp y de Sofía; `borrarCuenta` no los anonimiza.
 - `whatsapp_entrantes` comparte ciclo con los avisos; índices en `avisos.wamid`.

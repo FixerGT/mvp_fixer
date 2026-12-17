@@ -1,0 +1,1 @@
+CREATE INDEX "avisos_wamid_idx" ON "avisos" USING btree ("wamid");

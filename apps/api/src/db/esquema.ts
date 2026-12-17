@@ -354,7 +354,11 @@ export const avisos = pgTable(
     wamid: text('wamid'),
     estadoEntrega: text('estado_entrega'),
   },
-  (t) => [index('avisos_creado_idx').on(t.creadoEn), index('avisos_estado_idx').on(t.estado, t.proximoIntentoEn)],
+  (t) => [
+    index('avisos_creado_idx').on(t.creadoEn),
+    index('avisos_estado_idx').on(t.estado, t.proximoIntentoEn),
+    index('avisos_wamid_idx').on(t.wamid),
+  ],
 )
 
 // ---------- personal: calificaciones previas y disponibilidad ----------

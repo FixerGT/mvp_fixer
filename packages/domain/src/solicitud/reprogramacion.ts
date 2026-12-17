@@ -92,6 +92,9 @@ export function puedeReprogramar(
   if (s.enCamino) return fallo('ESTADO_INVALIDO', 'Tu personal ya va en camino: escríbenos para cambiar la fecha.')
   if (INTERNOS.includes(actor)) return OK
   const pol = config.politicas.reprogramacion
+  // Con el turno ya empezado no se cambia por tu cuenta: la persona puede estar esperando en la puerta.
+  if (ahora && ahora >= inicioServicio(s))
+    return fallo('ESTADO_INVALIDO', 'El turno ya empezó. Escríbenos para coordinar.')
   if (ahora && ahora > limiteReprogramacion(s, config)) {
     // Menos de 24 horas: un solo cambio gratis y a una fecha cercana.
     if (reprogramacionesTardiasDelCliente(s) >= pol.sinAnticipacion.maximas)

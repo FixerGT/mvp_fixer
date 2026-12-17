@@ -20,6 +20,7 @@ import { buscarChoque } from '../reglas/choques'
 import { distanciaMetros } from '../util/geo'
 import { diferencias } from '../util/diferencias'
 import { formatoQ } from '../util/dinero'
+import { paquete, tarifaDelDia, type PaqueteId } from '../catalogo/tarifario'
 import { hoyEnGuatemala, inicioTurnoIso as inicioTurno, sumarHoras, turnoVigente } from '../util/tiempo'
 import type { Accion, NuevaSolicitud, TipoAccion } from './esquemas'
 import { inicioServicio, registroCancelacion, vistaCancelacion } from './cancelacion'
@@ -317,6 +318,15 @@ function revisarConfirmacionPresencial(
 }
 
 /** Lo que falta para asignar (u ofrecer): pago verificado según la configuración y casa verificada. */
+/** El paquete de la tarifa al que corresponde un servicio del catálogo, si lo hay. */
+function paqueteDeItem(servicioId: string) {
+  try {
+    return paquete(servicioId as PaqueteId)
+  } catch {
+    return null
+  }
+}
+
 const FECHA_PASADA = 'La fecha de este servicio ya pasó. Cancela la reserva y pide una nueva.'
 
 /** El día del servicio ya terminó (hora de Guatemala): no se cobra ni se asigna una reserva vencida. */
@@ -1097,6 +1107,16 @@ export function aplicar(
       const motivoTipo = interno && pedido === 'cliente' ? 'equipo' : pedido
       const fecha = revisarNuevaFecha(s, accion.fecha, accion.turno, ahora, config, actor.tipo, motivoTipo)
       if (!fecha.ok) return fecha
+      // El turno tiene que existir para el paquete (Cocina y baños no tiene jornada, por ejemplo).
+      const base = s.items[0] ? paqueteDeItem(s.items[0].servicioId) : null
+      if (base && !base.modalidades.some((m) => m.turnos.includes(accion.turno)))
+        return fallo('FECHA_INVALIDA', 'Ese turno no está disponible para tu limpieza. Elige otro.')
+      // Domingo cuesta distinto: cambiar entre domingo y otro día cambiaría el precio ya acordado.
+      if (tarifaDelDia(s.fecha) !== tarifaDelDia(accion.fecha) && cotizacionVigente(s)?.origen === 'tarifario')
+        return fallo(
+          'FECHA_INVALIDA',
+          'El domingo tiene otra tarifa. Para pasar a o desde un domingo, escríbenos y te ayudamos a reprogramar.',
+        )
       // Si había persona asignada, se revisa si sigue libre en la nueva fecha.
       const asignacion = asignacionTrasCambio(s, accion.fecha, accion.turno, ctx.proveedores, ctx.solicitudes)
       n.fecha = accion.fecha
@@ -1161,6 +1181,14 @@ export function aplicar(
       const pago = n.pago!
       if (accion.montoCentavos > reembolsable(pago))
         return fallo('REEMBOLSO_INVALIDO', `Solo se puede reembolsar hasta ${formatoQ(reembolsable(pago))}.`)
+      // Una reserva cancelada devuelve lo que la política calculó (el cargo se retiene). Solo
+      // administración puede devolver más, y queda en la bitácora.
+      const calculado = s.cancelacion?.cargo?.reembolsoCentavos
+      if (s.estado === 'cancelada' && calculado != null && actor.tipo !== 'admin') {
+        const yaDevuelto = pago.reembolsos.reduce((t, x) => t + x.montoCentavos, 0)
+        if (yaDevuelto + accion.montoCentavos > calculado)
+          return fallo('REEMBOLSO_INVALIDO', `Esta cancelación devuelve ${formatoQ(Math.max(0, calculado - yaDevuelto))} según la política. Para devolver más, pide a administración.`)
+      }
       pago.reembolsos = [
         ...pago.reembolsos,
         { montoCentavos: accion.montoCentavos, motivo: accion.motivo, en: ahora, referencia: accion.referencia, destino: accion.destino },

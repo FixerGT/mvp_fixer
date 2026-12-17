@@ -1,5 +1,6 @@
 import { hogarDePrueba } from '@fixer/data/contrato'
 import type { Actor } from '@fixer/domain'
+import { sql } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { apiDePrueba, type ApiDePrueba } from './api-de-prueba'
 
@@ -54,6 +55,32 @@ describe('privacidad: exportar y borrar la cuenta', () => {
     expect(r.ok).toBe(true)
     const despues = await ana.repo.exportarMisDatos(ana.actor)
     expect(despues.ok).toBe(false)
+  })
+
+  it('borrar también limpia las notas escritas en sus solicitudes', async () => {
+    const ana = await cliente('55551238', 'Ana Morales')
+    const [hogar] = await ana.repo.listarHogares(ana.actor.id)
+    const s = await ana.repo.crearSolicitud(
+      {
+        idempotencyKey: '1b9d2a52-3c1e-4f0a-8d7b-6e5f4a3b2c1d',
+        hogarId: hogar!.id,
+        items: [{ servicioId: 'express', cantidad: 1 }],
+        fecha: '2026-11-30',
+        turno: 'manana',
+        metodoPago: 'tarjeta',
+        aceptaPrivacidad: true,
+        notas: 'Tocar el timbre dos veces, la llave está con doña Marta',
+      },
+      ana.actor,
+    )
+    expect(s.ok).toBe(true)
+    if (!s.ok) return
+    const cancelada = await ana.repo.ejecutar(s.valor.id, { tipo: 'cancelar', motivo: 'Ya no la necesito' }, ana.actor)
+    expect(cancelada.ok).toBe(true)
+    expect((await ana.repo.borrarMiCuenta(ana.actor)).ok).toBe(true)
+    const filas = await api.deps.conexion.db.execute(sql`select datos from solicitudes where id = ${s.valor.id}`)
+    const texto = JSON.stringify(filas)
+    expect(texto).not.toContain('doña Marta')
   })
 
   it('el teléfono queda libre para abrir una cuenta nueva', async () => {
